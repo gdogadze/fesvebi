@@ -1,0 +1,1021 @@
+# ფესვები — ტექნიკური დიზაინი (MVP / პილოტი)
+
+**ვერსია:** 1.0 · **თარიღი:** 2026-12-21 · **სტატუსი:** შეთანხმებულია (grilling, 4 რაუნდი) · **წყარო:** [PRD](../fesvebi-prd.md), [Discovery](../fesvebi-discovery.md), [Research](../fesvebi-research.md)
+
+ეს დოკუმენტი არის GitHub tickets-ის წყარო. ყოველი არქიტექტურული გადაწყვეტილება მოკლედ არის დასაბუთებული აქ, ხოლო ცალკე ჩანაწერი აქვს `docs/adr/`-ში. დიაგრამები: [`docs/architecture.excalidraw`](architecture.excalidraw).
+
+ენის წესი: ეს დოკუმენტი ქართულადაა, ტექნიკური ტერმინები ინგლისურად. კოდი, კომენტარები, commit-ები, ADR-ები, `AGENTS.md` და tickets — ინგლისურად.
+
+---
+
+## 0. გადაწყვეტილებების შეჯამება
+
+| # | თემა | გადაწყვეტილება | ADR |
+|---|---|---|---|
+| 1 | თანხის გზა | MVP: დონორი თავად რიცხავს საბანკო გადარიცხვით პირდაპირ სკოლის (ან პარტნიორის) ანგარიშზე უნიკალური კოდით; ბუღალტერი ხელით ადასტურებს. ბარათის პროვაიდერი — მოგვიანებით, `PaymentProvider` ადაპტერად. პლატფორმა თანხას არასდროს ფლობს. | 0001 |
+| 2 | არქიტექტურა | pnpm + Turborepo მონორეპო: `apps/web` (Next.js), `apps/api` (NestJS), `packages/shared`, `packages/api-client`, `packages/config` | 0002 |
+| 3 | ბაზა | PostgreSQL (Supabase) + Prisma | 0003 |
+| 4 | ფინანსური აღრიცხვა | Append-only ledger, თანხა მთელ თეთრებში (`bigint`), იდემპოტენტურობის გასაღები, შესწორება მხოლოდ საპირისპირო ჩანაწერით | 0004 |
+| 5 | ავთენტიფიკაცია | Better Auth NestJS-ში; დონორი — magic link / Google (არასავალდებულო); სკოლა — მხოლოდ მოწვევით; organization plugin = სკოლა | 0005 |
+| 6 | ვალიდაცია და კონტრაქტი | Zod სქემები `packages/shared`-ში → `nestjs-zod` → OpenAPI → `orval` → ტიპიზებული TanStack Query hooks | 0006 |
+| 7 | ჰოსტინგი | Vercel Hobby (web), Render Free (api), Supabase Free (Postgres + Storage), Resend, Sentry, GitHub Actions — ყველაფერი უფასო | 0007 |
+| 8 | კონფიდენციალურობა | ბავშვის პერსონალური მონაცემები პლატფორმაზე **არ ინახება** | 0008 |
+| 9 | ენა | UI მხოლოდ ქართულად, მაგრამ ყველა ტექსტი `next-intl` ლექსიკონში | — |
+| 10 | შეტყობინებები | მხოლოდ ელფოსტა (Resend + React Email) | — |
+
+---
+
+## 1. ფარგლები
+
+### 1.1 MVP-ში შედის
+
+- სკოლების საჯარო კატალოგი (2–3 სკოლა), ძებნა სახელით/მუნიციპალიტეტით.
+- დონორის მიერ არაჩართული სკოლის შეთავაზება (მხოლოდ ინტერესის ჩანაწერი, თანხის გარეშე).
+- სკოლის ონბორდინგი: განაცხადი → ოპერატორის შემოწმება → მოწვევა → პროფილი და რეკვიზიტები.
+- სასტიპენდიო პროგრამა და რაუნდები, პირობების გაყინვა, მდგომარეობების მანქანა.
+- დონაცია (pledge) → საბანკო გადარიცხვა → ბუღალტრის დადასტურება → ledger.
+- სტიპენდიის გაცემის ჩანაწერი მტკიცებულებით (ბავშვის მონაცემების გარეშე).
+- ნაშთის ერთჯერადი გადატანა მომდევნო რაუნდში; დაბრუნება დონორებზე პროპორციულად.
+- საჯარო ფინანსური ანგარიში და საბოლოო snapshot.
+- სკოლის პოსტები წინასწარი დამტკიცების გარეშე; შეტყობინება/დამალვა.
+- არასავალდებულო დონორის ანგარიში და დონაციების ისტორია.
+- აუდიტის ჟურნალი, ოპერატორის პანელი.
+
+### 1.2 MVP-ში არ შედის (YAGNI)
+
+ბარათით გადახდა, ავტომატური CSV შეჯერება, ფორმალური ქვითარი, განმეორებადი დონაციები, დონორის ბალანსი, კომენტარები, მოსწავლეთა განაცხადების პორტალი, სახელობითი პოსტები, კერძო სკოლები, სხვა ფონდები (კვება, ბიბლიოთეკა...), ინგლისური ენა, SMS/push, რთული ტექსტური რედაქტორი.
+
+### 1.3 დაუდასტურებელი PRD-ის საკითხები და როგორ იზოლირებს მათ დიზაინი
+
+| ღია საკითხი (PRD §9) | დიზაინში |
+|---|---|
+| ვინ იღებს და გასცემს თანხას (სკოლა თუ პარტნიორი) | `RecipientEntity` ტიპით `SCHOOL` / `PARTNER`; რაუნდზე ცალკე `recipientId` და `disburserId` |
+| გადასახადი | `Disbursement`-ში `grossTetri`, `taxWithheldTetri`, `netTetri`; წესი რაუნდის პირობებში ტექსტად |
+| საკომისიო და მისი გადამხდელი | `FeeRecord` `paidBy: SEPARATE_FUNDING \| ROUND`; მხოლოდ `ROUND` ხვდება ledger-ში |
+| გადახდის პროვაიდერი | `PaymentMethod` enum (`BANK_TRANSFER` MVP-ში); ადაპტერის ინტერფეისი დოკუმენტირებულია, არ არის იმპლემენტირებული |
+| ქვითრის გამცემი | MVP-ში მხოლოდ დადასტურების წერილი, რომელიც ცხადად ამბობს, რომ ქვითარი არ არის |
+
+---
+
+## 2. შეუვალი წესები (ინვარიანტები)
+
+ეს წესები ჩაიწერება `AGENTS.md`-ში და ყოველ PR-ში მოწმდება.
+
+1. **თანხა** ყველგან არის მთელი რიცხვი თეთრებში (`bigint` / `BigInt`). `float`, `number` თანხისთვის, `Decimal` — აკრძალულია. ფორმატირება მხოლოდ `packages/shared/money`-ით.
+2. **Ledger მხოლოდ ემატება.** `UPDATE`/`DELETE` ledger-ის ცხრილზე აკრძალულია (ბაზის დონეზე trigger-ით). შეცდომა სწორდება `CORRECTION` ჩანაწერით.
+3. **Ledger-ში წერს მხოლოდ `LedgerService`.** სხვა მოდულები მას იძახებენ.
+4. **ყოველ ledger ჩანაწერს აქვს უნიკალური `idempotencyKey`.** განმეორებითი მოთხოვნა არ ქმნის ორმაგ ჩანაწერს.
+5. **მოლოდინში მყოფი pledge არასდროს ითვლება ჯამში.** საჯარო ჯამი = მხოლოდ ledger.
+6. **ნაშთი ვერასდროს გახდება უარყოფითი** (თითოეული `origin`-ისთვის ცალკე), ამოწმებს `LedgerService` ტრანზაქციაში, რაუნდის რიგის ჩაკეტვით (`SELECT … FOR UPDATE`).
+7. **`CARRIED` თანხა მეორედ ვეღარ გადადის.**
+8. **გაცემა დასრულებულია მხოლოდ მტკიცებულებით** (`evidenceFileId` სავალდებულოა `CONFIRMED`-ისთვის).
+9. **ბავშვის სახელი, პირადი ნომერი, ფოტო, ოჯახის მდგომარეობა არსად ინახება** — არც ბაზაში, არც ლოგებში.
+10. **რაუნდის პირობები იყინება პირველი pledge-ის შექმნისას.**
+11. **ინტერფეისის ყველა ტექსტი `messages/ka.json`-შია.**
+
+---
+
+## 3. არქიტექტურა
+
+```
+ბრაუზერი
+   │  HTTPS (ერთი დომენი)
+   ▼
+Vercel — Next.js (apps/web)
+   ├─ საჯარო გვერდები: Server Components + ISR
+   ├─ პანელები: Client Components + TanStack Query
+   └─ rewrites: /api/*  ──────────────►  Render — NestJS (apps/api)
+                                           ├─ Better Auth (/api/auth/*)
+                                           ├─ დომენის მოდულები
+                                           ├─ Prisma ──► Supabase Postgres
+                                           ├─ S3 client ──► Supabase Storage (public / private buckets)
+                                           ├─ Resend (ელფოსტა)
+                                           └─ Sentry
+GitHub Actions: CI, deploy, ღამის pg_dump backup, საათობრივი jobs tick
+```
+
+**რატომ rewrites:** Vercel და Render სხვადასხვა დომენზეა; Next.js-ის `rewrites` `/api/*`-ს Render-ზე გადაამისამართებს, ასე რომ ბრაუზერისთვის ყველაფერი ერთ origin-ზეა და სესიის cookie (`httpOnly`, `Secure`, `SameSite=Lax`) მუშაობს CORS-ისა და third-party cookie-ების გარეშე.
+
+**რატომ ISR საჯარო გვერდებზე:** SEO, სიჩქარე და Render Free-ის ცივი სტარტის (≈1 წთ) დამალვა. API მონაცემის შეცვლისას იძახებს Next-ის `/api/revalidate` endpoint-ს (საიდუმლო გასაღებით) შესაბამისი tag-ით.
+
+**ფონური ამოცანები:** Render Free-ზე background worker არ არის და სერვისი იძინებს. ამიტომ:
+- სისწორე **არ არის დამოკიდებული** cron-ზე: pledge-ის შექმნა ამოწმებს თარიღებს პირდაპირ; ვადაგასული pledge არ დადასტურდება ვადის გავლის შემდეგ.
+- GitHub Actions scheduled workflow (production-ზე საათში ერთხელ) იძახებს `POST /internal/jobs/tick`-ს (`X-Job-Secret`), რომელიც: ვადაგასულ pledge-ებს მონიშნავს `EXPIRED`-ად; რაუნდებს გადაიყვანს `READY→FUNDRAISING` და `FUNDRAISING→DISBURSING`-ზე თარიღების მიხედვით; აგზავნის დაგვიანებულ წერილებს.
+
+---
+
+## 4. ტექნოლოგიური სტეკი
+
+| ფენა | ტექნოლოგია |
+|---|---|
+| Monorepo | pnpm workspaces, Turborepo |
+| ენა | TypeScript (strict), Node.js LTS |
+| Web | Next.js (App Router), React, Tailwind CSS, shadcn/ui, next-intl, TanStack Query, react-hook-form + Zod |
+| API | NestJS, nestjs-zod, @nestjs/swagger, @nestjs/throttler, helmet, pino (nestjs-pino) |
+| ბაზა | PostgreSQL (Supabase), Prisma, `pg_trgm` |
+| Auth | Better Auth (email magic link, Google, organization, two-factor plugins) |
+| ფაილები | Supabase Storage (S3-თავსებადი) / MinIO ლოკალურად, `@aws-sdk/client-s3`, `sharp` (EXIF წაშლა, resize) |
+| ელფოსტა | Resend + React Email |
+| სპამისგან დაცვა | Cloudflare Turnstile |
+| მონიტორინგი | Sentry (web + api) |
+| ტესტები | Vitest, fast-check, Testcontainers (Postgres), Playwright, MSW (web) |
+| ხარისხი | ESLint (flat config, `eslint-plugin-boundaries`/`import/no-cycle`), Prettier, Husky, lint-staged, commitlint |
+| CI/CD | GitHub Actions; Vercel და Render Git ინტეგრაცია |
+
+---
+
+## 5. რეპოს სტრუქტურა
+
+```
+fesvebi/
+├── AGENTS.md                  # კანონიკური წესები ყველა აგენტისთვის
+├── CLAUDE.md                  # @AGENTS.md + Claude-ის სპეციფიკა
+├── .claude/
+│   ├── settings.json
+│   ├── agents/ledger-reviewer.md
+│   ├── agents/privacy-reviewer.md
+│   └── skills/implement-ticket/SKILL.md
+├── .github/
+│   ├── workflows/ci.yml  deploy.yml  backup.yml  jobs-tick.yml
+│   ├── ISSUE_TEMPLATE/ticket.yml
+│   └── pull_request_template.md
+├── docs/
+│   ├── technical-design.md
+│   ├── architecture.excalidraw
+│   └── adr/0001-…md
+├── docker-compose.yml         # postgres + minio + mailpit (ლოკალური)
+├── turbo.json  pnpm-workspace.yaml  package.json  .env.example
+├── apps/
+│   ├── web/
+│   │   ├── messages/ka.json
+│   │   └── src/
+│   │       ├── app/
+│   │       │   ├── (public)/            # /, /schools, /schools/[slug], /rounds/[id], /rounds/[id]/report, /donate/[roundId], /pledges/[code]
+│   │       │   ├── (auth)/              # /login, /invite/[token]
+│   │       │   ├── donor/               # /donor/donations
+│   │       │   ├── school/              # სკოლის პანელი
+│   │       │   ├── operator/            # ოპერატორის პანელი
+│   │       │   └── api/revalidate/route.ts
+│   │       ├── features/<feature>/      # components/, hooks/, schemas re-export
+│   │       ├── components/ui/           # shadcn (გენერირებული)
+│   │       ├── components/              # საერთო layout კომპონენტები
+│   │       └── lib/                     # auth-client, query-client, format
+│   └── api/
+│       ├── prisma/schema.prisma  prisma/migrations/  prisma/seed.ts
+│       └── src/
+│           ├── main.ts  app.module.ts
+│           ├── common/                  # guards, decorators, filters, pipes, prisma.service, config
+│           └── modules/
+│               ├── auth/  schools/  onboarding/  programs/  rounds/
+│               ├── donations/  ledger/  disbursements/  refunds/
+│               ├── posts/  reports/  files/  notifications/  audit/  jobs/
+└── packages/
+    ├── shared/        # zod სქემები, enums, money, round state-machine ცხრილი, permissions
+    ├── api-client/    # orval-ის გენერირებული (ხელით არ იცვლება)
+    └── config/        # tsconfig, eslint, prettier ბაზური კონფიგები
+```
+
+### 5.1 მოდულის შიდა სტრუქტურა (NestJS)
+
+```
+modules/donations/
+├── donations.module.ts
+├── donations.controller.ts        # მხოლოდ HTTP: DTO-ები, guards, response mapping
+├── donations.service.ts           # ბიზნეს-ლოგიკა, Prisma პირდაპირ
+├── dto/                           # createZodDto(sharedSchema)
+├── donations.service.spec.ts      # unit
+└── donations.e2e-spec.ts          # ინტეგრაციული (Testcontainers)
+```
+
+წესები:
+- Controller-ში ბიზნეს-ლოგიკა არ არის.
+- ცალკე repository ფენა არ არის (YAGNI) — გამონაკლისია `ledger`, სადაც `LedgerRepository` ერთადერთი ადგილია, რომელიც `ledger_entry` ცხრილს ეხება.
+- მოდულები ერთმანეთს მხოლოდ ექსპორტირებული service-ებით იძახებენ; ციკლური დამოკიდებულება ESLint-ით აკრძალულია.
+- დომენის მოვლენები (`donation.confirmed`, `round.transitioned`) — `@nestjs/event-emitter`-ით შეტყობინებებისა და revalidate-ისთვის; ფინანსური ლოგიკა მოვლენებზე **არ** არის დამოკიდებული (ის სინქრონულია ტრანზაქციაში).
+
+### 5.2 Web feature-ის სტრუქტურა
+
+```
+features/pledge/
+├── components/PledgeForm.tsx
+├── components/TransferInstructions.tsx
+└── hooks/use-create-pledge.ts     # ახვევს orval-ის hook-ს, თუ საჭიროა
+```
+
+`app/` შეიცავს მხოლოდ route-ებს და კომპოზიციას; ლოგიკა `features/`-შია.
+
+---
+
+## 6. დომენის მოდელი
+
+### 6.1 ერთეულები
+
+```
+Municipality 1─* School 1─1 Organization (Better Auth) 1─* Member(role)
+School 1─* RecipientEntity          (SCHOOL ან PARTNER; რეკვიზიტები)
+School 1─* ScholarshipProgram 1─* Round
+Round *─1 RecipientEntity (recipient)   Round *─1 RecipientEntity (disburser)
+Round 0..1─1 Round (previousRound — ნაშთის გადატანისთვის)
+Round 1─* Pledge 1─* BankConfirmation
+Round 1─* LedgerEntry
+Round 1─* Disbursement     Round 1─* Refund     Round 1─* FeeRecord
+Round 1─0..1 RoundReportSnapshot
+School 1─* Post 1─* PostFlag
+SchoolApplication, SchoolSuggestion, FileObject, AuditLog
+```
+
+### 6.2 Prisma სქემის ესკიზი
+
+> ესკიზია, არა საბოლოო; ველების სახელები ticket-ში შეიძლება დაზუსტდეს. თანხის ყველა ველი `BigInt`, სუფიქსით `Tetri`.
+
+```prisma
+enum PlatformRole   { OPERATOR }
+enum SchoolRole     { SCHOOL_ADMIN SCHOOL_ACCOUNTANT }      // Better Auth member.role
+enum SchoolStatus   { ACTIVE SUSPENDED }
+enum ApplicationStatus { SUBMITTED APPROVED REJECTED }
+enum RecipientType  { SCHOOL PARTNER }
+enum RoundStatus    { DRAFT IN_REVIEW READY FUNDRAISING DISBURSING CLOSED SUSPENDED CANCELLED }
+enum PledgeStatus   { PENDING CONFIRMED EXPIRED CANCELLED }
+enum PaymentMethod  { BANK_TRANSFER }
+enum LedgerType     { DONATION_CONFIRMED CARRYOVER_IN CARRYOVER_OUT DISBURSEMENT TAX_WITHHELD FEE REFUND CORRECTION }
+enum FundOrigin     { NEW CARRIED }
+enum DisbursementStatus { DRAFT CONFIRMED }
+enum PayeeType      { GUARDIAN ADULT_STUDENT PARTNER_PROGRAM }
+enum RefundStatus   { PLANNED COMPLETED FAILED }
+enum FeePaidBy      { SEPARATE_FUNDING ROUND }
+enum PostStatus     { PUBLISHED HIDDEN_BY_SCHOOL HIDDEN_BY_OPERATOR }
+enum FileBucket     { PUBLIC PRIVATE }
+
+model Municipality { id String @id; nameKa String @unique; schools School[] }
+
+model School {
+  id             String   @id @default(cuid())
+  organizationId String   @unique             // Better Auth organization
+  slug           String   @unique
+  name           String                        // pg_trgm index
+  registryCode   String   @unique              // სკოლის საიდენტიფიკაციო კოდი
+  municipalityId String
+  address        String?
+  description    String?
+  logoFileId     String?
+  status         SchoolStatus @default(ACTIVE)
+  createdAt      DateTime @default(now())
+}
+
+model SchoolApplication {
+  id String @id @default(cuid())
+  schoolName String; registryCode String; municipalityId String
+  contactName String; contactEmail String; contactPhone String?
+  authorizationLetterFileId String                // PRIVATE bucket
+  status ApplicationStatus @default(SUBMITTED)
+  reviewedById String?; reviewNote String?; reviewedAt DateTime?
+  schoolId String?                                 // შეიქმნება APPROVED-ზე
+  createdAt DateTime @default(now())
+}
+
+model SchoolSuggestion {                           // „შესთავაზე სკოლა“ — თანხის გარეშე
+  id String @id @default(cuid())
+  schoolName String; municipalityId String?
+  message String?; suggesterEmail String?; createdAt DateTime @default(now())
+}
+
+model RecipientEntity {
+  id String @id @default(cuid())
+  schoolId String
+  type RecipientType
+  legalName String; identificationCode String
+  accountHolder String; iban String; bankName String
+  treasuryCode String?                               // სახაზინო ანგარიშისთვის
+  paymentPurposeTemplate String                      // დანიშნულების ტექსტის შაბლონი, {code} ჩანაცვლებით
+  verifiedAt DateTime?; verifiedById String?         // ოპერატორი ამოწმებს
+}
+
+model ScholarshipProgram {
+  id String @id @default(cuid())
+  schoolId String; slug String; title String; description String
+  @@unique([schoolId, slug])
+}
+
+model Round {
+  id String @id @default(cuid())
+  programId String; number Int
+  status RoundStatus @default(DRAFT)
+  statusBeforeSuspend RoundStatus?
+  // პირობები — იყინება termsLockedAt-ის შემდეგ
+  goalTetri BigInt
+  minScholarshipNetTetri BigInt                      // „ხელზე მისაღები“ მინიმუმი
+  selectionCriteria String; eligibleGroup String; allocationRule String
+  taxNote String; refundPolicy String; feePolicy String
+  fundraisingStartsAt DateTime; fundraisingEndsAt DateTime
+  disbursementDeadline DateTime; carryoverDeadline DateTime
+  pledgeExpiryDays Int @default(14)
+  recipientId String; disburserId String
+  termsLockedAt DateTime?
+  previousRoundId String? @unique                    // ერთ რაუნდს მაქს. ერთი წინამორბედი
+  reviewNote String?
+  @@unique([programId, number])
+}
+
+model Pledge {
+  id String @id @default(cuid())
+  roundId String
+  referenceCode String @unique                       // მაგ. FSV-7K3Q (Crockford base32, ორაზროვანი სიმბოლოების გარეშე)
+  amountTetri BigInt                                  // დაპირებული
+  method PaymentMethod @default(BANK_TRANSFER)
+  donorUserId String?; donorEmail String
+  publicName String?                                  // null = ანონიმური საჯაროდ
+  status PledgeStatus @default(PENDING)
+  statusToken String @unique                          // სტუმრის სტატუსის გვერდისთვის (hash ინახება)
+  expiresAt DateTime; createdAt DateTime @default(now())
+}
+
+model BankConfirmation {                              // ბუღალტრის მიერ დადასტურებული ჩარიცხვა
+  id String @id @default(cuid())
+  pledgeId String; roundId String
+  receivedTetri BigInt; bankDate DateTime
+  bankTransactionRef String                           // ბანკის ტრანზაქციის ID
+  recipientId String
+  confirmedById String; createdAt DateTime @default(now())
+  @@unique([recipientId, bankTransactionRef])         // ერთი ჩარიცხვა = ერთი დადასტურება
+}
+
+model LedgerEntry {
+  id String @id @default(cuid())
+  roundId String
+  type LedgerType
+  origin FundOrigin
+  amountTetri BigInt                                  // ხელმოწერილი: + შემოსვლა, − გასვლა
+  pledgeId String?; disbursementId String?; refundId String?; feeRecordId String?
+  relatedEntryId String?                              // CARRYOVER_OUT↔IN წყვილი, CORRECTION → შესწორებული
+  sourceRoundId String?                               // CARRIED თანხის წარმოშობის რაუნდი
+  idempotencyKey String @unique
+  evidenceFileId String?
+  occurredAt DateTime                                 // რეალური (ბანკის) თარიღი
+  recordedAt DateTime @default(now())
+  createdById String
+  note String?
+  @@index([roundId, origin])
+}
+
+model Disbursement {
+  id String @id @default(cuid())
+  roundId String
+  schoolInternalRef String                            // სკოლის შიდა ნომერი, არა ბავშვის მონაცემი
+  payeeType PayeeType
+  grossTetri BigInt; taxWithheldTetri BigInt; netTetri BigInt   // net >= minScholarshipNetTetri
+  paidAt DateTime?
+  evidenceFileId String?                              // სავალდებულოა CONFIRMED-ზე
+  status DisbursementStatus @default(DRAFT)
+  createdById String; confirmedById String?
+}
+
+model Refund {
+  id String @id @default(cuid())
+  roundId String; pledgeId String
+  origin FundOrigin; amountTetri BigInt
+  status RefundStatus @default(PLANNED)
+  evidenceFileId String?; completedAt DateTime?; failureNote String?
+  batchId String                                       // ერთი დაბრუნების გეგმის ჯგუფი
+}
+
+model FeeRecord {
+  id String @id @default(cuid())
+  roundId String; amountTetri BigInt; paidBy FeePaidBy; description String
+  evidenceFileId String?; createdById String
+}
+
+model RoundReportSnapshot { roundId String @id; data Json; createdAt DateTime @default(now()) }
+
+model Post {
+  id String @id @default(cuid())
+  schoolId String; roundId String?
+  title String; body String                            // მარტივი ტექსტი (ბმულები, ახალი ხაზები)
+  imageFileIds String[]                                // მაქს. 6
+  status PostStatus @default(PUBLISHED)
+  hiddenReason String?
+  authorId String; createdAt DateTime @default(now()); updatedAt DateTime @updatedAt
+}
+
+model PostFlag {
+  id String @id @default(cuid())
+  postId String; reason String; reporterEmail String?
+  resolvedAt DateTime?; resolvedById String?; createdAt DateTime @default(now())
+}
+
+model FileObject {
+  id String @id @default(cuid())
+  bucket FileBucket; key String @unique
+  mimeType String; sizeBytes Int; purpose String
+  schoolId String?; uploadedById String?; createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id String @id @default(cuid())
+  actorId String?; action String                       // მაგ. "round.transition", "disbursement.confirm"
+  entityType String; entityId String
+  before Json?; after Json?                            // PII-ის გარეშე
+  ip String?; createdAt DateTime @default(now())
+  @@index([entityType, entityId])
+}
+```
+
+ბაზის დამატებითი დაცვა (raw SQL მიგრაციით):
+- `ledger_entry`-ზე trigger, რომელიც `UPDATE` და `DELETE`-ს კრძალავს.
+- `audit_log`-ზე იგივე.
+- `CHECK (net_tetri = gross_tetri - tax_withheld_tetri)` `disbursement`-ზე.
+- `pg_trgm` GIN index `school.name`-ზე.
+
+---
+
+## 7. Ledger
+
+### 7.1 ჩანაწერების ტიპები
+
+| ტიპი | ნიშანი | origin | როდის იქმნება | ვინ |
+|---|---|---|---|---|
+| `DONATION_CONFIRMED` | + | NEW | ბუღალტერი ადასტურებს ჩარიცხვას | SCHOOL_ACCOUNTANT |
+| `CARRYOVER_OUT` | − | NEW | ნაშთის გადატანა (წყარო რაუნდი) | SCHOOL_ACCOUNTANT |
+| `CARRYOVER_IN` | + | CARRIED | იგივე ტრანზაქციაში (სამიზნე რაუნდი) | — |
+| `DISBURSEMENT` | − | NEW/CARRIED | გაცემის დადასტურება (`netTetri`) | SCHOOL_ACCOUNTANT |
+| `TAX_WITHHELD` | − | NEW/CARRIED | იგივე ტრანზაქციაში, თუ `taxWithheldTetri > 0` | — |
+| `FEE` | − | NEW | საკომისიო, მხოლოდ `paidBy = ROUND` | SCHOOL_ACCOUNTANT |
+| `REFUND` | − | NEW/CARRIED | დაბრუნება `COMPLETED` (მტკიცებულებით) | SCHOOL_ACCOUNTANT |
+| `CORRECTION` | ± | ორიგინალის | შეცდომის გასწორება, `relatedEntryId` → ორიგინალი; მიზეზი სავალდებულო | OPERATOR + SCHOOL_ACCOUNTANT |
+
+### 7.2 ბალანსები (გამოთვლადი, არ ინახება)
+
+```
+balance(round, origin) = SUM(amountTetri) WHERE roundId = round AND origin = origin
+available(round)       = balance(NEW) + balance(CARRIED) − SUM(Refund.amount WHERE status = PLANNED)
+confirmedDonations     = SUM(DONATION_CONFIRMED) + შესაბამისი CORRECTION-ები
+```
+
+### 7.3 `LedgerService` API (ერთადერთი ჩამწერი)
+
+```ts
+confirmDonation(input: { pledgeId; receivedTetri; bankDate; bankTransactionRef; actorId; idempotencyKey })
+carryOver(input: { fromRoundId; toRoundId; actorId; idempotencyKey })
+confirmDisbursement(input: { disbursementId; actorId; idempotencyKey })
+recordFee(input: { feeRecordId; actorId; idempotencyKey })
+completeRefund(input: { refundId; evidenceFileId; actorId; idempotencyKey })
+correct(input: { entryId; amountTetri; reason; actorId; idempotencyKey })
+getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint; available: bigint }
+```
+
+ყოველი მეთოდი:
+1. ხსნის Prisma ინტერაქტიულ ტრანზაქციას (`Serializable` ან `SELECT … FOR UPDATE` რაუნდის რიგზე).
+2. ამოწმებს `idempotencyKey`-ს — თუ უკვე არსებობს, აბრუნებს არსებულ შედეგს (არა შეცდომას).
+3. ამოწმებს რაუნდის მდგომარეობას (§8.3 ცხრილი) და ინვარიანტებს (ბალანსი ≥ 0 თითოეული origin-ისთვის).
+4. წერს ჩანაწერ(ებ)ს, ანახლებს პროექციას (მაგ. `Pledge.status = CONFIRMED`), წერს `AuditLog`-ს.
+5. ტრანზაქციის შემდეგ ასხივებს დომენის მოვლენას (ელფოსტა, revalidate).
+
+`idempotencyKey` გენერირდება კლიენტზე (UUID) ფორმის გახსნისას და გადაეცემა `Idempotency-Key` header-ით — ორმაგი დაჭერა ან ხელახალი მცდელობა ორმაგ ჩანაწერს არ ქმნის. `BankConfirmation`-ის `@@unique([recipientId, bankTransactionRef])` მეორე დაცვაა ერთი და იმავე ჩარიცხვის ორჯერ დადასტურებისგან.
+
+### 7.4 წესები
+
+- **დონაციის დადასტურება:** `receivedTetri` შეიძლება განსხვავდებოდეს pledge-ისგან — ledger-ში იწერება რეალურად მიღებული. pledge `CONFIRMED`; ერთ pledge-ს ერთი დადასტურება აქვს (თუ დონორმა ორჯერ გადარიცხა — მეორე ჩარიცხვა გამონაკლისია, §9.8).
+- **ვადის შემდეგ ჩარიცხვა:** თუ `bankDate > fundraisingEndsAt`, ჩვეულებრივი დადასტურება იბლოკება → გამონაკლისის პროცესი.
+- **გაცემის რიგი:** `DISBURSEMENT` ჯერ `CARRIED` ნაშთს ხარჯავს, შემდეგ `NEW`-ს (ძველი თანხა, რომელიც ვეღარ გადავა, პირველი იხარჯება). წესი ქვეყნდება რაუნდის პირობებში. თუ ერთი გაცემა ორივე origin-ს ხარჯავს, იქმნება ორი ჩანაწერი.
+- **გადატანა:** მხოლოდ `NEW` ნაშთი; მხოლოდ იმავე პროგრამის შემდეგ რაუნდში (`toRound.previousRoundId = fromRound.id`); მხოლოდ `carryoverDeadline`-მდე; სამიზნე რაუნდი `DRAFT`…`FUNDRAISING`-შია. ერთი რაუნდიდან გადატანა ერთხელ.
+- **დაბრუნების გეგმა:** `RefundService.plan(roundId)` ითვლის თითოეული origin-ის ნაშთს და ანაწილებს **პროპორციულად** შენატანებზე:
+  - `NEW`: იმავე რაუნდის დადასტურებული pledge-ების მიხედვით;
+  - `CARRIED`: `sourceRoundId`-ის pledge-ების მიხედვით.
+  - დამრგვალება თეთრამდე **largest remainder** მეთოდით, ასე რომ ჯამი ზუსტად ემთხვევა.
+  - იქმნება `Refund` ჩანაწერები `PLANNED`. ledger ჩანაწერი იქმნება **მხოლოდ** `COMPLETED`-ზე მტკიცებულებით — დაუბრუნებელი თანხა არ ჩანს დაბრუნებულად.
+- **საკომისიო:** `SEPARATE_FUNDING` ანგარიშში ჩანს ინფორმაციულად და ledger-ში არ იწერება (ნაშთს მეორედ არ აკლდება).
+
+### 7.5 ტესტირების ინვარიანტები (fast-check)
+
+შემთხვევითი ოპერაციების მიმდევრობისთვის (დადასტურება, გაცემა, გადატანა, დაბრუნება, შესწორება, განმეორებითი მოთხოვნები):
+- ნებისმიერ მომენტში `balance(NEW) ≥ 0` და `balance(CARRIED) ≥ 0`.
+- ერთი და იგივე `idempotencyKey` ზუსტად ერთ ჩანაწერს ქმნის.
+- `CARRIED` თანხა არასდროს ჩნდება `CARRYOVER_OUT`-ში.
+- დაბრუნების გეგმის ჯამი = დასაბრუნებელი ნაშთი (თეთრამდე).
+- დახურულ რაუნდში `balance = 0` და `PLANNED` დაბრუნება არ არის.
+- PRD §7.6-ის ოთხი სცენარი + §6-ის მაგალითი (300 → გადატანა, +250, −500, ნაშთი 50) — როგორც ცალკე, წაკითხვადი ტესტები.
+
+---
+
+## 8. რაუნდის მდგომარეობების მანქანა
+
+### 8.1 მდგომარეობები
+
+| სტატუსი | PRD | საჯაროა? | pledge? |
+|---|---|---|---|
+| `DRAFT` | მოსამზადებელი | არა | არა |
+| `IN_REVIEW` | (ოპერატორის შემოწმება) | არა | არა |
+| `READY` | მზადაა დონაციისთვის | კი | არა (დაწყების თარიღამდე) |
+| `FUNDRAISING` | თანხის შეგროვება | კი | **კი** |
+| `DISBURSING` | შეჯერება და გაცემა | კი | არა |
+| `CLOSED` | დახურული | კი (საბოლოო ანგარიში) | არა |
+| `SUSPENDED` | შეჩერებული | კი (შეჩერების შენიშვნით) | არა |
+| `CANCELLED` | გაუქმებული | კი | არა |
+
+### 8.2 გადასვლები
+
+ცხრილი ცხოვრობს `packages/shared/src/rounds/transitions.ts`-ში (ერთი წყარო web-ისა და api-სთვის — UI ღილაკებს ამით აჩვენებს/მალავს).
+
+| საიდან | სად | ვინ | პირობა |
+|---|---|---|---|
+| DRAFT | IN_REVIEW | SCHOOL_ADMIN | ყველა პირობა შევსებულია; recipient და disburser `verifiedAt != null`; თარიღები თანმიმდევრულია |
+| IN_REVIEW | DRAFT | OPERATOR | `reviewNote` სავალდებულო |
+| IN_REVIEW | READY | OPERATOR | — |
+| READY | FUNDRAISING | system / SCHOOL_ADMIN | `now ≥ fundraisingStartsAt` |
+| FUNDRAISING | DISBURSING | system / SCHOOL_ADMIN | `now ≥ fundraisingEndsAt` ან ადრე დახურვა |
+| DISBURSING | CLOSED | SCHOOL_ACCOUNTANT / OPERATOR | `available = 0`, `PLANNED` დაბრუნება არ არის, `PENDING` pledge არ არის; ქმნის `RoundReportSnapshot` |
+| READY, FUNDRAISING | SUSPENDED | OPERATOR, SCHOOL_ADMIN | მიზეზი სავალდებულო; ინახება `statusBeforeSuspend` |
+| SUSPENDED | `statusBeforeSuspend` | OPERATOR | — |
+| DRAFT, IN_REVIEW, READY, FUNDRAISING, SUSPENDED | CANCELLED | OPERATOR | მიზეზი სავალდებულო |
+| CANCELLED | CLOSED | SCHOOL_ACCOUNTANT / OPERATOR | იგივე, რაც DISBURSING→CLOSED |
+
+ყოველი გადასვლა → `AuditLog` + მოვლენა `round.transitioned` → revalidate + ელფოსტა (საჭიროებისას).
+
+### 8.3 დაშვებული ფინანსური ოპერაციები მდგომარეობის მიხედვით
+
+| ოპერაცია | დაშვებულია |
+|---|---|
+| pledge-ის შექმნა | FUNDRAISING (და `now` ფანჯარაშია) |
+| დონაციის დადასტურება | FUNDRAISING, DISBURSING, SUSPENDED, CANCELLED (თუ `bankDate ≤ fundraisingEndsAt`) |
+| გაცემა | DISBURSING |
+| გადატანა (გამავალი) | DISBURSING, CANCELLED |
+| დაბრუნების გეგმა/დასრულება | DISBURSING, CANCELLED |
+| საკომისიო, შესწორება | ყველა, CLOSED-ის გარდა |
+
+`CANCELLED` არ ნიშნავს, რომ ფინანსური დამუშავება დასრულდა — თანხა თავდაპირველი პირობებით მუშავდება, სანამ რაუნდი `CLOSED` არ გახდება.
+
+---
+
+## 9. ძირითადი ნაკადები
+
+### 9.1 სკოლის ონბორდინგი
+
+1. `/schools/apply` — საჯარო ფორმა (Turnstile): სკოლა, კოდი, მუნიციპალიტეტი, კონტაქტი, უფლებამოსილების წერილი (PDF/სურათი → PRIVATE bucket). → `SchoolApplication(SUBMITTED)`, ელფოსტა ოპერატორს.
+2. ოპერატორი `/operator/applications` — ხედავს წერილს (signed URL), ამტკიცებს ან უარყოფს შენიშვნით.
+3. დამტკიცებისას ერთ ტრანზაქციაში: Better Auth organization + `School` + მოწვევა `SCHOOL_ADMIN` როლით კონტაქტის ელფოსტაზე.
+4. წარმომადგენელი იღებს მოწვევას (`/invite/[token]`) → magic link-ით შედის.
+5. `/school/settings` — პროფილი, ლოგო, `RecipientEntity` რეკვიზიტები; ბუღალტრის მოწვევა `SCHOOL_ACCOUNTANT` როლით.
+6. ოპერატორი ამოწმებს რეკვიზიტებს (`verifiedAt`) — რეკვიზიტის შეცვლა `verifiedAt`-ს აუქმებს.
+
+### 9.2 რაუნდის მომზადება
+
+1. SCHOOL_ADMIN ქმნის `ScholarshipProgram`-ს (ერთხელ) და `Round`-ს (`DRAFT`).
+2. ავსებს პირობებს; ფორმა იყენებს `roundTermsSchema`-ს `packages/shared`-დან.
+3. თუ არსებობს წინა რაუნდი ნაშთით, `previousRoundId` ეთითება.
+4. `IN_REVIEW` → ოპერატორი → `READY` → თარიღზე `FUNDRAISING`.
+
+### 9.3 დონაცია (pledge)
+
+```
+დონორი ──► /donate/[roundId]
+  ფორმა: თანხა (ლარი, მიმდინარე წესით მინიმუმის გარეშე), ელფოსტა, საჯარო სახელი (არასავალდებულო, ჩანს „ანონიმური“ ნაგულისხმევად), Turnstile
+  ჩანს გადახდამდე: მიმღები (სკოლა/პარტნიორი), გადასახდელი თანხა, საკომისიოს შენიშვნა („ბანკის საკომისიოს წინასწარ ვერ ვადგენთ“), რაუნდის პირობების ბმული
+POST /api/v1/rounds/:id/pledges (Idempotency-Key)
+  ── ტრანზაქცია: თუ termsLockedAt null → ჩაკეტე; შექმენი Pledge(PENDING, referenceCode, expiresAt)
+  ◄── { referenceCode, statusUrl, transferInstructions{ accountHolder, iban, purpose: "FSV-7K3Q …" } }
+  ელფოსტა დონორს: ინსტრუქცია + სტატუსის ბმული
+დონორი ბანკში აკეთებს გადარიცხვას, დანიშნულებაში კოდით
+```
+
+- სტუმარი სტატუსს ხედავს `/pledges/[code]?t=<statusToken>`-ზე; ავტორიზებული — `/donor/donations`-ზე.
+- სტუმრის pledge-ები იმავე (დადასტურებული) ელფოსტით რეგისტრაციისას ავტომატურად ებმება ანგარიშს.
+
+### 9.4 ჩარიცხვის დადასტურება
+
+1. SCHOOL_ACCOUNTANT `/school/rounds/[id]/pledges?status=PENDING` — ძებნა კოდით.
+2. ბანკის ამონაწერში პოულობს ჩარიცხვას, შეჰყავს: მიღებული თანხა, ბანკის თარიღი, ბანკის ტრანზაქციის ID.
+3. `LedgerService.confirmDonation` → `DONATION_CONFIRMED`; pledge `CONFIRMED`; ელფოსტა დონორს; საჯარო ჯამის revalidate.
+
+### 9.5 გაცემა
+
+1. რაუნდი `DISBURSING`. სკოლა შიგნით ირჩევს სტიპენდიანტ(ებ)ს — **პლატფორმის გარეთ**.
+2. SCHOOL_ACCOUNTANT ქმნის `Disbursement(DRAFT)`: შიდა ნომერი, მიმღების ტიპი, gross/tax/net (ვალიდაცია: `net ≥ minScholarshipNetTetri`, `gross ≤ available`).
+3. გადარიცხვის შემდეგ ტვირთავს მტკიცებულებას (ბავშვის მონაცემები დაფარული) → `confirmDisbursement` → `DISBURSEMENT` (+`TAX_WITHHELD`).
+4. საჯარო ანგარიშში ჩანს მხოლოდ რაოდენობა და ჯამები (§9.9).
+
+### 9.6 ნაშთის გადატანა
+
+ბუღალტერი `/school/rounds/[id]` → „ნაშთის გადატანა“ → ირჩევს შემდეგ რაუნდს (იმავე პროგრამაში, `previousRoundId` ბმით) → `carryOver` ქმნის `CARRYOVER_OUT`(NEW) და `CARRYOVER_IN`(CARRIED, `sourceRoundId`). ფიზიკური გადარიცხვა არ არის — თანხა იმავე მიმღებთანაა.
+
+### 9.7 დაბრუნება
+
+1. ბუღალტერი ან ოპერატორი → „დაბრუნების გეგმა“ → `RefundService.plan` → `Refund(PLANNED)` ჩანაწერები, ხილული პროცენტით და თანხით თითოეულ pledge-ზე.
+2. ელფოსტა დონორებს: „თქვენ დაგიბრუნდებათ X ₾“, ანგარიშის მოთხოვნის ინსტრუქციით (რეკვიზიტებს პლატფორმა არ ინახავს — დონორი პირდაპირ მიმღებს აწვდის, MVP-ში ელფოსტით).
+3. თითოეულის შესრულებისას — მტკიცებულება → `completeRefund` → `REFUND`. წარუმატებელი → `FAILED` შენიშვნით (თანხა რჩება `PLANNED`-ის ტოლად რეზერვში, სანამ ხელახლა არ დაიგეგმება).
+
+### 9.8 გამონაკლისები (MVP: ხელით, ოპერატორის კოორდინაციით)
+
+- ვადის შემდეგ ჩარიცხვა, კოდის გარეშე ჩარიცხვა, მეორედ ჩარიცხვა, არასწორი თანხა: ბუღალტერი არ ადასტურებს pledge-ს; აფიქსირებს ოპერატორთან; თანხა ბრუნდება ბანკის მეშვეობით პლატფორმის გარეთ. თუ თანხა ledger-ში უკვე შეცდომით აისახა → `CORRECTION`.
+- გამონაკლისების სტრუქტურირებული აღრიცხვა (`TransferException` ერთეული) — პილოტის შემდეგ, თუ სიხშირე ამას მოითხოვს.
+
+### 9.9 საჯარო ანგარიში
+
+`GET /api/v1/rounds/:id/report` — ითვლება ledger-იდან (ISR, tag `round:<id>`):
+
+| ხაზი | წყარო |
+|---|---|
+| დადასტურებული შემოწირულობები და დონორების რაოდენობა | `DONATION_CONFIRMED` (+CORRECTION) |
+| თანხის მიმღები (რეალური) | `Round.recipient` |
+| წინა რაუნდიდან გადმოტანილი | `CARRYOVER_IN` |
+| მომდევნო რაუნდში გადატანილი | `CARRYOVER_OUT` |
+| დადასტურებულად გაცემული სტიპენდიები (ჯამი; რაოდენობა — თუ ≥ 3, სხვაგვარად „1–2“) | `DISBURSEMENT` |
+| გადასახადად დაკავებული | `TAX_WITHHELD` |
+| საკომისიო და ვინ დაფარა | `FEE` + `FeeRecord(SEPARATE_FUNDING)` |
+| დაბრუნებული / დაგეგმილი დაბრუნება | `REFUND` / `Refund(PLANNED)` |
+| დარჩენილი მიზნობრივი ნაშთი (NEW / CARRIED ცალ-ცალკე) | ბალანსები |
+| მდგომარეობა, ბოლო განახლება | `Round.status`, `max(recordedAt)` |
+
+მოლოდინში მყოფი pledge-ების ჯამი **არ** ჩანს „შეგროვებულში“; შეიძლება ჩანდეს ცალკე, მკაფიოდ მონიშნული „დაპირებული, ჯერ დაუდასტურებელი“. `CLOSED`-ზე ანგარიში იყინება `RoundReportSnapshot`-ში.
+
+სტიპენდიანტების რაოდენობის ზღვარი (3) კონფიგურირებადია და ემსახურება PRD-ის მოთხოვნას, რომ მცირე სკოლაში ბავშვი არ იყოს ამოცნობადი.
+
+### 9.10 სკოლის პოსტები
+
+- SCHOOL_ADMIN ქმნის/ასწორებს/მალავს პოსტს: სათაური, ტექსტი (მარტივი; ბმულები ავტომატურად, HTML არა), ≤ 6 ფოტო.
+- ფოტო: presigned upload → API ამოწმებს ტიპს/ზომას → `sharp`: EXIF/GPS წაშლა, max 1600px, WebP → PUBLIC bucket.
+- ფორმაში გამაფრთხილებელი ტექსტი: „არ გამოაქვეყნოთ ბავშვის სახელი, სახე ან სხვა ამოსაცნობი დეტალი“.
+- ნებისმიერ ვიზიტორს შეუძლია „შეტყობინება“ (Turnstile) → `PostFlag` → ოპერატორს ელფოსტა → შეუძლია `HIDDEN_BY_OPERATOR` მიზეზით.
+
+---
+
+## 10. ავთენტიფიკაცია და ავტორიზაცია
+
+### 10.1 Better Auth კონფიგურაცია (`apps/api/src/modules/auth`)
+
+- Plugins: `magicLink` (Resend-ით), `organization` (სკოლა; როლები `SCHOOL_ADMIN`, `SCHOOL_ACCOUNTANT`; მოწვევები), `twoFactor` (TOTP; სავალდებულო OPERATOR-ისთვის), Google social provider (მხოლოდ დონორებისთვის რეალურად; ტექნიკურად ყველასთვის).
+- Prisma adapter — Better Auth-ის ცხრილები იმავე ბაზაში.
+- `user.platformRole` დამატებითი ველი (`OPERATOR` | null) — ოპერატორს seed/CLI ბრძანება ნიშნავს, UI-დან არა.
+- სესია: cookie, `httpOnly`, `Secure`, `SameSite=Lax`, 30 დღე დონორისთვის; სკოლის/ოპერატორის როლით — 12 საათი უმოქმედობის შემდეგ.
+- საჯარო თვითრეგისტრაცია ქმნის მხოლოდ დონორის ანგარიშს. სკოლის როლი მხოლოდ მოწვევით.
+
+### 10.2 NestJS guards
+
+```ts
+@Public()                         // ავტორიზაციის გარეშე
+@RequirePlatformRole('OPERATOR')
+@RequireSchoolRole('SCHOOL_ADMIN' | 'SCHOOL_ACCOUNTANT')   // ამოწმებს აქტიურ organization-ს და რესურსის schoolId-ს
+```
+
+ყოველი სკოლის რესურსზე წვდომა მოწმდება `resource.schoolId === session.activeOrganization.schoolId` — ერთი სკოლა ვერ ხედავს მეორის მონაცემებს (ინტეგრაციული ტესტი სავალდებულოა).
+
+### 10.3 უფლებების მატრიცა
+
+| მოქმედება | Guest | DONOR | SCHOOL_ADMIN | SCHOOL_ACCOUNTANT | OPERATOR |
+|---|---|---|---|---|---|
+| კატალოგი, საჯარო ანგარიში, პოსტები | ✓ | ✓ | ✓ | ✓ | ✓ |
+| pledge-ის შექმნა | ✓ | ✓ | ✓ | ✓ | ✓ |
+| საკუთარი დონაციების ისტორია | (ბმულით) | ✓ | | | |
+| სკოლის განაცხადი / შეთავაზება | ✓ | ✓ | | | |
+| სკოლის პროფილი, წევრების მოწვევა | | | ✓ | | ✓ |
+| რეკვიზიტები (რედაქტირება) | | | ✓ | | |
+| რეკვიზიტების ვერიფიკაცია | | | | | ✓ |
+| რაუნდის შექმნა/რედაქტირება/გაგზავნა | | | ✓ | | |
+| რაუნდის დამტკიცება/უარყოფა/შეჩერება/გაუქმება | | | შეჩერება | | ✓ |
+| pledge-ების ნახვა (დონორის ელფოსტით) | | | | ✓ | ✓ |
+| ჩარიცხვის დადასტურება | | | | ✓ | |
+| გაცემა, გადატანა, დაბრუნება, საკომისიო | | | | ✓ | |
+| შესწორება (`CORRECTION`) | | | | ✓ (ოპერატორის დასტურით) | ✓ |
+| პოსტები | | | ✓ | | დამალვა |
+| აუდიტის ჟურნალი | | | საკუთარი სკოლის | საკუთარი სკოლის | ✓ |
+
+SCHOOL_ADMIN დონორების ელფოსტებს **ვერ** ხედავს — მხოლოდ ბუღალტერი (შეჯერებისთვის) და ოპერატორი.
+
+---
+
+## 11. API
+
+### 11.1 კონვენციები
+
+- REST, prefix `/api/v1`; Better Auth — `/api/auth/*`.
+- ყველა DTO = `createZodDto(schema)` `packages/shared`-დან; პასუხებიც Zod სქემით აღიწერება (OpenAPI-ში სწორი ტიპებისთვის).
+- თანხა JSON-ში — **string** (`"50000"` თეთრი), რადგან `BigInt` JSON-ში არ სერიალიზდება; `packages/shared/money` გარდაქმნის.
+- შეცდომის ფორმატი (RFC 9457-ის მსგავსი): `{ type, title, status, code, detail?, errors? }`; `code` — სტაბილური სტრიქონი (`ROUND_NOT_ACCEPTING_PLEDGES`), რომელსაც web `ka.json`-ში თარგმნის.
+- პაგინაცია: cursor (`?cursor=&limit=`).
+- ფინანსური POST-ები მოითხოვენ `Idempotency-Key` header-ს.
+- OpenAPI: `GET /api/v1/openapi.json`; `pnpm gen:api` → `packages/api-client` (orval, TanStack Query hooks + Zod).
+
+### 11.2 Endpoints (MVP)
+
+**საჯარო**
+```
+GET   /municipalities
+GET   /schools?q=&municipalityId=&cursor=
+GET   /schools/:slug                       # პროფილი + აქტიური რაუნდები
+GET   /schools/:slug/posts
+GET   /rounds/:id                          # პირობები + ჯამები
+GET   /rounds/:id/report
+POST  /rounds/:id/pledges                  # Turnstile, Idempotency-Key
+GET   /pledges/:code?t=token               # სტუმრის სტატუსი
+POST  /school-applications                 # Turnstile
+POST  /school-suggestions                  # Turnstile
+POST  /posts/:id/flags                     # Turnstile
+POST  /files/presign                       # მხოლოდ განაცხადის წერილისთვის (Turnstile) ან ავტორიზებულისთვის
+```
+**დონორი**
+```
+GET   /me/pledges
+```
+**სკოლა** (აქტიური organization-ის კონტექსტში)
+```
+GET/PATCH  /school
+GET/POST   /school/members  POST /school/invitations  DELETE /school/members/:id
+GET/POST/PATCH /school/recipients
+GET/POST/PATCH /school/programs
+GET/POST/PATCH /school/rounds  ·  POST /school/rounds/:id/transitions {to, reason?}
+GET   /school/rounds/:id/pledges?status=
+POST  /school/pledges/:id/confirm                     # Idempotency-Key
+GET/POST /school/rounds/:id/disbursements  ·  PATCH /school/disbursements/:id  ·  POST /school/disbursements/:id/confirm
+POST  /school/rounds/:id/carryover {toRoundId}
+POST  /school/rounds/:id/refund-plan  ·  POST /school/refunds/:id/complete  ·  POST /school/refunds/:id/fail
+POST  /school/rounds/:id/fees
+GET/POST/PATCH/DELETE /school/posts
+GET   /school/audit-log
+```
+**ოპერატორი**
+```
+GET   /operator/applications  ·  POST /operator/applications/:id/approve|reject
+GET   /operator/schools  ·  POST /operator/schools/:id/suspend|reactivate
+POST  /operator/recipients/:id/verify
+GET   /operator/rounds?status=  ·  POST /operator/rounds/:id/transitions
+POST  /operator/ledger/:entryId/corrections
+GET   /operator/flags  ·  POST /operator/posts/:id/hide|unhide
+GET   /operator/suggestions
+GET   /operator/audit-log
+```
+**შიდა**
+```
+POST  /internal/jobs/tick            # X-Job-Secret
+GET   /health
+```
+
+---
+
+## 12. Frontend
+
+### 12.1 Routes
+
+| Route | რენდერი | აღწერა |
+|---|---|---|
+| `/` | ISR | შესავალი, აქტიური რაუნდები, როგორ მუშაობს |
+| `/schools` | SSR (search params) | ძებნა + მუნიციპალიტეტის ფილტრი |
+| `/schools/[slug]` | ISR | სკოლა, პროგრამა, რაუნდები, პოსტები |
+| `/rounds/[id]` | ISR | პირობები, მიმღები, პროგრესი, CTA |
+| `/rounds/[id]/report` | ISR | ფინანსური ანგარიში |
+| `/donate/[roundId]` | client | pledge ფორმა → ინსტრუქცია |
+| `/pledges/[code]` | dynamic | სტუმრის სტატუსი |
+| `/schools/apply`, `/suggest-school` | client | ფორმები |
+| `/login`, `/invite/[token]` | client | Better Auth |
+| `/donor/donations` | client | ისტორია |
+| `/school/…` | client | dashboard, settings, members, recipients, rounds, pledges, disbursements, refunds, posts, audit |
+| `/operator/…` | client | applications, schools, rounds review, flags, suggestions, audit |
+| `/about`, `/privacy`, `/terms` | static | |
+
+Middleware: `/school/*`, `/operator/*`, `/donor/*` — სესიის შემოწმება (Better Auth client); როლის საბოლოო შემოწმება ყოველთვის API-შია.
+
+### 12.2 პრინციპები
+
+- Server Components საჯაროდ; მონაცემი `fetch`-ით API-დან `next: { tags: [...] }`-ით.
+- პანელები: orval hooks + TanStack Query; ფორმები: shadcn `<Form>` + react-hook-form + `zodResolver(sharedSchema)`.
+- ტექსტები: `useTranslations()`; API შეცდომის `code` → `errors.<code>`.
+- თანხა: `formatGel(tetri)` (`Intl.NumberFormat('ka-GE', { style: 'currency', currency: 'GEL' })`); შეყვანა ლარში → `parseGelToTetri` (`packages/shared/money`).
+- Mobile-first, WCAG AA (ფერის კონტრასტი, keyboard navigation, label-ები, `aria-live` სტატუსებზე).
+- თემა: `globals.css` CSS ცვლადები (shadcn); ფონტი ქართული მხარდაჭერით (მაგ. Noto Sans Georgian, `next/font`).
+
+---
+
+## 13. ფაილები
+
+| Bucket | შინაარსი | წვდომა |
+|---|---|---|
+| `public` | სკოლის ლოგო, პოსტის ფოტოები (დამუშავებული) | საჯარო URL (CDN) |
+| `private` | უფლებამოსილების წერილი, გაცემის/დაბრუნების/საკომისიოს მტკიცებულება | მხოლოდ API-ით, როლის შემოწმებით → signed URL 5 წთ |
+
+ატვირთვის ნაკადი: `POST /files/presign {purpose, mimeType, size}` → API ამოწმებს უფლებას/ტიპს/ზომას (სურათი ≤ 10 MB, PDF ≤ 10 MB) → presigned PUT (`incoming/` prefix) → `POST /files/:id/complete` → API ამოწმებს magic bytes-ს, სურათს ამუშავებს `sharp`-ით, გადააქვს საბოლოო key-ზე, ქმნის `FileObject`-ს. დაუსრულებელი `incoming/` ფაილები იშლება jobs tick-ით (24სთ).
+
+`StorageService` ერთი S3 ადაპტერია; Supabase Storage / MinIO — მხოლოდ `.env` განსხვავება.
+
+---
+
+## 14. შეტყობინებები (ელფოსტა)
+
+`NotificationsModule` უსმენს დომენის მოვლენებს; შაბლონები React Email-ით, ქართულად; ლოკალურად Mailpit.
+
+| მოვლენა | მიმღები |
+|---|---|
+| magic link, მოწვევა | მომხმარებელი |
+| `pledge.created` — გადარიცხვის ინსტრუქცია + სტატუსის ბმული | დონორი |
+| `donation.confirmed` (ცხადად: „ეს არ არის ფორმალური ქვითარი“) | დონორი |
+| `round.closed` — საბოლოო ანგარიშის ბმული | რაუნდის დონორები |
+| `refund.planned`, `refund.completed` | შესაბამისი დონორი |
+| `pledge.expiring` (1 დღით ადრე) | დონორი |
+| `application.submitted`, `round.submitted`, `post.flagged` | ოპერატორი |
+| `application.approved/rejected`, `round.approved/rejected` | სკოლის კონტაქტი / SCHOOL_ADMIN |
+
+---
+
+## 15. უსაფრთხოება და კონფიდენციალურობა
+
+- **PII მინიმიზაცია:** დონორი — ელფოსტა, არასავალდებულო საჯარო სახელი; სკოლის თანამშრომელი — სახელი, ელფოსტა. ბავშვზე — არაფერი. დონორის საბანკო რეკვიზიტები არ ინახება.
+- **ლოგები:** pino `redact` — `email`, `iban`, `authorization`, `cookie`, `publicName`; Sentry `beforeSend` იგივე წესით; ელფოსტა ლოგში ჰეშად.
+- **Rate limit:** `@nestjs/throttler` — auth endpoint-ები 5/წთ/IP, pledge 10/სთ/IP, ფორმები 5/სთ/IP.
+- **Turnstile** ყველა საჯარო POST-ზე (pledge, განაცხადი, შეთავაზება, flag).
+- **HTTP:** helmet, CSP (Next-ში), HSTS; CORS არ გვჭირდება (rewrites).
+- **სესია:** 2FA ოპერატორისთვის; სკოლის მომხმარებლების მოკლე სესია.
+- **Multi-tenant იზოლაცია:** ყოველი სკოლის query შეიცავს `schoolId`-ს; ინტეგრაციული ტესტები „სკოლა A ვერ ხედავს სკოლა B-ს“.
+- **ფაილები:** private bucket-ზე პირდაპირი წვდომა არ არის; signed URL მოკლევადიანია და იწერება აუდიტში.
+- **სტატუსის ტოკენი:** `statusToken` ბაზაში ჰეშად; ბმულს აქვს მხოლოდ კითხვის უფლება.
+- **Secrets:** მხოლოდ env ცვლადებში (Vercel/Render/GitHub secrets); `.env.example` რეპოში; `zod`-ით ვალიდაცია აპლიკაციის სტარტზე.
+- **დამოკიდებულებები:** Dependabot / `pnpm audit` CI-ში.
+- **მონაცემების შენახვის ვადა:** ფიქსირდება PRD §9.5-ის დადასტურების შემდეგ; ტექნიკურად — ვადაგასული pledge-ის ელფოსტის ანონიმიზაცია N დღის შემდეგ (job), ticket ღია პარამეტრით.
+
+---
+
+## 16. აუდიტი, ლოგები, მონიტორინგი
+
+- `AuditLog` — ყოველი ცვლილება სკოლის/ოპერატორის მხრიდან: გადასვლები, დადასტურებები, გაცემები, ფაილების ნახვა (private), წევრების ცვლილება, პოსტის დამალვა. `@Audited('action')` დეკორატორი + `AuditService.record()` ტრანზაქციაში.
+- Request ID (`x-request-id`) ყოველ ლოგსა და Sentry event-ში.
+- `/health` — ბაზის შემოწმებით; GitHub Actions jobs tick ამავდროულად uptime-ის მარტივი შემოწმებაა (ვარდნისას workflow ვარდება → GitHub ელფოსტა).
+- პილოტის საზომები (PRD §8) ითვლება ბაზიდან ოპერატორის dashboard-ზე: დონორების რაოდენობა, საშუალო შენატანი, რამდენი pledge-ით შედგა სტიპენდია, დადასტურებამდე საშუალო დრო, აუხსნელი სხვაობა დახურვისას.
+
+---
+
+## 17. ტესტირების სტრატეგია
+
+| დონე | ხელსაწყო | რას ფარავს |
+|---|---|---|
+| Unit | Vitest | `packages/shared` (money, transitions, schemas), service-ების წმინდა ლოგიკა, refund allocation |
+| Property | fast-check | ledger ინვარიანტები (§7.5) |
+| Integration | Vitest + Testcontainers (Postgres) + Supertest | ყოველი endpoint: ავტორიზაცია, multi-tenant, იდემპოტენტურობა, ტრანზაქციები, trigger-ები |
+| Web component | Vitest + Testing Library + MSW | ფორმები, შეცდომების ჩვენება |
+| E2E | Playwright (staging-ის მსგავს docker გარემოზე) | (1) დონორი: ძებნა → pledge → ბუღალტრის დადასტურება → ჯამი; (2) PRD §7.6-ის ოთხი სცენარი; (3) ონბორდინგი; (4) პოსტი + flag + დამალვა |
+
+წესები: ახალი ფინანსური ლოგიკა — ჯერ ტესტი (TDD); ledger/donations/disbursements/refunds მოდულებში coverage ≥ 90% (CI ამოწმებს); bug fix-ს თან ახლავს რეგრესიის ტესტი.
+
+---
+
+## 18. გარემოები, CI/CD, Backup
+
+### 18.1 გარემოები
+
+| | Local | Staging | Production |
+|---|---|---|---|
+| Web | `next dev` | Vercel (preview ყოველ PR-ზე + staging `main`-დან) | Vercel production (tag `v*`) |
+| API | `nest start --watch` | Render Free (`main`) | Render Free → Starter, თუ ცივი სტარტი პრობლემაა |
+| DB | docker Postgres | Supabase პროექტი #1 | Supabase პროექტი #2 |
+| Storage | MinIO | Supabase Storage #1 | Supabase Storage #2 |
+| Email | Mailpit | Resend (sandbox/ტესტ დომენი) | Resend (საკუთარი დომენი) |
+| Turnstile | ტესტ გასაღებები | ტესტ გასაღებები | რეალური |
+
+ცნობილი შეზღუდვები (გადამოწმდა 2026-12): Vercel Hobby მხოლოდ არაკომერციული გამოყენებისთვისაა — **production-მდე წერილობით დავადასტუროთ Vercel-თან**, სხვაგვარად Cloudflare Workers (OpenNext) ალტერნატივაა. Render Free იძინებს 15 წთ-ის შემდეგ (≈1 წთ ჩართვა), 750 სთ/თვე workspace-ზე. Supabase Free: 500 MB DB, 1 GB storage, პაუზა 7 დღის უმოქმედობის შემდეგ, ავტომატური backup არ არის.
+
+### 18.2 CI (`.github/workflows/ci.yml`, ყოველ PR-ზე)
+
+1. `pnpm install --frozen-lockfile` (Turborepo cache)
+2. `lint` · `typecheck` · `format:check`
+3. `gen:api` + `git diff --exit-code` (გენერირებული კლიენტი სინქრონშია)
+4. `prisma migrate diff` (მიგრაცია სქემასთან სინქრონშია)
+5. `test` (unit + integration Testcontainers-ით)
+6. `build`
+7. Playwright E2E (`main`-ზე და `e2e` label-ით PR-ზე)
+
+Branch protection: `main`-ზე merge მხოლოდ მწვანე CI-ით და PR-ით; squash merge; PR title — Conventional Commit.
+
+### 18.3 Deploy
+
+- Vercel და Render — Git ინტეგრაცია (`main` → staging, tag → production).
+- მიგრაციები: Render pre-deploy command `prisma migrate deploy`. მიგრაციები მხოლოდ წინ (expand → migrate → contract), რომ deploy-ის დროს ძველი კოდი არ გატყდეს.
+
+### 18.4 Backup (`backup.yml`)
+
+ყოველ ღამე: `pg_dump` (production + staging) → `gpg` დაშიფვრა → ცალკე private bucket (ან GitHub Actions artifact 30-დღიანი შენახვით, თუ ზომა საშუალებას იძლევა). თვეში ერთხელ — აღდგენის ტესტი ცარიელ Postgres-ზე (workflow). ეს ასევე Supabase პროექტს აქტიურად ინარჩუნებს.
+
+---
+
+## 19. კონფიგურაცია (`.env.example`)
+
+```
+# api
+DATABASE_URL=            DIRECT_URL=
+BETTER_AUTH_SECRET=      BETTER_AUTH_URL=
+GOOGLE_CLIENT_ID=        GOOGLE_CLIENT_SECRET=
+S3_ENDPOINT=  S3_REGION=  S3_ACCESS_KEY=  S3_SECRET_KEY=  S3_BUCKET_PUBLIC=  S3_BUCKET_PRIVATE=  PUBLIC_FILES_BASE_URL=
+RESEND_API_KEY=          EMAIL_FROM=
+TURNSTILE_SECRET_KEY=
+SENTRY_DSN=
+JOB_SECRET=              WEB_REVALIDATE_URL=  WEB_REVALIDATE_SECRET=
+PUBLIC_REPORT_MIN_RECIPIENTS=3
+# web
+API_INTERNAL_URL=        # rewrites destination
+NEXT_PUBLIC_SITE_URL=    NEXT_PUBLIC_TURNSTILE_SITE_KEY=  NEXT_PUBLIC_SENTRY_DSN=
+REVALIDATE_SECRET=
+```
+
+ყოველი აპი env-ს სტარტზე Zod-ით ამოწმებს (`config/env.ts`) და არასწორ კონფიგურაციაზე არ ირთვება.
+
+---
+
+## 20. ეტაპები, ეპიკები და Tickets
+
+ფორმატი: `ID — სათაური` · დამოკიდებულება. ყოველი ticket — ვერტიკალური ნაჭერი (ბაზა → API → UI → ტესტი), ერთი PR. მიღების კრიტერიუმები ticket-ში დაიწერება ამ დოკუმენტის შესაბამისი სექციიდან.
+
+### M0 — საძირკველი
+
+- **F-01** Monorepo skeleton: pnpm, Turborepo, `packages/config` (tsconfig/eslint/prettier), Husky, lint-staged, commitlint · —
+- **F-02** `docker-compose.yml`: Postgres, MinIO, Mailpit; `.env.example` · F-01
+- **F-03** NestJS skeleton: config (Zod env), pino, helmet, global exception filter (error format), `/health`, Swagger · F-01
+- **F-04** Prisma setup + `PrismaService` + პირველი მიგრაცია (Municipality) + seed · F-02, F-03
+- **F-05** `packages/shared`: money utils (tetri↔GEL, format, parse) ტესტებით · F-01
+- **F-06** Next.js skeleton: Tailwind, shadcn, next-intl (`ka`), layout, ფონტი, `rewrites` → API · F-01
+- **F-07** orval pipeline: `gen:api` → `packages/api-client`, CI sync check · F-03, F-06
+- **F-08** CI workflow (lint, typecheck, test, build, gen check, migrate diff) + PR/issue templates · F-04, F-07
+- **F-09** Testcontainers ინტეგრაციული ტესტების ბაზა + test helpers (factories) · F-04
+- **F-10** Staging deploy: Supabase #1, Render, Vercel; pre-deploy migrations · F-08
+- **F-11** Backup workflow + restore test · F-10
+- **F-12** Sentry (web + api) PII redaction-ით · F-03, F-06
+
+### M1 — იდენტობა და ონბორდინგი
+
+- **A-01** Better Auth: Prisma adapter, magic link (Resend/Mailpit), Google, სესიის cookie rewrites-ის მეშვეობით · F-04, F-06
+- **A-02** Guards: `@Public`, `@RequirePlatformRole`, `@RequireSchoolRole` + multi-tenant ტესტები · A-01
+- **A-03** ოპერატორის დანიშვნის CLI ბრძანება + 2FA სავალდებულო ოპერატორისთვის · A-01
+- **A-04** ელფოსტის ინფრასტრუქტურა: NotificationsModule, React Email base layout, event-emitter · F-03
+- **A-05** Turnstile verify guard (api) + widget (web) · F-03, F-06
+- **A-06** Storage: S3 adapter, presign/complete, private signed URLs, `sharp` დამუშავება · F-04
+- **A-07** AuditModule: `AuditLog` + `@Audited` + append-only trigger · F-04
+- **O-01** სკოლის განაცხადი (საჯარო ფორმა + წერილის ატვირთვა) · A-05, A-06
+- **O-02** ოპერატორი: განაცხადების სია, დამტკიცება (org + School + მოწვევა) / უარყოფა · O-01, A-02, A-07
+- **O-03** მოწვევის მიღება + შესვლა + სკოლის კონტექსტი · O-02
+- **O-04** სკოლის პროფილი და ლოგო · O-03
+- **O-05** წევრების მართვა (ბუღალტრის მოწვევა, წაშლა) · O-03
+- **O-06** RecipientEntity რეკვიზიტები + ოპერატორის ვერიფიკაცია · O-03
+- **O-07** „შესთავაზე სკოლა“ ფორმა + ოპერატორის სია · A-05
+
+### M2 — საჯარო კატალოგი
+
+- **C-01** მუნიციპალიტეტების seed · F-04
+- **C-02** სკოლების ძებნა (`pg_trgm`) + `/schools` გვერდი · C-01, O-04
+- **C-03** სკოლის გვერდი `/schools/[slug]` (ISR + revalidate მექანიზმი) · C-02
+- **C-04** მთავარი, about, privacy, terms გვერდები · F-06
+
+### M3 — პროგრამა და რაუნდი
+
+- **R-01** `transitions.ts` shared ცხრილი + unit ტესტები · F-05
+- **R-02** Program + Round CRUD (DRAFT), `roundTermsSchema` · O-06, R-01
+- **R-03** რაუნდის გადასვლები API (`RoundsService.transition`) + აუდიტი + მოვლენები · R-02, A-07
+- **R-04** ოპერატორის რაუნდების განხილვა (approve/reject/suspend/cancel) · R-03
+- **R-05** jobs tick endpoint + GitHub Actions workflow (READY→FUNDRAISING, FUNDRAISING→DISBURSING) · R-03
+- **R-06** საჯარო რაუნდის გვერდი `/rounds/[id]` · R-02, C-03
+
+### M4 — დონაციები და ledger
+
+- **L-01** LedgerEntry სქემა + append-only trigger + `LedgerService` ბირთვი (idempotency, ბალანსები, ჩაკეტვა) + property ტესტები · F-09, R-02
+- **D-01** Pledge შექმნა: reference code, terms lock, Turnstile, Idempotency-Key, ინსტრუქციის ეკრანი + ელფოსტა · L-01, A-05, R-06
+- **D-02** სტუმრის სტატუსის გვერდი `/pledges/[code]` · D-01
+- **D-03** ბუღალტრის pending სია + `confirmDonation` + დონორის ელფოსტა + revalidate · D-01
+- **D-04** საჯარო ჯამები და პროგრესი რაუნდის გვერდზე (მხოლოდ ledger-იდან) · D-03
+- **D-05** pledge-ის ვადის გასვლა (tick) + შეხსენების ელფოსტა · D-01, R-05
+- **D-06** დონორის ანგარიში: `/donor/donations` + სტუმრის pledge-ების მიბმა · D-01, A-01
+- **D-07** ოპერატორის ledger `CORRECTION` · L-01
+
+### M5 — გაცემა, ნაშთი, დაბრუნება, ანგარიში
+
+- **P-01** Disbursement DRAFT → მტკიცებულება → CONFIRMED (CARRIED-first, tax) · L-01, A-06
+- **P-02** FeeRecord (ROUND / SEPARATE_FUNDING) · L-01
+- **P-03** ნაშთის გადატანა (`carryOver`) + წესები · L-01, R-03
+- **P-04** დაბრუნების გეგმა (largest remainder) + complete/fail + ელფოსტები · L-01
+- **P-05** რაუნდის დახურვა: შემოწმებები + `RoundReportSnapshot` · P-01, P-03, P-04
+- **P-06** საჯარო ფინანსური ანგარიში `/rounds/[id]/report` (§9.9, რაოდენობის ზღვარი) · P-05
+- **P-07** PRD §7.6 ოთხი სცენარის + §6-ის მაგალითის ინტეგრაციული ტესტები · P-06
+
+### M6 — პოსტები
+
+- **S-01** პოსტის CRUD + ფოტოები (EXIF strip) + PII გაფრთხილება · A-06, O-03
+- **S-02** პოსტები სკოლის გვერდზე · S-01, C-03
+- **S-03** Flag + ოპერატორის დამალვა/გამოჩენა · S-01, A-05
+
+### M7 — გამაგრება და გაშვება
+
+- **H-01** Rate limiting ყველა საჯარო endpoint-ზე · F-03
+- **H-02** აუდიტის ჟურნალის UI (სკოლა / ოპერატორი) · A-07
+- **H-03** ოპერატორის dashboard პილოტის საზომებით · P-06
+- **H-04** Playwright E2E ოთხი მთავარი გზა · P-07, S-03
+- **H-05** Accessibility და მობილურის შემოწმება · ყველა UI
+- **H-06** PII-ის ანონიმიზაციის job (ვადა — PRD §9.5-ის შემდეგ) · D-05
+- **H-07** Production გარემო (Supabase #2, დომენი, Resend დომენი, Turnstile, Vercel ToS დადასტურება) · F-10
+- **H-08** Release checklist + v0.1.0 · ყველა
+
+**პარალელიზმი:** M0-ის შემდეგ M1 (auth/onboarding) და M2 (catalog) შეიძლება პარალელურად; L-01 შეიძლება დაიწყოს R-02-ის პარალელურად (სქემა + service unit ტესტებით).
+
+---
+
+## 21. ADR-ების ინდექსი
+
+| # | სათაური |
+|---|---|
+| [0001](adr/0001-bank-transfer-direct-to-recipient.md) | MVP payments: bank transfer directly to the recipient, manual confirmation |
+| [0002](adr/0002-monorepo-next-nest.md) | Monorepo with Next.js web and NestJS API |
+| [0003](adr/0003-postgres-prisma-supabase.md) | PostgreSQL on Supabase with Prisma (not MongoDB) |
+| [0004](adr/0004-append-only-ledger.md) | Append-only ledger in integer tetri |
+| [0005](adr/0005-better-auth.md) | Better Auth inside NestJS; schools as organizations |
+| [0006](adr/0006-zod-openapi-orval.md) | Shared Zod schemas, OpenAPI, orval-generated client |
+| [0007](adr/0007-free-tier-hosting.md) | Free-tier hosting and its constraints |
+| [0008](adr/0008-no-child-pii.md) | No child personal data on the platform |
