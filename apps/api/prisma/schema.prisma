@@ -9,6 +9,7 @@ datasource db {
 }
 
 model Municipality {
-  id     String @id
-  nameKa String @unique
+  id     String  @id
+  nameKa String  @unique
+  region String?
 }
