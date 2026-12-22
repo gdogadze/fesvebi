@@ -12,4 +12,4 @@ MongoDB was considered. NestJS supports both well. The data is strongly relation
 
 ## Consequences
 + DB-level guarantees for money invariants; simple reporting with SQL.
-− Supabase Free has no automatic backups and pauses after 7 days of inactivity → nightly `pg_dump` via GitHub Actions (ADR 0007).
+− Supabase Free has no automatic backups and pauses after 7 days of inactivity → nightly encrypted `pg_dump` via GitHub Actions to a private Cloudflare R2 bucket (ADR 0007).

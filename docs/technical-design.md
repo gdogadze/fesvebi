@@ -136,7 +136,7 @@ fesvebi/
 │   ├── agents/privacy-reviewer.md
 │   └── skills/implement-ticket/SKILL.md
 ├── .github/
-│   ├── workflows/ci.yml  backup.yml  jobs-tick.yml
+│   ├── workflows/ci.yml  backup.yml  restore-test.yml  jobs-tick.yml
 │   ├── ISSUE_TEMPLATE/ticket.yml
 │   └── pull_request_template.md
 ├── docs/
@@ -145,7 +145,7 @@ fesvebi/
 │   └── adr/0001-…md
 ├── docker-compose.yml         # postgres + minio + mailpit (ლოკალური)
 ├── render.yaml                # staging API (Render Blueprint)
-├── infra/                     # Supabase-ის CA სერტიფიკატი
+├── infra/                     # backup სკრიპტები, Supabase-ის CA სერტიფიკატი
 ├── turbo.json  pnpm-workspace.yaml  package.json  .env.example
 ├── apps/
 │   ├── web/
@@ -889,9 +889,13 @@ Branch protection: `main`-ზე merge მხოლოდ მწვანე CI-
 - ბაზასთან კავშირი: Supabase session pooler, პორტი 5432 (პირდაპირი მისამართი მხოლოდ IPv6-ია), `sslmode=verify-full` და `infra/supabase-ca.crt`.
 - მიგრაციები მხოლოდ წინ (expand → migrate → contract), რომ deploy-ის დროს ძველი კოდი არ გატყდეს.
 
-### 18.4 Backup (`backup.yml`)
+### 18.4 Backup (`backup.yml`, `restore-test.yml`)
 
-ყოველ ღამე: `pg_dump` (production + staging) → `gpg` დაშიფვრა → ცალკე private bucket (ან GitHub Actions artifact 30-დღიანი შენახვით, თუ ზომა საშუალებას იძლევა). თვეში ერთხელ — აღდგენის ტესტი ცარიელ Postgres-ზე (workflow). ეს ასევე Supabase პროექტს აქტიურად ინარჩუნებს.
+- **ყოველ ღამე:** `pg_dump` (`public` სქემა) → `gpg` დაშიფვრა საჯარო გასაღებით → private Cloudflare R2 bucket, 30-დღიანი შენახვით (bucket-ის lifecycle წესი). GitHub Actions artifact არ გამოიყენება, რადგან რეპო საჯაროა. ეს ასევე Supabase პროექტს აქტიურად ინარჩუნებს.
+- **თვეში ერთხელ:** ბოლო backup აღდგება ცარიელ Postgres-ზე; workflow ვარდება, თუ აღდგენა ვერ მოხერხდა ან ბოლო backup 48 საათზე ძველია.
+- **გარემოები:** ახლა მხოლოდ staging; production ემატება H-07-ში.
+- **გასაღები:** პირადი `gpg` გასაღები GitHub Actions secrets-შია და მას მხოლოდ აღდგენის ტესტი იყენებს; ასლი ინახება offline.
+- GitHub საჯარო რეპოში 60 დღის უაქტივობის შემდეგ schedule-ს თიშავს — მაშინ workflow ხელით უნდა ჩაირთოს.
 
 ---
 
