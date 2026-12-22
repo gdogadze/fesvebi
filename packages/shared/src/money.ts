@@ -3,11 +3,11 @@ import { z } from "zod";
 /** Every amount is a `bigint` number of tetri. */
 const TETRI_PER_GEL = 100n;
 
-const gelFormat = new Intl.NumberFormat("ka-GE", { style: "currency", currency: "GEL" });
-
 // "1000", "1000.5", "1000,50" or "1 000,50". A comma is always the decimal separator, so
 // "1,000" is rejected instead of being guessed to mean either one or one thousand.
-const GEL_INPUT = /^(\d+|\d{1,3}(?:\s\d{3})+)(?:[.,](\d{1,2}))?$/;
+// Only spaces group digits: a tab or line break means several pasted values.
+const GROUPING_SPACE = /[ \u00a0\u202f]/g;
+const GEL_INPUT = /^(\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[.,](\d{1,2}))?$/;
 
 export class InvalidGelAmountError extends Error {
   constructor() {
@@ -17,17 +17,23 @@ export class InvalidGelAmountError extends Error {
 }
 
 /** Exact decimal text without grouping or currency, e.g. `50050n` → `"500.50"`. */
-export function tetriToGel(tetri: bigint): `${number}` {
+export function tetriToGel(tetri: bigint): string {
   const absolute = tetri < 0n ? -tetri : tetri;
   const fraction = (absolute % TETRI_PER_GEL).toString().padStart(2, "0");
   const sign = tetri < 0n ? "-" : "";
-  return `${sign}${absolute / TETRI_PER_GEL}.${fraction}` as `${number}`;
+  return `${sign}${absolute / TETRI_PER_GEL}.${fraction}`;
 }
 
-/** Amount for display in Georgian, e.g. `50050n` → `"500,50 ₾"`. */
+/**
+ * Amount for display in Georgian, e.g. `50050n` → `"500,50 ₾"`, with non-breaking spaces.
+ * Follows the Georgian rules by hand because Chrome has no `ka` number data: there
+ * `Intl.NumberFormat("ka-GE")` silently formats in the browser's own language.
+ */
 export function formatGel(tetri: bigint): string {
-  // A decimal string, unlike a number, is formatted without losing precision.
-  return gelFormat.format(tetriToGel(tetri));
+  const [whole = "", fraction = ""] = tetriToGel(tetri).split(".");
+  // Georgian groups digits only from five digits up: "1234" but "12 345".
+  const grouped = /\d{5}/.test(whole) ? whole.replace(/\B(?=(?:\d{3})+$)/g, "\u00a0") : whole;
+  return `${grouped},${fraction}\u00a0₾`;
 }
 
 /** Reads an amount typed by a person. Throws `InvalidGelAmountError` when it is not one. */
@@ -35,7 +41,9 @@ export function parseGelToTetri(input: string): bigint {
   const match = GEL_INPUT.exec(input.trim());
   if (!match) throw new InvalidGelAmountError();
   const [, whole = "", fraction = ""] = match;
-  return BigInt(whole.replace(/\s/g, "")) * TETRI_PER_GEL + BigInt(fraction.padEnd(2, "0"));
+  return (
+    BigInt(whole.replace(GROUPING_SPACE, "")) * TETRI_PER_GEL + BigInt(fraction.padEnd(2, "0"))
+  );
 }
 
 /** Money in JSON: the string `"50000"` on the wire, `50000n` in code. */

@@ -25,18 +25,25 @@ describe("tetriToGel", () => {
 });
 
 describe("formatGel", () => {
-  const plainSpaces = (text: string) => text.replace(/\s/g, " ");
-
   it.each([
     [0n, "0,00 ₾"],
     [5n, "0,05 ₾"],
     [50000n, "500,00 ₾"],
     [123456n, "1234,56 ₾"],
+    [1234567n, "12 345,67 ₾"],
     [123456789n, "1 234 567,89 ₾"],
     [-12345n, "-123,45 ₾"],
     [900719925474099312345n, "9 007 199 254 740 993 123,45 ₾"],
   ])("%s → %s", (tetri, formatted) => {
-    expect(plainSpaces(formatGel(tetri))).toBe(formatted);
+    expect(formatGel(tetri)).toBe(formatted.replaceAll(" ", "\u00a0"));
+  });
+
+  it("matches the Georgian locale data where the runtime has it", () => {
+    const intl = new Intl.NumberFormat("ka-GE", { style: "currency", currency: "GEL" });
+    expect(intl.resolvedOptions().locale).toBe("ka-GE");
+    for (const tetri of [0n, 5n, 99999n, 123456n, 1234567n, 123456789n, -12345n, -1234567n]) {
+      expect(formatGel(tetri)).toBe(intl.format(tetriToGel(tetri) as `${number}`));
+    }
   });
 });
 
@@ -47,6 +54,7 @@ describe("parseGelToTetri", () => {
     ["500,50", 50050n],
     ["0.05", 5n],
     ["0", 0n],
+    ["007", 700n],
     [" 1 000,50 ", 100050n],
     ["1\u00a0000", 100000n],
     ["90071992547409931.23", 9007199254740993123n],
@@ -68,6 +76,10 @@ describe("parseGelToTetri", () => {
     ["exponent", "1e3"],
     ["hexadecimal", "0x10"],
     ["wrong grouping", "10 00"],
+    ["incomplete last group", "1 000 5"],
+    ["double space", "1  000"],
+    ["tab between values", "500\t100"],
+    ["line break between values", "500\n100"],
     ["currency sign", "5 ₾"],
     ["non-ASCII digits", "٥"],
   ])("rejects %s", (_name, input) => {
@@ -82,9 +94,12 @@ describe("tetriCodec", () => {
     expect(tetriCodec.decode((JSON.parse(json) as { amount: string }).amount)).toBe(50000n);
   });
 
-  it.each([50000, "500.00", "", " 5", "05", "-0", "1e3", null])("rejects %j", (value) => {
-    expect(tetriCodec.safeParse(value).success).toBe(false);
-  });
+  it.each([50000, "500.00", "", " 5", "5\n", "+5", "05", "-0", "1e3", null])(
+    "rejects %j",
+    (value) => {
+      expect(tetriCodec.safeParse(value).success).toBe(false);
+    },
+  );
 });
 
 describe("round trips are exact", () => {

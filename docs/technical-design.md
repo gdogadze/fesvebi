@@ -776,7 +776,7 @@ Middleware: `/school/*`, `/operator/*`, `/donor/*` — სესიის შე
 - Server Components საჯაროდ; მონაცემი `fetch`-ით API-დან `next: { tags: [...] }`-ით.
 - პანელები: orval hooks + TanStack Query; ფორმები: shadcn `<Form>` + react-hook-form + `zodResolver(sharedSchema)`.
 - ტექსტები: `useTranslations()`; API შეცდომის `code` → `errors.<code>`.
-- თანხა: `formatGel(tetri)` (`Intl.NumberFormat('ka-GE', { style: 'currency', currency: 'GEL' })`); შეყვანა ლარში → `parseGelToTetri` (`packages/shared/money`).
+- თანხა: `formatGel(tetri)` — ქართული ფორმატი (`12 345,67 ₾`) `Intl`-ის გარეშე, რადგან Chrome-ს `ka` ლოკალის რიცხვების მონაცემები არ აქვს და `Intl.NumberFormat('ka-GE')` ბრაუზერის ენაზე გადადის; შეყვანა ლარში → `parseGelToTetri` (`packages/shared/money`).
 - Mobile-first, WCAG AA (ფერის კონტრასტი, keyboard navigation, label-ები, `aria-live` სტატუსებზე).
 - თემა: `globals.css` CSS ცვლადები (shadcn); ფონტი ქართული მხარდაჭერით (მაგ. Noto Sans Georgian, `next/font`).
 
