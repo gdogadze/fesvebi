@@ -18,10 +18,17 @@ describe("API", () => {
 
   afterAll(() => app.close());
 
-  it("GET /health responds with security headers and a request ID", async () => {
-    const response = await request(app.getHttpServer())
-      .get("/health")
-      .expect(200, { status: "ok" });
+  it("GET /health reports failure when the database is unreachable", async () => {
+    await request(app.getHttpServer()).get("/health").expect(503, {
+      type: "about:blank",
+      title: "Service Unavailable",
+      status: 503,
+      code: "DATABASE_UNAVAILABLE",
+    });
+  });
+
+  it("sends security headers and a request ID", async () => {
+    const response = await request(app.getHttpServer()).get("/health");
 
     expect(response.headers).toMatchObject({
       "x-request-id": expect.any(String) as string,

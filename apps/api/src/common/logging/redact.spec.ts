@@ -64,6 +64,7 @@ describe("redact", () => {
       ok: true,
       nothing: null,
       path: "/api/v1/schools",
+      stack: "at log (/node_modules/.pnpm/pino-http@11.0.0/node_modules/pino-http/logger.js:1)",
       requestId: "39864497-596a-4fa4-9c06-6b88788ce910",
     };
     expect(redact(value)).toEqual(value);

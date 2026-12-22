@@ -112,7 +112,7 @@ GitHub Actions: CI, deploy, ღამის pg_dump backup, საათობ�
 | ენა | TypeScript (strict), Node.js LTS |
 | Web | Next.js (App Router), React, Tailwind CSS, shadcn/ui, next-intl, TanStack Query, react-hook-form + Zod |
 | API | NestJS 11 (`nestjs-zod` ჯერ არ უჭერს მხარს NestJS 12-ს), nestjs-zod, @nestjs/swagger, @nestjs/throttler, helmet, pino (nestjs-pino) |
-| ბაზა | PostgreSQL (Supabase), Prisma, `pg_trgm` |
+| ბაზა | PostgreSQL (Supabase), Prisma 7 (`prisma.config.mts`: მიგრაციები `DIRECT_URL`-ით, აპლიკაცია `DATABASE_URL`-ით და `@prisma/adapter-pg`-ით), `pg_trgm` |
 | Auth | Better Auth (email magic link, Google, organization, two-factor plugins) |
 | ფაილები | Supabase Storage (S3-თავსებადი) / MinIO ლოკალურად, `@aws-sdk/client-s3`, `sharp` (EXIF წაშლა, resize) |
 | ელფოსტა | Resend + React Email |
@@ -922,7 +922,7 @@ REVALIDATE_SECRET=
 - **F-01** Monorepo skeleton: pnpm, Turborepo, `packages/config` (tsconfig/eslint/prettier), Husky, lint-staged, commitlint · —
 - **F-02** `docker-compose.yml`: Postgres, MinIO, Mailpit; `.env.example` · F-01
 - **F-03** NestJS skeleton: config (Zod env), pino, helmet, global exception filter (error format), `/health`, Swagger · F-01
-- **F-04** Prisma setup + `PrismaService` + პირველი მიგრაცია (Municipality) + seed · F-02, F-03
+- **F-04** Prisma setup + `PrismaService` + პირველი მიგრაცია (Municipality) + გაშვებადი `prisma/seed.ts` მინიმალური მონაცემით (სრულ სიას ამატებს C-01) · F-02, F-03
 - **F-05** `packages/shared`: money utils (tetri↔GEL, format, parse) ტესტებით · F-01
 - **F-06** Next.js skeleton: Tailwind, shadcn, next-intl (`ka`), layout, ფონტი, `rewrites` → API · F-01
 - **F-07** orval pipeline: `gen:api` → `packages/api-client`, CI sync check · F-03, F-06
@@ -951,7 +951,7 @@ REVALIDATE_SECRET=
 
 ### M2 — საჯარო კატალოგი
 
-- **C-01** მუნიციპალიტეტების seed · F-04
+- **C-01** მუნიციპალიტეტების სრული სია F-04-ის seed-ში + `GET /municipalities` · F-04
 - **C-02** სკოლების ძებნა (`pg_trgm`) + `/schools` გვერდი · C-01, O-04
 - **C-03** სკოლის გვერდი `/schools/[slug]` (ISR + revalidate მექანიზმი) · C-02
 - **C-04** მთავარი, about, privacy, terms გვერდები · F-06
