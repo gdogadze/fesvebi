@@ -12,6 +12,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Loading the Next.js config requires valid values, also for type generation.
+env:
+  API_INTERNAL_URL: http://localhost:4000
+  NEXT_PUBLIC_SITE_URL: http://localhost:3000
+
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -59,9 +64,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - run: pnpm build
-        env:
-          API_INTERNAL_URL: http://localhost:4000
-          NEXT_PUBLIC_SITE_URL: http://localhost:3000
 
   # The one check that branch protection requires, so jobs can change without touching settings.
   ci:

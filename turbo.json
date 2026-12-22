@@ -15,7 +15,8 @@
       "dependsOn": ["^build", "generate"]
     },
     "typecheck": {
-      "dependsOn": ["^build", "generate"]
+      "dependsOn": ["^build", "generate"],
+      "env": ["API_INTERNAL_URL"]
     },
     "test": {
       "dependsOn": ["^build", "generate"],
