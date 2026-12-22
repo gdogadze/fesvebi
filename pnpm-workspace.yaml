@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+
+# A dependency has to be at least a day old before it can be installed.
+minimumReleaseAge: 1440
+engineStrict: true
