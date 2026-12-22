@@ -161,8 +161,7 @@ describe("HTTP conventions", () => {
       await request(server).get("/api/v1/probe/crash").set(headers);
 
       const output = lines.join("");
-      expect(output).toContain("email:");
-      expect(output).toContain("could not mail");
+      expect(output).toMatch(/could not mail email:[0-9a-f]{16}/);
       expect(output).not.toMatch(/donor@example\.com|GE29NB|s3cret/);
     });
   });

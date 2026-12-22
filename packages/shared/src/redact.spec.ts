@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { redact } from "./redact";
-
-const EMAIL_HASH = /^email:[0-9a-f]{16}$/;
+import { redact } from "./redact.js";
 
 describe("redact", () => {
   it.each([
@@ -20,14 +18,16 @@ describe("redact", () => {
     expect(redact({ a: [{ [key]: "value" }] })).toEqual({ a: [{ [key]: "[REDACTED]" }] });
   });
 
-  it.each(["email", "donorEmail", "emailAddress", "EMAIL"])("hashes %s", (key) => {
-    expect(redact({ [key]: "donor@example.com" })).toEqual({
-      [key]: expect.stringMatching(EMAIL_HASH) as string,
-    });
+  it.each(["email", "donorEmail", "emailAddress", "EMAIL"])("hides %s", (key) => {
+    expect(redact({ [key]: "donor@example.com" })).toEqual({ [key]: "[REDACTED]" });
   });
 
-  it("gives the same hash for the same address in any letter case", () => {
-    expect(redact("Donor@Example.com")).toBe(redact("donor@example.com"));
+  it("lets the caller choose what replaces an email", () => {
+    const value = { email: "a@example.com", list: ["to b@example.com"] };
+    expect(redact(value, (email) => `<${email.length}>`)).toEqual({
+      email: "<13>",
+      list: ["to <13>"],
+    });
   });
 
   it.each([
@@ -49,11 +49,21 @@ describe("redact", () => {
     ["an authorization header", "Authorization: Basic s3cret", "s3cret"],
     ["every cookie of a header", "Cookie: a=b; session=s3cret", "s3cret"],
     ["a query parameter", "GET /verify?token=s3cret&a=1", "s3cret"],
+    ["the query of a URL", "at https://x.ge/pledges/ABC?t=s3cret:1:2", "s3cret"],
+    ["the fragment of a URL", "https://x.ge/login#code=s3cret", "s3cret"],
+    ["the query of a path", "GET /pledges/ABC?t=s3cret", "s3cret"],
+    ["an unquoted name", "publicName=Test S3cret, ok", "S3cret"],
+    ["a name in escaped JSON", '{\\"publicName\\":\\"Test S3cret\\"}', "S3cret"],
+    ["a name in a Postgres message", 'Key ("publicName")=(Test S3cret) exists', "S3cret"],
+    ["a token in escaped JSON", '{\\"token\\":\\"s3cret\\"}', "s3cret"],
+    ["the query of the home page", "GET /?t=s3cret", "s3cret"],
+    ["a quoted value with a backslash", String.raw`{"password":"a\\s3cret"}`, "s3cret"],
+    ["a quoted value with an escaped quote", String.raw`{"token":"a\"s3cret"}`, "s3cret"],
     ["a JSON body", '{"publicName":"s3cret name"}', "s3cret"],
     ["an object literal", "data: { publicName: 's3cret name' }", "s3cret"],
   ])("removes %s from text", (_name, text, sensitive) => {
     expect(redact(text)).not.toContain(sensitive);
-    expect(redact(text)).toMatch(/\[REDACTED\]|email:[0-9a-f]{16}/);
+    expect(redact(text)).toContain("[REDACTED]");
   });
 
   it("keeps the stack trace of a Prisma error", () => {
@@ -67,11 +77,14 @@ describe("redact", () => {
     expect(JSON.stringify(redact({ "donor@example.com": 1 }))).not.toContain("donor");
   });
 
-  it("stays fast on a long hostile string", () => {
-    const start = performance.now();
-    redact("a".repeat(60_000));
-    expect(performance.now() - start).toBeLessThan(500);
-  });
+  it.each(["a", "/a", "public-name", "a://", '"', 'token="', "\\\\"])(
+    "stays fast on a long run of %j",
+    (part) => {
+      const start = performance.now();
+      redact(part.repeat(60_000 / part.length));
+      expect(performance.now() - start).toBeLessThan(500);
+    },
+  );
 
   it("keeps everything else", () => {
     const value = {

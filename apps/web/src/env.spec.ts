@@ -11,6 +11,11 @@ describe("parseEnv", () => {
     expect(parseEnv(valid)).toEqual(valid);
   });
 
+  it("treats an empty NEXT_PUBLIC_SENTRY_DSN as not set and rejects an invalid one", () => {
+    expect(parseEnv({ ...valid, NEXT_PUBLIC_SENTRY_DSN: "" })).toEqual(valid);
+    expect(() => parseEnv({ ...valid, NEXT_PUBLIC_SENTRY_DSN: "nope" })).toThrow(/SENTRY_DSN/);
+  });
+
   it.each([
     ["missing", undefined],
     ["not a URL", "localhost"],
