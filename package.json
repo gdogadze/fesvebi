@@ -12,6 +12,8 @@
     "lint": "turbo run lint && eslint . --max-warnings 0",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "gen:api": "turbo run build --filter=api --output-logs=errors-only && pnpm --filter api openapi ../../packages/api-client/openapi.json && pnpm --filter @fesvebi/api-client generate",
+    "check:api": "pnpm gen:api && git diff --exit-code -- packages/api-client",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"

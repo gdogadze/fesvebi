@@ -7,6 +7,7 @@
     "generate": "prisma generate",
     "dev": "nest start --watch --env-file ../../.env",
     "start": "node dist/main.js",
+    "openapi": "DATABASE_URL=postgresql://unused:unused@localhost:5432/unused node dist/write-openapi.js",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
