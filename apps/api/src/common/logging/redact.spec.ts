@@ -4,14 +4,23 @@ import { redact } from "./redact";
 const EMAIL_HASH = /^email:[0-9a-f]{16}$/;
 
 describe("redact", () => {
-  it.each(["iban", "authorization", "cookie", "set-cookie", "publicName", "statusToken"])(
-    "hides %s at any depth",
-    (key) => {
-      expect(redact({ a: [{ [key]: "value" }] })).toEqual({ a: [{ [key]: "[REDACTED]" }] });
-    },
-  );
+  it.each([
+    "iban",
+    "ibanNumber",
+    "authorization",
+    "cookie",
+    "cookies",
+    "set-cookie",
+    "publicName",
+    "public_name",
+    "statusToken",
+    "tokenHash",
+    "x-api-key",
+  ])("hides %s at any depth", (key) => {
+    expect(redact({ a: [{ [key]: "value" }] })).toEqual({ a: [{ [key]: "[REDACTED]" }] });
+  });
 
-  it.each(["email", "donorEmail", "EMAIL"])("hashes %s", (key) => {
+  it.each(["email", "donorEmail", "emailAddress", "EMAIL"])("hashes %s", (key) => {
     expect(redact({ [key]: "donor@example.com" })).toEqual({
       [key]: expect.stringMatching(EMAIL_HASH) as string,
     });
@@ -21,17 +30,42 @@ describe("redact", () => {
     expect(redact("Donor@Example.com")).toBe(redact("donor@example.com"));
   });
 
-  it("removes emails and IBANs from free text", () => {
-    const text =
-      "sent to donor@example.com from GE29NB0000000101904917 / GE29 NB00 0000 0101 9049 17";
-    const result = redact(text);
-    expect(result).not.toContain("donor@example.com");
-    expect(result).not.toMatch(/0101/);
-    expect(result).toMatch(/^sent to email:[0-9a-f]{16} from \[REDACTED\] \/ \[REDACTED\]$/);
+  it.each([
+    ["an email", "sent to donor@example.com", "donor"],
+    ["a URL-encoded email", "/x/donor%40example.com", "donor"],
+    ["a compact IBAN", "from GE29NB0000000101904917.", "0101"],
+    ["a grouped IBAN", "from GE29 NB00 0000 0101 9049 17", "0101"],
+    ["a dashed IBAN", "from ge29-nb00-0000-0101-9049-17", "0101"],
+    ["a foreign IBAN", "from DE89370400440532013000", "0532"],
+    ["a bearer token", "failed: Bearer s3cret", "s3cret"],
+    ["an authorization header", "Authorization: Basic s3cret", "s3cret"],
+    ["every cookie of a header", "Cookie: a=b; session=s3cret", "s3cret"],
+    ["a query parameter", "GET /verify?token=s3cret&a=1", "s3cret"],
+    ["a JSON body", '{"publicName":"s3cret name"}', "s3cret"],
+    ["an object literal", "data: { publicName: 's3cret name' }", "s3cret"],
+  ])("removes %s from text", (_name, text, sensitive) => {
+    expect(redact(text)).not.toContain(sensitive);
+    expect(redact(text)).toMatch(/\[REDACTED\]|email:[0-9a-f]{16}/);
+  });
+
+  it("removes an email used as an object key", () => {
+    expect(JSON.stringify(redact({ "donor@example.com": 1 }))).not.toContain("donor");
+  });
+
+  it("stays fast on a long hostile string", () => {
+    const start = performance.now();
+    redact("a".repeat(60_000));
+    expect(performance.now() - start).toBeLessThan(500);
   });
 
   it("keeps everything else", () => {
-    const value = { status: 200, ok: true, nothing: null, path: "/api/v1/schools" };
+    const value = {
+      status: 200,
+      ok: true,
+      nothing: null,
+      path: "/api/v1/schools",
+      requestId: "39864497-596a-4fa4-9c06-6b88788ce910",
+    };
     expect(redact(value)).toEqual(value);
   });
 });

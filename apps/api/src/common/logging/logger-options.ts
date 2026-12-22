@@ -15,9 +15,11 @@ function requestId(req: IncomingMessage, res: ServerResponse): string {
   return id;
 }
 
+const MAX_LOGGED_PATH = 512;
+
 /** Query strings can carry tokens and personal data, so only the path is logged. */
 function serializeRequest(req: { method: string; url: string }) {
-  return { method: req.method, path: req.url.split("?", 1)[0] };
+  return { method: req.method, path: req.url.split("?", 1)[0]?.slice(0, MAX_LOGGED_PATH) };
 }
 
 export const loggerOptions: Options = {
