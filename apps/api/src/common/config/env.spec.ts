@@ -19,6 +19,11 @@ describe("parseEnv", () => {
     },
   );
 
+  it("treats an empty SENTRY_DSN as not set and rejects an invalid one", () => {
+    expect(parseEnv({ DATABASE_URL, SENTRY_DSN: "" }).SENTRY_DSN).toBeUndefined();
+    expect(() => parseEnv({ DATABASE_URL, SENTRY_DSN: "nope" })).toThrow(/SENTRY_DSN/);
+  });
+
   it("names the invalid variable without printing its value", () => {
     expect(() => parseEnv({ DATABASE_URL, PORT: "secret-looking-value" })).toThrow(/PORT/);
     expect(() => parseEnv({ DATABASE_URL, PORT: "secret-looking-value" })).not.toThrow(

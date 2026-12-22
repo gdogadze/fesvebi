@@ -1,6 +1,7 @@
-import { createHash } from "node:crypto";
-
 const REDACTED = "[REDACTED]";
+
+/** Returns the text to show instead of an email address. */
+type ReplaceEmail = (email: string) => string;
 
 const SENSITIVE_NAMES =
   "iban|authorization|cookie|public[-_]?name|token|secret|password|api[-_]?key|signature|original[-_]?message";
@@ -23,38 +24,36 @@ const GEORGIAN_IBAN = /(?<![A-Z0-9])GE[\s-]?\d{2}[\s-]?[A-Z]{2}(?:[\s-]?\d){16}(
 const ANY_IBAN =
   /(?<![A-Z0-9])[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?(?![A-Z0-9])/g;
 
-/** Same email → same hash, so log lines can be correlated without revealing the address. */
-function hashEmail(email: string): string {
-  const digest = createHash("sha256")
-    .update(email.trim().replace(/%40/, "@").toLowerCase())
-    .digest("hex");
-  return `email:${digest.slice(0, 16)}`;
-}
-
-function redactText(text: string): string {
+function redactText(text: string, replaceEmail: ReplaceEmail): string {
   return text
     .replace(PRISMA_DETAILS, `$1 ${REDACTED}`)
     .replace(URL_PASSWORD, `$1${REDACTED}@`)
     .replace(COOKIE_HEADER, `$1: ${REDACTED}`)
     .replace(AUTH_SCHEME, `$1 ${REDACTED}`)
     .replace(SENSITIVE_ASSIGNMENT, `$1=${REDACTED}`)
-    .replace(EMAIL, hashEmail)
+    .replace(EMAIL, (email) => replaceEmail(email))
     .replace(GEORGIAN_IBAN, REDACTED)
     .replace(ANY_IBAN, REDACTED);
 }
 
-function redactField(key: string, value: unknown): unknown {
+function redactField(key: string, value: unknown, replaceEmail: ReplaceEmail): unknown {
   if (SENSITIVE_KEY.test(key)) return REDACTED;
-  if (EMAIL_KEY.test(key) && typeof value === "string") return hashEmail(value);
-  return redact(value);
+  if (EMAIL_KEY.test(key) && typeof value === "string") return replaceEmail(value);
+  return redact(value, replaceEmail);
 }
 
-/** Removes personal data and credentials from a JSON value, at any depth and inside strings. */
-export function redact(value: unknown): unknown {
-  if (typeof value === "string") return redactText(value);
-  if (Array.isArray(value)) return value.map(redact);
+/**
+ * Removes personal data and credentials from a JSON value, at any depth and inside strings.
+ * The one rule for everything that leaves the app for monitoring: logs and Sentry events.
+ */
+export function redact(value: unknown, replaceEmail: ReplaceEmail = () => REDACTED): unknown {
+  if (typeof value === "string") return redactText(value, replaceEmail);
+  if (Array.isArray(value)) return value.map((item) => redact(item, replaceEmail));
   if (value === null || typeof value !== "object") return value;
   return Object.fromEntries(
-    Object.entries(value).map(([key, field]) => [redactText(key), redactField(key, field)]),
+    Object.entries(value).map(([key, field]) => [
+      redactText(key, replaceEmail),
+      redactField(key, field, replaceEmail),
+    ]),
   );
 }

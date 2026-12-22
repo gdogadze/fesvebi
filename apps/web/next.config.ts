@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { parseEnv } from "./src/env";
@@ -18,4 +19,9 @@ const nextConfig: NextConfig = {
     Promise.resolve([{ source: "/api/:path*", destination: `${env.API_INTERNAL_URL}/api/:path*` }]),
 };
 
-export default createNextIntlPlugin()(nextConfig);
+export default withSentryConfig(createNextIntlPlugin()(nextConfig), {
+  silent: true,
+  telemetry: false,
+  // Uploading source maps needs an auth token; not set up yet.
+  sourcemaps: { disable: true },
+});

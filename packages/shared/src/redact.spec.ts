@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { redact } from "./redact";
-
-const EMAIL_HASH = /^email:[0-9a-f]{16}$/;
+import { redact } from "./redact.js";
 
 describe("redact", () => {
   it.each([
@@ -20,14 +18,16 @@ describe("redact", () => {
     expect(redact({ a: [{ [key]: "value" }] })).toEqual({ a: [{ [key]: "[REDACTED]" }] });
   });
 
-  it.each(["email", "donorEmail", "emailAddress", "EMAIL"])("hashes %s", (key) => {
-    expect(redact({ [key]: "donor@example.com" })).toEqual({
-      [key]: expect.stringMatching(EMAIL_HASH) as string,
-    });
+  it.each(["email", "donorEmail", "emailAddress", "EMAIL"])("hides %s", (key) => {
+    expect(redact({ [key]: "donor@example.com" })).toEqual({ [key]: "[REDACTED]" });
   });
 
-  it("gives the same hash for the same address in any letter case", () => {
-    expect(redact("Donor@Example.com")).toBe(redact("donor@example.com"));
+  it("lets the caller choose what replaces an email", () => {
+    const value = { email: "a@example.com", list: ["to b@example.com"] };
+    expect(redact(value, (email) => `<${email.length}>`)).toEqual({
+      email: "<13>",
+      list: ["to <13>"],
+    });
   });
 
   it.each([
@@ -53,7 +53,7 @@ describe("redact", () => {
     ["an object literal", "data: { publicName: 's3cret name' }", "s3cret"],
   ])("removes %s from text", (_name, text, sensitive) => {
     expect(redact(text)).not.toContain(sensitive);
-    expect(redact(text)).toMatch(/\[REDACTED\]|email:[0-9a-f]{16}/);
+    expect(redact(text)).toContain("[REDACTED]");
   });
 
   it("keeps the stack trace of a Prisma error", () => {
