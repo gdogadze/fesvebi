@@ -5,6 +5,7 @@
     "build": "nest build",
     "prisma": "prisma",
     "generate": "prisma generate",
+    "check:migrations": "prisma migrate deploy && prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code",
     "dev": "nest start --watch --env-file ../../.env",
     "start": "node dist/main.js",
     "openapi": "DATABASE_URL=postgresql://unused:unused@localhost:5432/unused node dist/write-openapi.js",
