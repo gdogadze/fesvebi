@@ -1,0 +1,10 @@
+{
+  "extends": "@fesvebi/config/tsconfig/base.json",
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "outDir": "dist",
+    "sourceMap": true
+  },
+  "include": ["src", "test", "vitest.config.mts"]
+}

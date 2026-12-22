@@ -111,7 +111,7 @@ GitHub Actions: CI, deploy, ღამის pg_dump backup, საათობ�
 | Monorepo | pnpm workspaces, Turborepo |
 | ენა | TypeScript (strict), Node.js LTS |
 | Web | Next.js (App Router), React, Tailwind CSS, shadcn/ui, next-intl, TanStack Query, react-hook-form + Zod |
-| API | NestJS, nestjs-zod, @nestjs/swagger, @nestjs/throttler, helmet, pino (nestjs-pino) |
+| API | NestJS 11 (`nestjs-zod` ჯერ არ უჭერს მხარს NestJS 12-ს), nestjs-zod, @nestjs/swagger, @nestjs/throttler, helmet, pino (nestjs-pino) |
 | ბაზა | PostgreSQL (Supabase), Prisma, `pg_trgm` |
 | Auth | Better Auth (email magic link, Google, organization, two-factor plugins) |
 | ფაილები | Supabase Storage (S3-თავსებადი) / MinIO ლოკალურად, `@aws-sdk/client-s3`, `sharp` (EXIF წაშლა, resize) |
@@ -815,7 +815,7 @@ Middleware: `/school/*`, `/operator/*`, `/donor/*` — სესიის შე
 ## 15. უსაფრთხოება და კონფიდენციალურობა
 
 - **PII მინიმიზაცია:** დონორი — ელფოსტა, არასავალდებულო საჯარო სახელი; სკოლის თანამშრომელი — სახელი, ელფოსტა. ბავშვზე — არაფერი. დონორის საბანკო რეკვიზიტები არ ინახება.
-- **ლოგები:** pino `redact` — `email`, `iban`, `authorization`, `cookie`, `publicName`; Sentry `beforeSend` იგივე წესით; ელფოსტა ლოგში ჰეშად.
+- **ლოგები:** pino-ს ყოველი დასრულებული სტრიქონი გადის საერთო `redact` ფუნქციაში — `email`, `iban`, `authorization`, `cookie`, `publicName`, token-ები, ნებისმიერ სიღრმეზე და ტექსტის შიგნითაც (pino-ს ჩაშენებული `redact` მხოლოდ ფიქსირებულ path-ებს ფარავს); query string ლოგში არ იწერება; Sentry `beforeSend` იგივე წესით; ელფოსტა ლოგში ჰეშად.
 - **Rate limit:** `@nestjs/throttler` — auth endpoint-ები 5/წთ/IP, pledge 10/სთ/IP, ფორმები 5/სთ/IP.
 - **Turnstile** ყველა საჯარო POST-ზე (pledge, განაცხადი, შეთავაზება, flag).
 - **HTTP:** helmet, CSP (Next-ში), HSTS; CORS არ გვჭირდება (rewrites).
