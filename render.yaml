@@ -1,0 +1,66 @@
+# Render Blueprint for the staging API: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: fesvebi-api-staging
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: checksPass
+    # The free plan has no pre-deploy command, so migrations are the last build step: if they
+    # fail, Render cancels the deploy and the previous version keeps running.
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile --prod=false &&
+      pnpm exec turbo run build --filter=api &&
+      pnpm --filter api prisma migrate deploy
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/shared/**
+        - packages/config/**
+        - infra/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - turbo.json
+        - render.yaml
+        - .nvmrc
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SENTRY_ENVIRONMENT
+        value: staging
+      - key: S3_BUCKET_PUBLIC
+        value: public
+      - key: S3_BUCKET_PRIVATE
+        value: private
+      # Resend's sandbox sender: it only delivers to the address of the account owner.
+      - key: EMAIL_FROM
+        value: onboarding@resend.dev
+      # Cloudflare's published test key: every challenge passes.
+      - key: TURNSTILE_SECRET_KEY
+        value: 1x0000000000000000000000000000000AA
+      # Render asks for these when the Blueprint is created. Both database URLs use Supabase's
+      # session pooler (port 5432), because its direct connections are IPv6 only, and end with
+      # ?sslmode=verify-full&sslrootcert=/opt/render/project/src/infra/supabase-ca.crt
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      - key: PUBLIC_FILES_BASE_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: SENTRY_DSN
+        sync: false

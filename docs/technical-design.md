@@ -91,7 +91,7 @@ Vercel — Next.js (apps/web)
                                            ├─ S3 client ──► Supabase Storage (public / private buckets)
                                            ├─ Resend (ელფოსტა)
                                            └─ Sentry
-GitHub Actions: CI, deploy, ღამის pg_dump backup, საათობრივი jobs tick
+GitHub Actions: CI, ღამის pg_dump backup, საათობრივი jobs tick
 ```
 
 **რატომ rewrites:** Vercel და Render სხვადასხვა დომენზეა; Next.js-ის `rewrites` `/api/*`-ს Render-ზე გადაამისამართებს, ასე რომ ბრაუზერისთვის ყველაფერი ერთ origin-ზეა და სესიის cookie (`httpOnly`, `Secure`, `SameSite=Lax`) მუშაობს CORS-ისა და third-party cookie-ების გარეშე.
@@ -136,7 +136,7 @@ fesvebi/
 │   ├── agents/privacy-reviewer.md
 │   └── skills/implement-ticket/SKILL.md
 ├── .github/
-│   ├── workflows/ci.yml  deploy.yml  backup.yml  jobs-tick.yml
+│   ├── workflows/ci.yml  backup.yml  jobs-tick.yml
 │   ├── ISSUE_TEMPLATE/ticket.yml
 │   └── pull_request_template.md
 ├── docs/
@@ -144,6 +144,8 @@ fesvebi/
 │   ├── architecture.excalidraw
 │   └── adr/0001-…md
 ├── docker-compose.yml         # postgres + minio + mailpit (ლოკალური)
+├── render.yaml                # staging API (Render Blueprint)
+├── infra/                     # Supabase-ის CA სერტიფიკატი
 ├── turbo.json  pnpm-workspace.yaml  package.json  .env.example
 ├── apps/
 │   ├── web/
@@ -881,8 +883,11 @@ Branch protection: `main`-ზე merge მხოლოდ მწვანე CI-
 
 ### 18.3 Deploy
 
-- Vercel და Render — Git ინტეგრაცია (`main` → staging, tag → production).
-- მიგრაციები: Render pre-deploy command `prisma migrate deploy`. მიგრაციები მხოლოდ წინ (expand → migrate → contract), რომ deploy-ის დროს ძველი კოდი არ გატყდეს.
+- Vercel და Render — Git ინტეგრაცია (`main` → staging, tag → production); ცალკე `deploy.yml` არ გვჭირდება. Render deploy-ს მხოლოდ მწვანე CI-ის შემდეგ იწყებს.
+- Vercel-ის ცალკე გარემოები (custom environments) ფასიანია, ამიტომ პროექტის Production გარემო `main`-ს მიჰყვება და **staging-ის როლს ასრულებს**. რეალური production-ის გამიჯვნა — H-07.
+- მიგრაციები: `prisma migrate deploy` Render-ის build command-ის **ბოლო ნაბიჯია**, რადგან უფასო გეგმაზე pre-deploy command არ არის. თუ მიგრაცია ჩავარდა, deploy უქმდება და ძველი ვერსია აგრძელებს მუშაობას.
+- ბაზასთან კავშირი: Supabase session pooler, პორტი 5432 (პირდაპირი მისამართი მხოლოდ IPv6-ია), `sslmode=verify-full` და `infra/supabase-ca.crt`.
+- მიგრაციები მხოლოდ წინ (expand → migrate → contract), რომ deploy-ის დროს ძველი კოდი არ გატყდეს.
 
 ### 18.4 Backup (`backup.yml`)
 
@@ -928,7 +933,7 @@ REVALIDATE_SECRET=
 - **F-07** orval pipeline: `gen:api` → `packages/api-client`, CI sync check · F-03, F-06
 - **F-08** CI workflow (lint, typecheck, test, build, gen check, migrate diff) + PR/issue templates · F-04, F-07
 - **F-09** Testcontainers ინტეგრაციული ტესტების ბაზა + test helpers (factories) · F-04
-- **F-10** Staging deploy: Supabase #1, Render, Vercel; pre-deploy migrations · F-08
+- **F-10** Staging deploy: Supabase #1, Render, Vercel; მიგრაციები build-ის ბოლოს · F-08
 - **F-11** Backup workflow + restore test · F-10
 - **F-12** Sentry (web + api) PII redaction-ით · F-03, F-06
 
