@@ -15,8 +15,6 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
         connectionString: env.DATABASE_URL,
         connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
       }),
-      // The default format prints query arguments, which can contain personal data.
-      errorFormat: "minimal",
     });
   }
 
