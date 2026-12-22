@@ -13,5 +13,8 @@ ignoredBuiltDependencies:
   - "@parcel/watcher"
   - "@scarf/scarf"
   - "@swc/core"
+  - cpu-features
   - esbuild
   - prisma
+  - protobufjs
+  - ssh2
