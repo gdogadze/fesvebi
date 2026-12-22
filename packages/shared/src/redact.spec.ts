@@ -56,6 +56,9 @@ describe("redact", () => {
     ["a name in escaped JSON", '{\\"publicName\\":\\"Test S3cret\\"}', "S3cret"],
     ["a name in a Postgres message", 'Key ("publicName")=(Test S3cret) exists', "S3cret"],
     ["a token in escaped JSON", '{\\"token\\":\\"s3cret\\"}', "s3cret"],
+    ["the query of the home page", "GET /?t=s3cret", "s3cret"],
+    ["a quoted value with a backslash", String.raw`{"password":"a\\s3cret"}`, "s3cret"],
+    ["a quoted value with an escaped quote", String.raw`{"token":"a\"s3cret"}`, "s3cret"],
     ["a JSON body", '{"publicName":"s3cret name"}', "s3cret"],
     ["an object literal", "data: { publicName: 's3cret name' }", "s3cret"],
   ])("removes %s from text", (_name, text, sensitive) => {
@@ -74,11 +77,14 @@ describe("redact", () => {
     expect(JSON.stringify(redact({ "donor@example.com": 1 }))).not.toContain("donor");
   });
 
-  it.each(["a", "/a", "public-name", "a://", '"'])("stays fast on a long run of %j", (part) => {
-    const start = performance.now();
-    redact(part.repeat(60_000 / part.length));
-    expect(performance.now() - start).toBeLessThan(500);
-  });
+  it.each(["a", "/a", "public-name", "a://", '"', 'token="', "\\\\"])(
+    "stays fast on a long run of %j",
+    (part) => {
+      const start = performance.now();
+      redact(part.repeat(60_000 / part.length));
+      expect(performance.now() - start).toBeLessThan(500);
+    },
+  );
 
   it("keeps everything else", () => {
     const value = {
