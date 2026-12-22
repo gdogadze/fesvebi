@@ -4,7 +4,11 @@ title: "[<ID>] <title>"
 body:
   - type: input
     id: design-ref
-    attributes: { label: Design reference, description: "Section(s) of docs/technical-design.md, e.g. §9.3, §7.3" }
+    attributes:
+      {
+        label: Design reference,
+        description: "Section(s) of docs/technical-design.md, e.g. §9.3, §7.3",
+      }
     validations: { required: true }
   - type: textarea
     id: goal
@@ -12,11 +16,20 @@ body:
     validations: { required: true }
   - type: textarea
     id: scope
-    attributes: { label: Scope, description: "DB / API / Web / Tests — what is in. Anything not listed is out (YAGNI)." }
+    attributes:
+      {
+        label: Scope,
+        description: "DB / API / Web / Tests — what is in. Anything not listed is out (YAGNI).",
+      }
     validations: { required: true }
   - type: textarea
     id: acceptance
-    attributes: { label: Acceptance criteria, description: Checklist of verifiable behaviours, value: "- [ ] \n- [ ] " }
+    attributes:
+      {
+        label: Acceptance criteria,
+        description: Checklist of verifiable behaviours,
+        value: "- [ ] \n- [ ] ",
+      }
     validations: { required: true }
   - type: input
     id: deps

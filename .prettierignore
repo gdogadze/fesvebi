@@ -1,0 +1,6 @@
+# Prose is formatted by hand; tables and Georgian text should not be rewritten.
+*.md
+docs/
+.claude/
+
+pnpm-lock.yaml
