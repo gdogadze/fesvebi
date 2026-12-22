@@ -13,7 +13,7 @@ import tseslint from "typescript-eslint";
  */
 export function baseConfig(rootDir) {
   return defineConfig(
-    globalIgnores(["**/dist/", "**/.next/", "**/coverage/", "**/.turbo/"]),
+    globalIgnores(["**/dist/", "**/generated/", "**/.next/", "**/coverage/", "**/.turbo/"]),
     js.configs.recommended,
     {
       languageOptions: { globals: globals.node },

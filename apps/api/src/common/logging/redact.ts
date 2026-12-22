@@ -3,11 +3,14 @@ import { createHash } from "node:crypto";
 const REDACTED = "[REDACTED]";
 
 const SENSITIVE_NAMES =
-  "iban|authorization|cookie|public[-_]?name|token|secret|password|api[-_]?key|signature";
+  "iban|authorization|cookie|public[-_]?name|token|secret|password|api[-_]?key|signature|original[-_]?message";
 const SENSITIVE_KEY = new RegExp(SENSITIVE_NAMES, "i");
 const EMAIL_KEY = /email/i;
 
 // Every repetition is bounded so that a long input cannot make matching slow.
+// Prisma puts the query arguments, and the database's own message, after this line.
+const PRISMA_DETAILS = /(Invalid `[^`]{1,200}` invocation)[\s\S]*?(?=\n\s+at |$)/g;
+const URL_PASSWORD = /(:\/\/[^\s:@/]{0,64}:)[^\s@/]{1,256}@/g;
 const COOKIE_HEADER = /\b((?:set-)?cookie):[^\n]+/gi;
 const AUTH_SCHEME = /\b(Bearer|Basic)\s{1,8}[^\s"',;]+/gi;
 const SENSITIVE_ASSIGNMENT = new RegExp(
@@ -15,7 +18,7 @@ const SENSITIVE_ASSIGNMENT = new RegExp(
   "gi",
 );
 const EMAIL =
-  /[\p{L}\p{N}._%+-]{1,64}(?:@|%40)[\p{L}\p{N}-]{1,63}(?:\.[\p{L}\p{N}-]{1,63}){1,8}/giu;
+  /[\p{L}\p{N}._%+-]{1,64}(?:@|%40)(?:[\p{L}\p{N}-]{1,63}\.){1,8}(?:xn--[a-z0-9-]{1,59}|\p{L}[\p{L}\p{M}]{1,62})/giu;
 const GEORGIAN_IBAN = /(?<![A-Z0-9])GE[\s-]?\d{2}[\s-]?[A-Z]{2}(?:[\s-]?\d){16}(?!\d)/gi;
 const ANY_IBAN =
   /(?<![A-Z0-9])[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?(?![A-Z0-9])/g;
@@ -30,6 +33,8 @@ function hashEmail(email: string): string {
 
 function redactText(text: string): string {
   return text
+    .replace(PRISMA_DETAILS, `$1 ${REDACTED}`)
+    .replace(URL_PASSWORD, `$1${REDACTED}@`)
     .replace(COOKIE_HEADER, `$1: ${REDACTED}`)
     .replace(AUTH_SCHEME, `$1 ${REDACTED}`)
     .replace(SENSITIVE_ASSIGNMENT, `$1=${REDACTED}`)

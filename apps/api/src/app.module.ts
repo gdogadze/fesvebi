@@ -5,10 +5,16 @@ import { ZodSerializerInterceptor, ZodValidationPipe } from "nestjs-zod";
 import { ConfigModule } from "./common/config/config.module";
 import { AllExceptionsFilter } from "./common/errors/all-exceptions.filter";
 import { loggerOptions } from "./common/logging/logger-options";
+import { PrismaModule } from "./common/prisma.module";
 import { HealthModule } from "./modules/health/health.module";
 
 @Module({
-  imports: [ConfigModule, LoggerModule.forRoot({ pinoHttp: loggerOptions }), HealthModule],
+  imports: [
+    ConfigModule,
+    LoggerModule.forRoot({ pinoHttp: loggerOptions }),
+    PrismaModule,
+    HealthModule,
+  ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
     { provide: APP_PIPE, useClass: ZodValidationPipe },

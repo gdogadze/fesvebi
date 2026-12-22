@@ -1,12 +1,16 @@
 import { Controller, Get } from "@nestjs/common";
 import { ZodResponse } from "nestjs-zod";
 import { HealthDto } from "./dto/health.dto";
+import { HealthService } from "./health.service";
 
 @Controller("health")
 export class HealthController {
+  constructor(private readonly health: HealthService) {}
+
   @Get()
   @ZodResponse({ status: 200, type: HealthDto })
-  check() {
+  async check() {
+    await this.health.assertDatabaseReachable();
     return { status: "ok" as const };
   }
 }

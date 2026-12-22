@@ -33,6 +33,14 @@ describe("redact", () => {
   it.each([
     ["an email", "sent to donor@example.com", "donor"],
     ["a URL-encoded email", "/x/donor%40example.com", "donor"],
+    ["an email with a punycode domain", "to donor@example.xn--node", "donor"],
+    ["an email with a combining mark", "to donor@example.भारत", "donor"],
+    ["a database password", "postgresql://app:s3cret!pw@localhost:5432/db", "s3cret"],
+    [
+      "Prisma query arguments",
+      'Error: Invalid `prisma.pledge.create()` invocation:\n\n{ data: { name: { set: "s3cret" } } }\n\nUnknown field',
+      "s3cret",
+    ],
     ["a compact IBAN", "from GE29NB0000000101904917.", "0101"],
     ["a grouped IBAN", "from GE29 NB00 0000 0101 9049 17", "0101"],
     ["a dashed IBAN", "from ge29-nb00-0000-0101-9049-17", "0101"],
@@ -46,6 +54,13 @@ describe("redact", () => {
   ])("removes %s from text", (_name, text, sensitive) => {
     expect(redact(text)).not.toContain(sensitive);
     expect(redact(text)).toMatch(/\[REDACTED\]|email:[0-9a-f]{16}/);
+  });
+
+  it("keeps the stack trace of a Prisma error", () => {
+    const stack = "Invalid `prisma.a.b()` invocation:\n{ x: 1 }\n    at run (file.js:1:2)";
+    expect(redact(stack)).toBe(
+      "Invalid `prisma.a.b()` invocation [REDACTED]\n    at run (file.js:1:2)",
+    );
   });
 
   it("removes an email used as an object key", () => {
@@ -64,6 +79,7 @@ describe("redact", () => {
       ok: true,
       nothing: null,
       path: "/api/v1/schools",
+      stack: "at log (/node_modules/.pnpm/pino-http@11.0.0/node_modules/pino-http/logger.js:1)",
       requestId: "39864497-596a-4fa4-9c06-6b88788ce910",
     };
     expect(redact(value)).toEqual(value);
