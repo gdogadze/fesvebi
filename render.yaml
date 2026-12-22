@@ -5,7 +5,7 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    branch: main
+    branch: feat/10-staging # TEMPORARY: back to main before the merge
     autoDeployTrigger: checksPass
     # The free plan has no pre-deploy command, so migrations are the last build step: if they
     # fail, Render cancels the deploy and the previous version keeps running.
