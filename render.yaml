@@ -33,8 +33,9 @@ services:
         value: production
       - key: SENTRY_ENVIRONMENT
         value: staging
+      # Supabase reserves the bucket name "public".
       - key: S3_BUCKET_PUBLIC
-        value: public
+        value: public-files
       - key: S3_BUCKET_PRIVATE
         value: private
       # Resend's sandbox sender: it only delivers to the address of the account owner.
