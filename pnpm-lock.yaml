@@ -289,6 +289,9 @@ importers:
       '@fesvebi/config':
         specifier: workspace:*
         version: link:../config
+      '@sentry/core':
+        specifier: 11.28.0
+        version: 11.28.0
       '@types/node':
         specifier: ^24.19.5
         version: 24.19.5

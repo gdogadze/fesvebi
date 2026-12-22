@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@fesvebi/config": "workspace:*",
+    "@sentry/core": "11.28.0",
     "@types/node": "^24.19.5",
     "eslint": "^9.39.5",
     "fast-check": "^5.0.1",

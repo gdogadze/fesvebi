@@ -20,8 +20,9 @@ import { loggerOptions } from "../src/common/logging/logger-options";
 class ProbeController {
   @Get("crash")
   crash() {
+    Sentry.logger.info("log line for donor@example.com");
     Sentry.addBreadcrumb({ message: "breadcrumb", data: { publicName: "s3cret" } });
-    throw new Error("could not mail donor@example.com");
+    throw new Error("could not mail donor@example.com at https://x.ge/pledges/A?t=s3cret");
   }
 
   @Get("unavailable")
@@ -79,7 +80,8 @@ describe("Sentry reporting", () => {
     expect(events).toHaveLength(1);
     expect(events[0]).toContain('"x-request-id":"req-123"');
     expect(events[0]).toContain("breadcrumb");
-    expect(events[0]).not.toMatch(/donor@example\.com|s3cret/);
+    expect(sent.join()).not.toMatch(/donor@example\.com|s3cret/);
+    expect(sent.join()).not.toContain('"type":"log"');
   });
 
   it("does not report errors that are thrown on purpose", async () => {

@@ -14,8 +14,19 @@ const PRISMA_DETAILS = /(Invalid `[^`]{1,200}` invocation)[\s\S]*?(?=\n\s+at |$)
 const URL_PASSWORD = /(:\/\/[^\s:@/]{0,64}:)[^\s@/]{1,256}@/g;
 const COOKIE_HEADER = /\b((?:set-)?cookie):[^\n]+/gi;
 const AUTH_SCHEME = /\b(Bearer|Basic)\s{1,8}[^\s"',;]+/gi;
+// Query strings and fragments can carry tokens under any name, so they are dropped completely.
+const URL_QUERY =
+  /(\b[a-z][a-z\d+.-]{0,20}:\/\/[^\s?#"'<>]{1,2048}|\/[\w./%~-]{1,512})[?#][^\s"'<>)]+/gi;
+// `name: value`, `name=value`, JSON (also escaped) and Postgres' `Key ("name")=(value)`.
+const ASSIGNMENT = String.raw`\\?["']?\)?\s{0,8}[=:]\s{0,8}`;
+const QUOTED = String.raw`\\?"[^"\\]{0,2048}\\?"|'[^']{0,2048}'`;
+// Names contain spaces, so an unquoted one ends only at a delimiter.
+const PUBLIC_NAME = new RegExp(
+  String.raw`(public[-_]?name)${ASSIGNMENT}(?:${QUOTED}|[^,;&})\n]{1,512})`,
+  "gi",
+);
 const SENSITIVE_ASSIGNMENT = new RegExp(
-  `([\\w-]{0,32}(?:${SENSITIVE_NAMES})[\\w-]{0,32})["']?\\s{0,8}[=:]\\s{0,8}("[^"]*"|'[^']*'|[^\\s&,;}"']+)`,
+  String.raw`([\w-]{0,32}(?:${SENSITIVE_NAMES})[\w-]{0,32})${ASSIGNMENT}(?:${QUOTED}|[^\s&,;}"']+)`,
   "gi",
 );
 const EMAIL =
@@ -28,8 +39,10 @@ function redactText(text: string, replaceEmail: ReplaceEmail): string {
   return text
     .replace(PRISMA_DETAILS, `$1 ${REDACTED}`)
     .replace(URL_PASSWORD, `$1${REDACTED}@`)
+    .replace(URL_QUERY, `$1?${REDACTED}`)
     .replace(COOKIE_HEADER, `$1: ${REDACTED}`)
     .replace(AUTH_SCHEME, `$1 ${REDACTED}`)
+    .replace(PUBLIC_NAME, `$1=${REDACTED}`)
     .replace(SENSITIVE_ASSIGNMENT, `$1=${REDACTED}`)
     .replace(EMAIL, (email) => replaceEmail(email))
     .replace(GEORGIAN_IBAN, REDACTED)

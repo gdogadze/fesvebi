@@ -49,6 +49,13 @@ describe("redact", () => {
     ["an authorization header", "Authorization: Basic s3cret", "s3cret"],
     ["every cookie of a header", "Cookie: a=b; session=s3cret", "s3cret"],
     ["a query parameter", "GET /verify?token=s3cret&a=1", "s3cret"],
+    ["the query of a URL", "at https://x.ge/pledges/ABC?t=s3cret:1:2", "s3cret"],
+    ["the fragment of a URL", "https://x.ge/login#code=s3cret", "s3cret"],
+    ["the query of a path", "GET /pledges/ABC?t=s3cret", "s3cret"],
+    ["an unquoted name", "publicName=Test S3cret, ok", "S3cret"],
+    ["a name in escaped JSON", '{\\"publicName\\":\\"Test S3cret\\"}', "S3cret"],
+    ["a name in a Postgres message", 'Key ("publicName")=(Test S3cret) exists', "S3cret"],
+    ["a token in escaped JSON", '{\\"token\\":\\"s3cret\\"}', "s3cret"],
     ["a JSON body", '{"publicName":"s3cret name"}', "s3cret"],
     ["an object literal", "data: { publicName: 's3cret name' }", "s3cret"],
   ])("removes %s from text", (_name, text, sensitive) => {
@@ -67,9 +74,9 @@ describe("redact", () => {
     expect(JSON.stringify(redact({ "donor@example.com": 1 }))).not.toContain("donor");
   });
 
-  it("stays fast on a long hostile string", () => {
+  it.each(["a", "/a", "public-name", "a://", '"'])("stays fast on a long run of %j", (part) => {
     const start = performance.now();
-    redact("a".repeat(60_000));
+    redact(part.repeat(60_000 / part.length));
     expect(performance.now() - start).toBeLessThan(500);
   });
 
