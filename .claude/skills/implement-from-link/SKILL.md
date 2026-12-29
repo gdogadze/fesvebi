@@ -59,7 +59,7 @@ Before opening the PR, go through the acceptance criteria one by one and point t
 
 ## 5. Epics
 
-This builds what is ready now and stops at the first merge it needs. To keep going through merges until the milestone is done, use the `epic-loop` skill.
+This builds what is ready now and stops at the first merge it needs. To merge as well and keep going until the milestone is done, use the `epic-loop` skill.
 
 1. Show the order first: ready now, waiting (and for what), blocked by a question, already done. Then start without waiting for a reply.
 2. Build the ready tickets one at a time in dependency order. Each gets its own branch from an up-to-date `origin/main` and its own PR. Never combine tickets or stack a branch on an unmerged one.
