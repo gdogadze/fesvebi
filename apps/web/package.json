@@ -16,8 +16,10 @@
   "dependencies": {
     "@fesvebi/api-client": "workspace:*",
     "@fesvebi/shared": "workspace:*",
+    "@hookform/resolvers": "^7.0.37",
     "@sentry/nextjs": "^11.28.0",
     "@tanstack/react-query": "^5.108.9",
+    "better-auth": "1.7.32",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.94.0",
@@ -26,6 +28,7 @@
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hook-form": "^7.94.0",
     "shadcn": "^4.24.1",
     "tw-animate-css": "^1.5.0",
     "zod": "^4.6.7"

@@ -1,11 +1,5 @@
+import { originSchema } from "@fesvebi/shared/origin";
 import { z } from "zod";
-
-const originSchema = z
-  .url({ protocol: /^https?$/ })
-  .refine(
-    (url) => URL.canParse(url) && new URL(url).origin === url,
-    "must be an origin without a path",
-  );
 
 const envSchema = z.object({
   API_INTERNAL_URL: originSchema,

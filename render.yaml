@@ -45,12 +45,24 @@ services:
       # Cloudflare's published test key: every challenge passes.
       - key: TURNSTILE_SECRET_KEY
         value: 1x0000000000000000000000000000000AA
-      # Render asks for these when the Blueprint is created. Both database URLs use Supabase's
+      # Render creates it once and keeps it.
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      # Render asks for these only when the Blueprint is created; one added later has to be
+      # entered by hand in the service, before the deploy that needs it. Both database URLs use Supabase's
       # session pooler (port 5432), because its direct connections are IPv6 only, and end with
       # ?sslmode=verify-full&sslrootcert=/opt/render/project/src/infra/supabase-ca.crt
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL
+        sync: false
+      # Origin of the web app on Vercel, not of this API.
+      - key: BETTER_AUTH_URL
+        sync: false
+      # Optional: without the pair, signing in with Google is off.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
         sync: false
       - key: S3_ENDPOINT
         sync: false

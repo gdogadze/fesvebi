@@ -1,0 +1,169 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import messages from "../../../../messages/ka.json";
+
+const EMAIL = "donor@example.com";
+const { login, errors } = messages;
+
+interface AuthRequest {
+  path: string;
+  body: unknown;
+}
+/** Answers of the API by path; everything else answers `null`, like a missing session. */
+let answers: Record<string, () => Response | Promise<Response>>;
+const requests: AuthRequest[] = [];
+
+function fakeFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+  const url = new URL(input instanceof Request ? input.url : input, location.origin);
+  const path = url.pathname.replace("/api/auth", "");
+  requests.push({ path, body: typeof init?.body === "string" ? JSON.parse(init.body) : null });
+  return Promise.resolve(answers[path]?.() ?? Response.json(null));
+}
+
+const requestsTo = (path: string) => requests.filter((request) => request.path === path);
+
+async function renderPanel(props: { callbackPath?: string; initialError?: string } = {}) {
+  // The auth client keeps the session and `fetch` in module state, so every test gets a new one.
+  const { LoginPanel } = await import("./login-panel");
+  return render(
+    <NextIntlClientProvider locale="ka" messages={messages}>
+      <LoginPanel callbackPath="/login" {...props} />
+    </NextIntlClientProvider>,
+  );
+}
+
+function submitEmail(email: string) {
+  fireEvent.change(screen.getByLabelText(login.email), { target: { value: email } });
+  fireEvent.click(screen.getByRole("button", { name: login.sendLink }));
+}
+
+const liveText = () => document.querySelector("[aria-live=polite]")?.textContent;
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.stubGlobal("fetch", fakeFetch);
+  answers = {};
+  requests.length = 0;
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("LoginPanel", () => {
+  it("asks for a link that returns to the requested page and announces that it was sent", async () => {
+    answers["/sign-in/magic-link"] = () => Response.json({ status: true });
+    await renderPanel({ callbackPath: "/donor/donations" });
+
+    submitEmail(EMAIL);
+
+    await waitFor(() => expect(liveText()).toBe(login.sent.replace("{email}", EMAIL)));
+    expect(requestsTo("/sign-in/magic-link")).toEqual([
+      {
+        path: "/sign-in/magic-link",
+        body: {
+          email: EMAIL,
+          callbackURL: "/donor/donations",
+          errorCallbackURL: "/login?callbackURL=%2Fdonor%2Fdonations",
+        },
+      },
+    ]);
+  });
+
+  it("ties the error of a wrong email to the field and sends nothing", async () => {
+    await renderPanel();
+
+    submitEmail("not-an-email");
+
+    const error = await screen.findByRole("alert");
+    expect(error.textContent).toBe(login.emailInvalid);
+    const field = screen.getByLabelText(login.email);
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(field.getAttribute("aria-describedby")).toBe(error.id);
+    expect(requestsTo("/sign-in/magic-link")).toEqual([]);
+  });
+
+  it("cannot be sent twice while a request is running", async () => {
+    let finish: (response: Response) => void = () => {};
+    answers["/sign-in/magic-link"] = () => new Promise((resolve) => (finish = resolve));
+    await renderPanel();
+
+    submitEmail(EMAIL);
+
+    const button = await screen.findByRole<HTMLButtonElement>("button", { name: login.sending });
+    expect(button.disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: login.google }).disabled).toBe(
+      true,
+    );
+    await waitFor(() => expect(requestsTo("/sign-in/magic-link")).toHaveLength(1));
+    finish(Response.json({ status: true }));
+    await screen.findByRole("button", { name: login.sendLink });
+  });
+
+  it.each([
+    ["an error of the API", () => Response.json({ code: "SOMETHING_NEW" }, { status: 500 })],
+    ["an unreachable API", () => Promise.reject(new TypeError("fetch failed"))],
+  ])("offers to try again after %s", async (_name, answer) => {
+    answers["/sign-in/magic-link"] = answer;
+    await renderPanel();
+
+    submitEmail(EMAIL);
+
+    await waitFor(() => expect(liveText()).toBe(login.failed));
+  });
+
+  it("explains that signing in with Google is off", async () => {
+    answers["/sign-in/social"] = () =>
+      Response.json({ code: "PROVIDER_NOT_FOUND" }, { status: 404 });
+    await renderPanel({ callbackPath: "/donor" });
+
+    fireEvent.click(screen.getByRole("button", { name: login.google }));
+
+    await waitFor(() => expect(liveText()).toBe(errors.PROVIDER_NOT_FOUND));
+    expect(requestsTo("/sign-in/social")[0]?.body).toMatchObject({
+      provider: "google",
+      callbackURL: "/donor",
+      errorCallbackURL: "/login?callbackURL=%2Fdonor",
+    });
+  });
+
+  it.each([
+    ["INVALID_TOKEN", errors.INVALID_TOKEN],
+    ["access_denied", login.failed],
+  ])("explains why the visitor was sent back with %s", async (initialError, text) => {
+    await renderPanel({ initialError });
+    expect(liveText()).toBe(text);
+  });
+
+  it("shows who is signed in and returns to the form after signing out", async () => {
+    let session: object | null = { session: { id: "1" }, user: { id: "1", email: EMAIL } };
+    answers["/get-session"] = () => Response.json(session);
+    answers["/sign-out"] = () => {
+      session = null;
+      return Response.json({ success: true });
+    };
+    await renderPanel();
+
+    expect(await screen.findByText(login.signedInAs.replace("{email}", EMAIL))).toBeTruthy();
+    expect(screen.queryByLabelText(login.email)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: login.signOut }));
+
+    expect(await screen.findByLabelText(login.email)).toBeTruthy();
+    expect(requestsTo("/sign-out")).toHaveLength(1);
+  });
+
+  it("says so when signing out fails", async () => {
+    answers["/get-session"] = () =>
+      Response.json({ session: { id: "1" }, user: { id: "1", email: EMAIL } });
+    answers["/sign-out"] = () => Response.json({}, { status: 500 });
+    await renderPanel();
+
+    fireEvent.click(await screen.findByRole("button", { name: login.signOut }));
+
+    await waitFor(() => expect(liveText()).toBe(login.signOutFailed));
+  });
+});
