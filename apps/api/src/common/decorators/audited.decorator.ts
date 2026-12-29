@@ -26,6 +26,11 @@ export const Audited = Reflector.createDecorator<AuditAction>();
 
 const reflector = new Reflector();
 
+/** `isIP` accepts any text after the `%` of an IPv6 zone ID, and the caller can choose that text. */
+function isPlainIp(value: string): boolean {
+  return isIP(value) !== 0 && !value.includes("%");
+}
+
 /** Gives an `@Audited` controller method its `AuditContext`. */
 export const CurrentAuditContext = createParamDecorator(
   (_data: unknown, context: ExecutionContext): AuditContext => {
@@ -34,6 +39,6 @@ export const CurrentAuditContext = createParamDecorator(
     // The auth guard sets `user` from the session.
     const { user, ip } = context.switchToHttp().getRequest<Request & { user?: { id: string } }>();
     if (!user) throw new Error(`"${action}" is audited, so it needs a signed-in user`);
-    return { actorId: user.id, action, ip: ip && isIP(ip) ? ip : undefined };
+    return { actorId: user.id, action, ip: ip && isPlainIp(ip) ? ip : undefined };
   },
 );

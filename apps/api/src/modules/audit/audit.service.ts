@@ -12,7 +12,10 @@ export type ScalarField<Row> = {
 
 /** The state of a row before and after the action. Only `fields` of it are stored. */
 export interface AuditChange<Row extends object> {
-  /** Never list free text that people write about others, such as a note or a comment. */
+  /**
+   * `redact` does not recognise names, phone numbers or personal numbers, so never list a field
+   * that holds one, nor free text such as `schoolInternalRef`, a reason, or a post's title or body.
+   */
   fields: readonly ScalarField<Row>[];
   before?: Row;
   after?: Row;

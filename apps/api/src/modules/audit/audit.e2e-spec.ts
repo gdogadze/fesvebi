@@ -128,11 +128,14 @@ describe("audit log", () => {
       expect(await entries()).toEqual([]);
     });
 
-    it("does not store a forwarded value that is not an IP address", async () => {
-      await post("committed").set("x-forwarded-for", "donor@example.com").expect(201);
+    it.each(["donor@example.com", "fe80::1%free-text"])(
+      "does not store the forwarded value %s, which is not a plain IP address",
+      async (forwarded) => {
+        await post("committed").set("x-forwarded-for", forwarded).expect(201);
 
-      expect(await entries()).toMatchObject([{ ip: null }]);
-    });
+        expect(await entries()).toMatchObject([{ ip: null }]);
+      },
+    );
 
     it.each(["without-session", "without-action"])("fails %s", async (path) => {
       await post(path).expect(500);
