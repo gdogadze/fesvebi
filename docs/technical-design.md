@@ -897,7 +897,7 @@ Branch protection: `main`-ზე merge მხოლოდ მწვანე CI-
 
 - Vercel და Render — Git ინტეგრაცია (`main` → staging, tag → production); ცალკე `deploy.yml` არ გვჭირდება. Render deploy-ს მხოლოდ მწვანე CI-ის შემდეგ იწყებს.
 - Vercel-ის ცალკე გარემოები (custom environments) ფასიანია, ამიტომ პროექტის Production გარემო `main`-ს მიჰყვება და **staging-ის როლს ასრულებს**. რეალური production-ის გამიჯვნა — H-07.
-- მიგრაციები: `prisma migrate deploy` Render-ის build command-ის **ბოლო ნაბიჯია**, რადგან უფასო გეგმაზე pre-deploy command არ არის. თუ მიგრაცია ჩავარდა, deploy უქმდება და ძველი ვერსია აგრძელებს მუშაობას.
+- მიგრაციები და seed: `prisma migrate deploy` და მის შემდეგ `prisma db seed` Render-ის build command-ის **ბოლო ნაბიჯებია**, რადგან უფასო გეგმაზე pre-deploy command არ არის. Seed ყოველ deploy-ზე ეშვება, ამიტომ მხოლოდ საცნობარო მონაცემს ამატებს და განმეორებით გაშვებას უძლებს. თუ რომელიმე ჩავარდა, deploy უქმდება და ძველი ვერსია აგრძელებს მუშაობას.
 - ბაზასთან კავშირი: Supabase session pooler, პორტი 5432 (პირდაპირი მისამართი მხოლოდ IPv6-ია), `sslmode=verify-full` და `infra/supabase-ca.crt`.
 - მიგრაციები მხოლოდ წინ (expand → migrate → contract), რომ deploy-ის დროს ძველი კოდი არ გატყდეს.
 
