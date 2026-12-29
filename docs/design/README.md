@@ -44,7 +44,7 @@ All colour values live in one place: the palette at the top of `apps/web/src/app
 | Radish | Soft Beet: collecting badge, active menu item | `accent` |
 | Carrot / Peach | Errors and stopped rounds / warnings | `destructive` / `warning-muted` |
 
-**To change a colour everywhere:** change its value in the palette in `globals.css`. Buttons, links, badges, the logo in the header and the HTML screens here follow. `theme.spec.ts` fails if a text pair drops below WCAG AA or if the browser icon no longer matches. The files that cannot read CSS have to be updated by hand: `icon.svg`, `apple-icon.png` and `favicon.ico` in `apps/web/src/app/`, `logo/` here, and the email layout (#21). The PNG screens and the hex labels in `identity.html` and `components.html` are snapshots.
+**To change a colour everywhere:** change its value in the palette in `globals.css`. Buttons, links, badges, the logo in the header and the HTML screens here follow. `theme.spec.ts` fails if a text pair drops below WCAG AA or if the browser icon no longer matches. The files that cannot read CSS have to be updated by hand: `icon.svg`, `apple-icon.png` and `favicon.ico` in `apps/web/src/app/`, `logo/` here, and the emails: `palette.ts` and `logo.png` in `apps/api/src/modules/notifications/templates/`, which an API test compares with the web app. The PNG screens and the hex labels in `identity.html` and `components.html` are snapshots.
 
 ## Logo
 
@@ -52,7 +52,7 @@ The root network: one line that splits into many roots, like the path of the mon
 
 ## Type
 
-Google Sans for everything, loaded with `next/font`.
+Google Sans for everything, loaded with `next/font`. Emails load no font or other remote file, because that would tell a third party that the email was opened; they fall back to the system font.
 
 | Text | Size and weight |
 |---|---|

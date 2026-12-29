@@ -1,0 +1,13 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      // The email templates keep copies of these files, and a test compares them.
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/web/src/app/globals.css",
+        "$TURBO_ROOT$/apps/web/src/app/apple-icon.png"
+      ]
+    }
+  }
+}
