@@ -28,11 +28,23 @@
       "Bash(gh pr view:*)",
       "Bash(gh pr checks:*)"
     ],
+    "ask": [
+      "mcp__claude_ai_Supabase__execute_sql"
+    ],
     "deny": [
       "Read(./.env)",
       "Read(./**/.env)",
       "Bash(git push --force:*)",
-      "Bash(pnpm --filter api prisma migrate reset:*)"
+      "Bash(git push -f:*)",
+      "Bash(git push * --force)",
+      "Bash(git push * --force *)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(pnpm --filter api prisma migrate reset:*)",
+      "mcp__claude_ai_Supabase__apply_migration"
     ]
+  },
+  "enabledPlugins": {
+    "typescript-lsp@claude-plugins-official": true
   }
 }
