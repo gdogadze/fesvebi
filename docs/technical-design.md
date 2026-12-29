@@ -217,6 +217,7 @@ features/pledge/
 
 ```
 Municipality 1─* School 1─1 Organization (Better Auth) 1─* Member(role)
+School 1─* SchoolSlug               (ახლანდელი და ყველა ძველი slug)
 School 1─* RecipientEntity          (SCHOOL ან PARTNER; რეკვიზიტები)
 School 1─* ScholarshipProgram 1─* Round
 Round *─1 RecipientEntity (recipient)   Round *─1 RecipientEntity (disburser)
@@ -256,7 +257,7 @@ model Municipality { id String @id; nameKa String @unique; schools School[] }
 model School {
   id             String   @id @default(cuid())
   organizationId String   @unique             // Better Auth organization
-  slug           String   @unique
+  slug           String   @unique              // ახლანდელი მისამართი; იცვლება (§9.1)
   name           String                        // pg_trgm index
   registryCode   String   @unique              // სკოლის საიდენტიფიკაციო კოდი
   municipalityId String
@@ -265,6 +266,11 @@ model School {
   logoFileId     String?
   status         SchoolStatus @default(ACTIVE)
   createdAt      DateTime @default(now())
+}
+
+model SchoolSlug {                                 // ყოველი slug, რომელიც სკოლას ოდესმე ჰქონია, ახლანდელის ჩათვლით
+  slug String @id                                  // სხვა სკოლა ვეღარ დაიკავებს
+  schoolId String; createdAt DateTime @default(now())
 }
 
 model SchoolApplication {
@@ -533,13 +539,15 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 | DRAFT, IN_REVIEW, READY, FUNDRAISING, SUSPENDED | CANCELLED | OPERATOR | მიზეზი სავალდებულო |
 | CANCELLED | CLOSED | SCHOOL_ACCOUNTANT / OPERATOR | იგივე, რაც DISBURSING→CLOSED |
 
+შეჩერებული სკოლის (`School.status = SUSPENDED`) რაუნდი ვერ გადადის `IN_REVIEW`, `READY` და `FUNDRAISING` მდგომარეობაში (§9.11).
+
 ყოველი გადასვლა → `AuditLog` + მოვლენა `round.transitioned` → revalidate + ელფოსტა (საჭიროებისას).
 
 ### 8.3 დაშვებული ფინანსური ოპერაციები მდგომარეობის მიხედვით
 
 | ოპერაცია | დაშვებულია |
 |---|---|
-| pledge-ის შექმნა | FUNDRAISING (და `now` ფანჯარაშია) |
+| pledge-ის შექმნა | FUNDRAISING (და `now` ფანჯარაშია, და სკოლა `ACTIVE`-ია) |
 | დონაციის დადასტურება | FUNDRAISING, DISBURSING, SUSPENDED, CANCELLED (თუ `bankDate ≤ fundraisingEndsAt`) |
 | გაცემა | DISBURSING |
 | გადატანა (გამავალი) | DISBURSING, CANCELLED |
@@ -556,10 +564,26 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 
 1. `/schools/apply` — საჯარო ფორმა (Turnstile): სკოლა, კოდი, მუნიციპალიტეტი, კონტაქტი, უფლებამოსილების წერილი (PDF/სურათი → PRIVATE bucket). → `SchoolApplication(SUBMITTED)`, ელფოსტა ოპერატორს.
 2. ოპერატორი `/operator/applications` — ხედავს წერილს (signed URL), ამტკიცებს ან უარყოფს შენიშვნით.
-3. დამტკიცებისას ერთ ტრანზაქციაში: Better Auth organization + `School` + მოწვევა `SCHOOL_ADMIN` როლით კონტაქტის ელფოსტაზე.
+3. დამტკიცებისას ერთ ტრანზაქციაში: Better Auth organization + `School` (slug სახელიდან იქმნება) + მოწვევა `SCHOOL_ADMIN` როლით კონტაქტის ელფოსტაზე.
 4. წარმომადგენელი იღებს მოწვევას (`/invite/[token]`) → magic link-ით შედის.
-5. `/school/settings` — პროფილი, ლოგო, `RecipientEntity` რეკვიზიტები; ბუღალტრის მოწვევა `SCHOOL_ACCOUNTANT` როლით.
-6. ოპერატორი ამოწმებს რეკვიზიტებს (`verifiedAt`) — რეკვიზიტის შეცვლა `verifiedAt`-ს აუქმებს.
+5. `/school/settings` — პროფილი და ლოგო; `/school/recipients` — `RecipientEntity` რეკვიზიტები; `/school/members` — ბუღალტრისა და სხვა ადმინის მოწვევა.
+6. ოპერატორი სკოლის დეტალში (`/operator/schools`) ხედავს რეკვიზიტებს სრულად და ადასტურებს (`verifiedAt`) — რეკვიზიტის შეცვლა `verifiedAt`-ს აუქმებს. სიაში მონიშნულია სკოლა, რომელსაც დაუდასტურებელი რეკვიზიტი აქვს.
+
+**სკოლის მონაცემების შეცვლა:**
+- SCHOOL_ADMIN ცვლის `slug`-ს, `address`-ს, `description`-სა და ლოგოს.
+- `name`, `registryCode` და `municipalityId` უფლებამოსილების წერილით არის გადამოწმებული, ამიტომ მათ მხოლოდ ოპერატორი ასწორებს.
+
+**slug** (`/schools/[slug]`):
+- დამტკიცებისას იქმნება სახელის ლათინური ტრანსლიტერაციით (ეროვნული სისტემა, აპოსტროფების გარეშე); თუ დაკავებულია, ბოლოში ემატება რიცხვი (`-2`, `-3` …). სახელის გასწორება slug-ს არ ცვლის.
+- ფორმატი: 3–60 სიმბოლო, პატარა ლათინური ასოები, ციფრები და დეფისი. `/schools/`-ის ქვეშ არსებული route-ის სახელი (`apply`) დაუშვებელია. წესი `packages/shared`-შია.
+- SCHOOL_ADMIN-ს მისი შეცვლა ნებისმიერ დროს შეუძლია. ყოველი slug `SchoolSlug`-ში რჩება და სხვა სკოლას აღარ მიეცემა (`SCHOOL_SLUG_TAKEN`); თვითონ სკოლას ძველის დაბრუნება შეუძლია.
+- ძველი მისამართი ახალზე გადამისამართდება: `GET /schools/:slug` ძველ slug-ზეც პოულობს სკოლას და ახლანდელ slug-ს აბრუნებს. გადამისამართება დროებითია (307), რადგან მუდმივს ბრაუზერი იმახსოვრებს და ძველი slug-ის დაბრუნებისას წრე შეიკვრებოდა. slug-ის შეცვლისას revalidate ეხება სკოლის ყველა slug-ის tag-ს.
+
+**წევრები:**
+- სკოლის წევრი მხოლოდ მოწვევით ხდება. SCHOOL_ADMIN იწვევს `SCHOOL_ACCOUNTANT`-სა და `SCHOOL_ADMIN`-ს და შეუძლია მოლოდინში მყოფი მოწვევის გაუქმება; გაუქმებული ბმული აღარ მუშაობს.
+- SCHOOL_ADMIN შლის წევრს, საკუთარი თავის ჩათვლით. ბოლო SCHOOL_ADMIN-ის წაშლა აკრძალულია (`LAST_SCHOOL_ADMIN`), ერთდროული მოთხოვნების დროსაც.
+- როლის შეცვლა MVP-ში არ არის: წევრი იშლება და ხელახლა იწვევა.
+- ოპერატორი იწვევს მხოლოდ `SCHOOL_ADMIN`-ს და აუქმებს მოლოდინში მყოფ მოწვევას: როცა პირველი მოწვევა ვადაგასულია ან არასწორ ელფოსტაზე წავიდა, ან სკოლას ადმინი აღარ ჰყავს. ოპერატორი თვითონ სკოლის წევრი არ ხდება.
 
 ### 9.2 რაუნდის მომზადება
 
@@ -640,6 +664,17 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 - ფორმაში გამაფრთხილებელი ტექსტი: „არ გამოაქვეყნოთ ბავშვის სახელი, სახე ან სხვა ამოსაცნობი დეტალი“.
 - ნებისმიერ ვიზიტორს შეუძლია „შეტყობინება“ (Turnstile) → `PostFlag` → ოპერატორს ელფოსტა → შეუძლია `HIDDEN_BY_OPERATOR` მიზეზით.
 
+### 9.11 სკოლის შეჩერება
+
+ოპერატორი სკოლას აჩერებს (`SUSPENDED`) და აღადგენს (`ACTIVE`) `/operator/schools`-იდან. ახალი თანხა აღარ მიიღება, უკვე გადარიცხული კი ბოლომდე მუშავდება და საჯაროდ ჩანს.
+
+- **საჯაროდ:** სკოლა არ ჩანს ძებნასა და სიებში (`GET /schools`, მთავარი გვერდი). მისი გვერდი, რაუნდები და ანგარიშები ბმულით იხსნება, შეჩერების შენიშვნით.
+- **რაუნდები:** სტატუსი თავისით არ იცვლება, მაგრამ ახალი pledge არ მიიღება (`SCHOOL_SUSPENDED`), ახალი რაუნდი არ იქმნება და არცერთი რაუნდი არ გადადის `IN_REVIEW`, `READY` ან `FUNDRAISING` მდგომარეობაში.
+- **სკოლის წევრები** შედიან და ყველაფერს ხედავენ, რასაც მათი როლი ნებას რთავს. ცვლილება შეუძლიათ მხოლოდ დაწყებული ფინანსური საქმის დასასრულებლად: §8.3-ის ოპერაციები (pledge-ის შექმნის გარდა), მათი მტკიცებულების ატვირთვა და რაუნდის გადასვლა `DISBURSING`, `SUSPENDED` ან `CLOSED` მდგომარეობაში, §8.2-ის წესით. პროფილი, რეკვიზიტები, წევრები, პოსტები და რაუნდის პირობები მხოლოდ იკითხება.
+- **ოპერატორის** უფლებები არ იცვლება.
+
+`@RequireSchoolRole` შეჩერებული სკოლის ყოველ ცვლილებას ნაგულისხმევად უარყოფს (403, `SCHOOL_SUSPENDED`); ზემოთ ჩამოთვლილი endpoint-ები ცხადად მოინიშნება დაშვებულად.
+
 ---
 
 ## 10. ავთენტიფიკაცია და ავტორიზაცია
@@ -650,7 +685,7 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 - Prisma adapter — Better Auth-ის ცხრილები იმავე ბაზაში.
 - `user.platformRole` დამატებითი ველი (`OPERATOR` | null) — ოპერატორს seed/CLI ბრძანება ნიშნავს, UI-დან არა.
 - სესია: cookie, `httpOnly`, `Secure`, `SameSite=Lax`, 30 დღე დონორისთვის; სკოლის/ოპერატორის როლით — 12 საათი უმოქმედობის შემდეგ.
-- საჯარო თვითრეგისტრაცია ქმნის მხოლოდ დონორის ანგარიშს. სკოლის როლი მხოლოდ მოწვევით.
+- საჯარო თვითრეგისტრაცია ქმნის მხოლოდ დონორის ანგარიშს. სკოლის როლი მხოლოდ მოწვევით (ვინ ვის იწვევს — §9.1).
 
 ### 10.2 NestJS guards
 
@@ -670,7 +705,11 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 | pledge-ის შექმნა | ✓ | ✓ | ✓ | ✓ | ✓ |
 | საკუთარი დონაციების ისტორია | (ბმულით) | ✓ | | | |
 | სკოლის განაცხადი / შეთავაზება | ✓ | ✓ | | | |
-| სკოლის პროფილი, წევრების მოწვევა | | | ✓ | | ✓ |
+| სკოლის პროფილი (slug, მისამართი, აღწერა, ლოგო) | | | ✓ | | |
+| სკოლის სახელი, საიდენტიფიკაციო კოდი, მუნიციპალიტეტი | | | | | ✓ |
+| წევრის მოწვევა და მოწვევის გაუქმება | | | ✓ | | ✓ (იწვევს მხოლოდ `SCHOOL_ADMIN`-ს) |
+| წევრის წაშლა | | | ✓ | | |
+| სკოლის შეჩერება/აღდგენა | | | | | ✓ |
 | რეკვიზიტები (რედაქტირება) | | | ✓ | | |
 | რეკვიზიტების ვერიფიკაცია | | | | | ✓ |
 | რაუნდის შექმნა/რედაქტირება/გაგზავნა | | | ✓ | | |
@@ -681,6 +720,8 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 | შესწორება (`CORRECTION`) | | | | ✓ (ოპერატორის დასტურით) | ✓ |
 | პოსტები | | | ✓ | | დამალვა |
 | აუდიტის ჟურნალი | | | საკუთარი სკოლის | საკუთარი სკოლის | ✓ |
+
+შეჩერებულ სკოლაში წევრების უფლებები იზღუდება (§9.11).
 
 SCHOOL_ADMIN დონორების ელფოსტებს **ვერ** ხედავს — მხოლოდ ბუღალტერი (შეჯერებისთვის) და ოპერატორი.
 
@@ -703,8 +744,8 @@ SCHOOL_ADMIN დონორების ელფოსტებს **ვერ
 **საჯარო**
 ```
 GET   /municipalities
-GET   /schools?q=&municipalityId=&cursor=
-GET   /schools/:slug                       # პროფილი + აქტიური რაუნდები
+GET   /schools?q=&municipalityId=&cursor=  # შეჩერებული სკოლების გარეშე
+GET   /schools/:slug                       # პროფილი + აქტიური რაუნდები; ძველი slug-ითაც
 GET   /schools/:slug/posts
 GET   /rounds/:id                          # პირობები + ჯამები
 GET   /rounds/:id/report
@@ -722,7 +763,8 @@ GET   /me/pledges
 **სკოლა** (აქტიური organization-ის კონტექსტში)
 ```
 GET/PATCH  /school
-GET/POST   /school/members  POST /school/invitations  DELETE /school/members/:id
+GET   /school/members  ·  DELETE /school/members/:id
+POST  /school/invitations  ·  DELETE /school/invitations/:id
 GET/POST/PATCH /school/recipients
 GET/POST/PATCH /school/programs
 GET/POST/PATCH /school/rounds  ·  POST /school/rounds/:id/transitions {to, reason?}
@@ -738,7 +780,9 @@ GET   /school/audit-log
 **ოპერატორი**
 ```
 GET   /operator/applications  ·  POST /operator/applications/:id/approve|reject
-GET   /operator/schools  ·  POST /operator/schools/:id/suspend|reactivate
+GET   /operator/schools  ·  GET/PATCH /operator/schools/:id   # დეტალი: წევრები, მოწვევები, რეკვიზიტები
+POST  /operator/schools/:id/suspend|reactivate
+POST  /operator/schools/:id/invitations  ·  DELETE /operator/schools/:id/invitations/:invitationId
 POST  /operator/recipients/:id/verify
 GET   /operator/rounds?status=  ·  POST /operator/rounds/:id/transitions
 POST  /operator/ledger/:entryId/corrections
@@ -762,7 +806,7 @@ GET   /health
 |---|---|---|
 | `/` | ISR | შესავალი, აქტიური რაუნდები, როგორ მუშაობს |
 | `/schools` | SSR (search params) | ძებნა + მუნიციპალიტეტის ფილტრი |
-| `/schools/[slug]` | ISR | სკოლა, პროგრამა, რაუნდები, პოსტები |
+| `/schools/[slug]` | ISR | სკოლა, პროგრამა, რაუნდები, პოსტები; ძველი slug გადამისამართდება |
 | `/rounds/[id]` | ISR | პირობები, მიმღები, პროგრესი, CTA |
 | `/rounds/[id]/report` | ISR | ფინანსური ანგარიში |
 | `/donate/[roundId]` | client | pledge ფორმა → ინსტრუქცია |
@@ -976,9 +1020,10 @@ REVALIDATE_SECRET=
 - **O-02** ოპერატორი: განაცხადების სია, დამტკიცება (org + School + მოწვევა) / უარყოფა · O-01, A-02, A-07
 - **O-03** მოწვევის მიღება + შესვლა + სკოლის კონტექსტი · O-02
 - **O-04** სკოლის პროფილი და ლოგო · O-03
-- **O-05** წევრების მართვა (ბუღალტრის მოწვევა, წაშლა) · O-03
-- **O-06** RecipientEntity რეკვიზიტები + ოპერატორის ვერიფიკაცია · O-03
+- **O-05** წევრების მართვა (მოწვევა, მოწვევის გაუქმება, წაშლა) · O-03
+- **O-06** RecipientEntity რეკვიზიტები + ოპერატორის ვერიფიკაცია · O-03, O-08
 - **O-07** „შესთავაზე სკოლა“ ფორმა + ოპერატორის სია · A-05
+- **O-08** ოპერატორი: სკოლების სია და დეტალი, მონაცემების გასწორება, ადმინის მოწვევა, შეჩერება/აღდგენა · O-02
 
 ### M2 — საჯარო კატალოგი
 
