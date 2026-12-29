@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
+import { EventEmitterModule } from "@nestjs/event-emitter";
 import { LoggerModule } from "nestjs-pino";
 import { ZodSerializerInterceptor, ZodValidationPipe } from "nestjs-zod";
 import { ConfigModule } from "./common/config/config.module";
@@ -8,14 +9,17 @@ import { loggerOptions } from "./common/logging/logger-options";
 import { PrismaModule } from "./common/prisma.module";
 import { HealthModule } from "./modules/health/health.module";
 import { MunicipalitiesModule } from "./modules/municipalities/municipalities.module";
+import { NotificationsModule } from "./modules/notifications/notifications.module";
 
 @Module({
   imports: [
     ConfigModule,
     LoggerModule.forRoot({ pinoHttp: loggerOptions }),
+    EventEmitterModule.forRoot(),
     PrismaModule,
     HealthModule,
     MunicipalitiesModule,
+    NotificationsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

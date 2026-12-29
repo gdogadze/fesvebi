@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { INestApplication } from "@nestjs/common";
+import type { INestApplication, Type } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { Client } from "pg";
 import type { App } from "supertest/types";
@@ -9,26 +9,42 @@ import { ENV } from "../src/common/config/config.module";
 import { type Env, parseEnv } from "../src/common/config/env";
 import { PrismaService } from "../src/common/prisma.service";
 import { configureApp } from "../src/configure-app";
+import { MAIL_TRANSPORT } from "../src/modules/notifications/mail-transport";
+import { FakeMailTransport } from "./fake-mail-transport";
 
 export interface TestApp {
   app: INestApplication<App>;
   prisma: PrismaService;
+  /** Emails the application sent. Nothing leaves the process. */
+  mail: FakeMailTransport;
 }
 
 /**
  * Boots the real application for Supertest requests, on its own empty, fully migrated
- * database, so test files can run in parallel. Call `app.close()` when done.
+ * database, so test files can run in parallel. `probes` are test-only modules to add to it.
+ * Call `app.close()` when done.
  */
-export async function createTestApp(overrides: Partial<Env> = {}): Promise<TestApp> {
+export async function createTestApp(
+  overrides: Partial<Env> = {},
+  probes: Type[] = [],
+): Promise<TestApp> {
   const DATABASE_URL = overrides.DATABASE_URL ?? (await createDatabase());
-  const module = await Test.createTestingModule({ imports: [AppModule] })
+  const env = parseEnv({
+    DATABASE_URL,
+    SMTP_URL: "smtp://unused.invalid",
+    EMAIL_FROM: "noreply@example.com",
+  });
+  const mail = new FakeMailTransport();
+  const module = await Test.createTestingModule({ imports: [AppModule, ...probes] })
     .overrideProvider(ENV)
-    .useValue({ ...parseEnv({ DATABASE_URL }), ...overrides })
+    .useValue({ ...env, ...overrides })
+    .overrideProvider(MAIL_TRANSPORT)
+    .useValue(mail)
     .compile();
   const app = module.createNestApplication<INestApplication<App>>({ logger: false });
   configureApp(app);
   await app.init();
-  return { app, prisma: app.get(PrismaService) };
+  return { app, prisma: app.get(PrismaService), mail };
 }
 
 async function createDatabase(): Promise<string> {

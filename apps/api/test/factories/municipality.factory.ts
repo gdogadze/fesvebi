@@ -1,11 +1,10 @@
-import type { Municipality } from "../../src/generated/prisma/client";
-import type { PrismaService } from "../../src/common/prisma.service";
+import type { Municipality, Prisma } from "../../src/generated/prisma/client";
 
 let sequence = 0;
 
 /** Creates a municipality with an obviously made-up name. */
 export function createMunicipality(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   overrides: Partial<Municipality> = {},
 ): Promise<Municipality> {
   sequence += 1;
