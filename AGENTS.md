@@ -39,7 +39,7 @@ Run `pnpm lint && pnpm typecheck && pnpm test` before declaring work done.
 7. **No child personal data anywhere** — not in the DB, logs, fixtures, test names, screenshots or seed data. No names, IDs, photos, classes, family details.
 8. **Round terms are frozen** once the first pledge exists.
 9. **Every school-scoped query filters by `schoolId`** from the session's active organization. Add a cross-tenant test for every new school endpoint.
-10. **All UI text lives in `apps/web/messages/ka.json`.** No hard-coded Georgian or English strings in components. API errors return stable `code`s that the web translates.
+10. **All web UI text lives in `apps/web/messages/ka.json`.** No hard-coded Georgian or English strings in components. API errors return stable `code`s that the web translates. Email text, subject included, lives in the React Email templates of the `notifications` module; services pass only data.
 11. Never log emails, IBANs, cookies, tokens or `publicName` (pino redact list).
 
 ## Principles
