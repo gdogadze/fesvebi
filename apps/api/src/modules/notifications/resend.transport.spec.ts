@@ -45,13 +45,23 @@ describe("ResendTransport", () => {
     });
   });
 
-  it("fails with the reason when Resend rejects the message", async () => {
+  it("fails with the status and the error name when Resend rejects the message", async () => {
     fetchMock.mockResolvedValue(
       Response.json({ name: "validation_error", message: "Domain not verified" }, { status: 403 }),
     );
 
-    await expect(new ResendTransport("key").send(message)).rejects.toThrow(
-      /403.*Domain not verified/,
-    );
+    await expect(new ResendTransport("key").send(message)).rejects.toMatchObject({
+      status: 403,
+      reason: "validation_error",
+    });
+  });
+
+  it("fails with the status when the answer is not JSON", async () => {
+    fetchMock.mockResolvedValue(new Response("<h1>Bad gateway</h1>", { status: 502 }));
+
+    await expect(new ResendTransport("key").send(message)).rejects.toMatchObject({
+      status: 502,
+      reason: undefined,
+    });
   });
 });

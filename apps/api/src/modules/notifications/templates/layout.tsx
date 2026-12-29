@@ -15,7 +15,6 @@ import {
 import { logo } from "./logo";
 import { palette } from "./palette";
 
-const FONT_URL = "https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;700&display=swap";
 const LOGO_SIZE = 34;
 
 /** Frame of every email. Sizes follow docs/design/README.md. */
@@ -24,8 +23,6 @@ export function EmailLayout({ title, children }: PropsWithChildren<{ title: stri
     <Html lang="ka">
       <Head>
         <title>{title}</title>
-        {/* Clients that block web fonts use the fallback below. */}
-        <link rel="stylesheet" href={FONT_URL} />
       </Head>
       <Body
         lang="ka"
@@ -33,6 +30,7 @@ export function EmailLayout({ title, children }: PropsWithChildren<{ title: stri
           margin: 0,
           backgroundColor: palette.white,
           color: palette.soil,
+          // Used only if the device has it: loading a font would reveal that the email was opened.
           fontFamily: "'Google Sans', system-ui, sans-serif",
           fontSize: 17,
           lineHeight: 1.6,

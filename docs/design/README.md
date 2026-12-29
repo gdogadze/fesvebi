@@ -52,7 +52,7 @@ The root network: one line that splits into many roots, like the path of the mon
 
 ## Type
 
-Google Sans for everything, loaded with `next/font`.
+Google Sans for everything, loaded with `next/font`. Emails load no font or other remote file, because that would tell a third party that the email was opened; they fall back to the system font.
 
 | Text | Size and weight |
 |---|---|
