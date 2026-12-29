@@ -82,7 +82,7 @@ postgresql://postgres.<project-ref>:<password>@<pooler-host>:5432/postgres
 | `RESEND_API_KEY` | From Resend |
 | `SENTRY_DSN` | **API** DSN from Sentry |
 
-4. Click **Deploy Blueprint** and wait for the build. Database migrations run at the end of it.
+4. Click **Deploy Blueprint** and wait for the build. Database migrations and the seed run at the end of it.
 
 - [ ] `https://<render-url>/health` shows `{"status":"ok"}`. After 15 minutes without visits the free service sleeps, and the next request takes about a minute.
 
@@ -183,7 +183,7 @@ Remove connection strings and keys from any message before you share it.
 
 | Symptom | Likely cause |
 |---|---|
-| Render build stops at `prisma migrate deploy` | Wrong password or placeholder left in `POOLER`, wrong pooler, or a typo in the part after `?` |
+| Render build stops at `prisma migrate deploy` or `prisma db seed` | Wrong password or placeholder left in `POOLER`, wrong pooler, or a typo in the part after `?` |
 | Certificate or SSL error | The `sslrootcert` path is wrong. Render uses `/opt/render/project/src/infra/…`, GitHub uses `/infra/…` |
 | Render builds but cannot find `infra/supabase-ca.crt` | The Blueprint uses `main` instead of `feat/10-staging` |
 | Vercel build says `Invalid environment` | The variable it names is missing, or a URL ends with a slash |

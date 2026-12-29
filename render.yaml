@@ -7,13 +7,14 @@ services:
     region: frankfurt
     branch: main
     autoDeployTrigger: checksPass
-    # The free plan has no pre-deploy command, so migrations are the last build step: if they
-    # fail, Render cancels the deploy and the previous version keeps running.
+    # The free plan has no pre-deploy command, so migrations and the seed are the last build
+    # steps: if one fails, Render cancels the deploy and the previous version keeps running.
     buildCommand: >-
       corepack enable &&
       pnpm install --frozen-lockfile --prod=false &&
       pnpm exec turbo run build --filter=api &&
-      pnpm --filter api prisma migrate deploy
+      pnpm --filter api prisma migrate deploy &&
+      pnpm --filter api prisma db seed
     startCommand: node apps/api/dist/main.js
     healthCheckPath: /health
     buildFilter:

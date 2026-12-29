@@ -21,6 +21,30 @@
           "Health"
         ]
       }
+    },
+    "/api/v1/municipalities": {
+      "get": {
+        "operationId": "Municipalities_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MunicipalityDto_Output"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Municipalities"
+        ]
+      }
     }
   },
   "info": {
@@ -45,6 +69,22 @@
         },
         "required": [
           "status"
+        ],
+        "additionalProperties": false
+      },
+      "MunicipalityDto_Output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nameKa": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nameKa"
         ],
         "additionalProperties": false
       }
