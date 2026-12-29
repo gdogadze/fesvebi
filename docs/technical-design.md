@@ -2,7 +2,7 @@
 
 **ვერსია:** 1.0 · **თარიღი:** 2026-12-21 · **სტატუსი:** შეთანხმებულია (grilling, 4 რაუნდი) · **წყარო:** [PRD](../fesvebi-prd.md), [Discovery](../fesvebi-discovery.md), [Research](../fesvebi-research.md)
 
-ეს დოკუმენტი არის GitHub tickets-ის წყარო. ყოველი არქიტექტურული გადაწყვეტილება მოკლედ არის დასაბუთებული აქ, ხოლო ცალკე ჩანაწერი აქვს `docs/adr/`-ში. დიაგრამები: [`docs/architecture.excalidraw`](architecture.excalidraw).
+ეს დოკუმენტი არის GitHub tickets-ის წყარო. ყოველი არქიტექტურული გადაწყვეტილება მოკლედ არის დასაბუთებული აქ, ხოლო ცალკე ჩანაწერი აქვს `docs/adr/`-ში. დიაგრამები: [`docs/architecture.excalidraw`](architecture.excalidraw). ეკრანების დიზაინი: [`docs/design/`](design/README.md).
 
 ენის წესი: ეს დოკუმენტი ქართულადაა, ტექნიკური ტერმინები ინგლისურად. კოდი, კომენტარები, commit-ები, ADR-ები, `AGENTS.md` და tickets — ინგლისურად.
 
@@ -22,6 +22,7 @@
 | 8 | კონფიდენციალურობა | ბავშვის პერსონალური მონაცემები პლატფორმაზე **არ ინახება** | 0008 |
 | 9 | ენა | UI მხოლოდ ქართულად, მაგრამ ყველა ტექსტი `next-intl` ლექსიკონში | — |
 | 10 | შეტყობინებები | მხოლოდ ელფოსტა (Resend + React Email) | — |
+| 11 | UI დიზაინი | „ფესვის ხაზი“: ეკრანები, ლოგო და წესები `docs/design/`-ში; ფერები მხოლოდ `globals.css`-ის პალიტრაში | — |
 
 ---
 
@@ -142,6 +143,7 @@ fesvebi/
 ├── docs/
 │   ├── technical-design.md
 │   ├── architecture.excalidraw
+│   ├── design/                # UI დიზაინი: წესები, ეკრანები (HTML + PNG), ლოგო
 │   └── adr/0001-…md
 ├── docker-compose.yml         # postgres + minio + mailpit (ლოკალური)
 ├── render.yaml                # staging API (Render Blueprint)
@@ -780,7 +782,17 @@ Middleware: `/school/*`, `/operator/*`, `/donor/*` — სესიის შე
 - ტექსტები: `useTranslations()`; API შეცდომის `code` → `errors.<code>`.
 - თანხა: `formatGel(tetri)` — ქართული ფორმატი (`12 345,67 ₾`) `Intl`-ის გარეშე, რადგან Chrome-ს `ka` ლოკალის რიცხვების მონაცემები არ აქვს და `Intl.NumberFormat('ka-GE')` ბრაუზერის ენაზე გადადის; შეყვანა ლარში → `parseGelToTetri` (`packages/shared/money`).
 - Mobile-first, WCAG AA (ფერის კონტრასტი, keyboard navigation, label-ები, `aria-live` სტატუსებზე).
-- თემა: `globals.css` CSS ცვლადები (shadcn); ფონტი ქართული მხარდაჭერით (მაგ. Noto Sans Georgian, `next/font`).
+- დიზაინი: ყოველი გვერდი [`docs/design/`](design/README.md)-ის მიხედვით კეთდება. იქ არის ეკრანები, ქართული ტექსტები, კომპონენტების ზომები და ცხრილი „ეკრანი → route → ticket“. თუ ეკრანი და ეს დოკუმენტი ერთმანეთს არ ემთხვევა, ჯერ კითხვა დაისმის.
+
+### 12.3 თემა და ლოგო
+
+- ფერის მნიშვნელობა ერთადერთ ადგილას წერია: პალიტრა `apps/web/src/app/globals.css`-ის დასაწყისში (`--beet`, `--leaf` …). როლები (`--primary`, `--border` …) პალიტრაზე მიუთითებს, კომპონენტები კი მხოლოდ როლებს იყენებს Tailwind კლასებით (`bg-primary`). ფერის გლობალურად შესაცვლელად იცვლება ერთი ხაზი პალიტრაში.
+- `apps/web/src`-ში პირდაპირ ჩაწერილ ფერს (hex, `rgb()`, `bg-red-500`) ESLint კრძალავს.
+- `theme.spec.ts` ამოწმებს ტექსტის კონტრასტს (WCAG AA) და იმას, რომ ბრაუზერის ხატულა თემის ფერს ემთხვევა.
+- CSS ცვლადებს ვერ კითხულობს ხატულები (`icon.svg`, `apple-icon.png`, `favicon.ico`) და ელფოსტის შაბლონები: ფერის შეცვლისას ისინი ცალკე ახლდება.
+- მწვანე (`confirmed`) ნიშნავს მხოლოდ „დადასტურებულია“ ან „დასრულებულია“ და ღილაკზე არ გამოიყენება. მუქი თემა არ გვაქვს.
+- ფონტი Google Sans (`next/font`), რადგან ქართულს, ლათინურს და ₾-ს ერთი ოჯახი ფარავს.
+- ლოგო: `LogoMark` (`src/components/logo.tsx`), ფერს თემიდან იღებს.
 
 ---
 

@@ -1,7 +1,7 @@
 # AGENTS.md — Fesvebi
 
 Canonical rules for every coding agent (Claude Code, Codex, Cursor, …) and human contributor.
-Source of truth for *what* to build: `docs/technical-design.md` (Georgian) and `docs/adr/`. Product context: `fesvebi-prd.md`.
+Source of truth for *what* to build: `docs/technical-design.md` (Georgian) and `docs/adr/`. For how the UI looks and what it says: `docs/design/README.md`. Product context: `fesvebi-prd.md`.
 
 ## What this is
 A non-profit platform where donors fund cash scholarships at Georgian public schools. Donors pledge to a school's scholarship **round**, transfer money by bank **directly to the recipient** (school or partner), the recipient's accountant confirms receipt, and every lari is reported publicly through an append-only **ledger**. The platform never holds money.
@@ -13,7 +13,7 @@ apps/api        NestJS — domain modules in src/modules/*, Prisma schema in pri
 packages/shared Zod schemas, enums, money utils, round transitions table, permissions
 packages/api-client  orval-generated — NEVER edit by hand (run `pnpm gen:api`)
 packages/config tsconfig / eslint / prettier presets
-docs/           technical design, ADRs, architecture.excalidraw
+docs/           technical design, ADRs, architecture.excalidraw, design/ (UI rules, screens, logo)
 ```
 
 ## Commands
@@ -62,6 +62,8 @@ Run `pnpm lint && pnpm typecheck && pnpm test` before declaring work done.
 - `app/` holds routes and composition only; logic lives in `src/features/<feature>/`.
 - Public pages are Server Components with ISR + cache tags; panels are Client Components with TanStack Query hooks from `@fesvebi/api-client`.
 - Forms: shadcn `<Form>` + react-hook-form + `zodResolver(sharedSchema)`.
+- Before building or changing a page, open its screen in `docs/design/` (the README maps screens to routes and tickets).
+- Colours: only theme classes (`bg-primary`, `text-muted-foreground`, …). The values live in the palette in `globals.css` and nowhere else; ESLint enforces it.
 - shadcn components in `src/components/ui/` are generated — customize via the theme in `globals.css`, not by forking unless necessary.
 - Mobile-first, WCAG AA: labels on every input, keyboard reachable, visible focus, `aria-live` for async status.
 - Money: `formatGel(tetri)` / `parseGelToTetri(input)` only.
