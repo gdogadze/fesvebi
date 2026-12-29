@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
@@ -38,6 +38,9 @@ function submitEmail(email: string) {
   fireEvent.change(screen.getByLabelText(login.email), { target: { value: email } });
   fireEvent.click(screen.getByRole("button", { name: login.sendLink }));
 }
+
+/** Lets the answers that already arrived reach the page. */
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
 
 const liveText = () => document.querySelector("[aria-live=polite]")?.textContent;
 
@@ -83,6 +86,7 @@ describe("LoginPanel", () => {
     const field = screen.getByLabelText(login.email);
     expect(field.getAttribute("aria-invalid")).toBe("true");
     expect(field.getAttribute("aria-describedby")).toBe(error.id);
+    expect(document.activeElement).toBe(field);
     expect(requestsTo("/sign-in/magic-link")).toEqual([]);
   });
 
@@ -136,6 +140,23 @@ describe("LoginPanel", () => {
   ])("explains why the visitor was sent back with %s", async (initialError, text) => {
     await renderPanel({ initialError });
     expect(liveText()).toBe(text);
+    const describedBy = screen.getByLabelText(login.email).getAttribute("aria-describedby");
+    expect(document.getElementById(describedBy ?? "")?.textContent).toBe(text);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("stays disabled while Google's page opens, but not when Back restores it", async () => {
+    answers["/sign-in/social"] = () => Response.json({ url: "https://accounts.google.com" });
+    await renderPanel();
+    const button = screen.getByRole<HTMLButtonElement>("button", { name: login.google });
+
+    fireEvent.click(button);
+    await waitFor(() => expect(requestsTo("/sign-in/social")).toHaveLength(1));
+    await settle();
+    expect(button.disabled).toBe(true);
+
+    fireEvent(window, Object.assign(new Event("pageshow"), { persisted: true }));
+    expect(button.disabled).toBe(false);
   });
 
   it("shows who is signed in and returns to the form after signing out", async () => {
@@ -145,15 +166,40 @@ describe("LoginPanel", () => {
       session = null;
       return Response.json({ success: true });
     };
-    await renderPanel();
+    await renderPanel({ initialError: "INVALID_TOKEN" });
 
     expect(await screen.findByText(login.signedInAs.replace("{email}", EMAIL))).toBeTruthy();
     expect(screen.queryByLabelText(login.email)).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: login.signedInTitle }));
 
     fireEvent.click(screen.getByRole("button", { name: login.signOut }));
 
     expect(await screen.findByLabelText(login.email)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: login.title }));
+    expect(liveText()).toBe("");
     expect(requestsTo("/sign-out")).toHaveLength(1);
+  });
+
+  it("returns to the form after signing out even if the session cannot be reloaded", async () => {
+    let isSignedOut = false;
+    answers["/get-session"] = () =>
+      isSignedOut
+        ? Response.json({}, { status: 500 })
+        : Response.json({ session: { id: "1" }, user: { id: "1", email: EMAIL } });
+    answers["/sign-out"] = () => {
+      isSignedOut = true;
+      return Response.json({ success: true });
+    };
+    await renderPanel();
+
+    const button = await screen.findByRole<HTMLButtonElement>("button", { name: login.signOut });
+    fireEvent.click(button);
+
+    expect(await screen.findByLabelText(login.email)).toBeTruthy();
+    expect(button.disabled).toBe(true);
+    await waitFor(() => expect(requestsTo("/get-session").length).toBeGreaterThan(1));
+    await settle();
+    expect(screen.queryByText(login.signedInTitle)).toBeNull();
   });
 
   it("says so when signing out fails", async () => {
@@ -165,5 +211,8 @@ describe("LoginPanel", () => {
     fireEvent.click(await screen.findByRole("button", { name: login.signOut }));
 
     await waitFor(() => expect(liveText()).toBe(login.signOutFailed));
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: login.signOut }).disabled).toBe(
+      false,
+    );
   });
 });

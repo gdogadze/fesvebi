@@ -4,7 +4,7 @@ import { magicLinkRequestSchema } from "@fesvebi/shared/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Note } from "@/components/note";
 import { Button } from "@/components/ui/button";
@@ -35,11 +35,27 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
     defaultValues: { email: "" },
   });
   const emailError = formState.errors.email;
+  // A live region does not announce what it holds when the page loads, so the field refers to it.
+  const emailDescription = [
+    emailError && "email-error",
+    status && "errorCode" in status && "login-error",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   const destination = {
     callbackURL: callbackPath,
     errorCallbackURL: `${LOGIN_PATH}?${new URLSearchParams({ callbackURL: callbackPath }).toString()}`,
   };
+
+  useEffect(() => {
+    // Back from Google's page can restore this one as it was left, with its buttons disabled.
+    const enableRestored = ({ persisted }: PageTransitionEvent) => {
+      if (persisted) setPending(null);
+    };
+    window.addEventListener("pageshow", enableRestored);
+    return () => window.removeEventListener("pageshow", enableRestored);
+  }, []);
 
   async function sendLink({ email }: { email: string }) {
     setPending("email");
@@ -52,17 +68,17 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
   async function signInWithGoogle() {
     setPending("google");
     setStatus(null);
-    // On success the client opens Google's page.
     const errorCode = await failureOf(
       authClient.signIn.social({ provider: "google", ...destination }),
     );
-    if (errorCode) setStatus({ errorCode });
+    // The buttons stay disabled while the browser opens Google's page.
+    if (!errorCode) return;
+    setStatus({ errorCode });
     setPending(null);
   }
 
   return (
     <>
-      <h1 className="text-4xl leading-[1.15] font-bold tracking-[-0.01em]">{t("title")}</h1>
       <p>{t("intro")}</p>
       <form
         noValidate
@@ -76,7 +92,7 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
             type="email"
             autoComplete="email"
             aria-invalid={Boolean(emailError)}
-            aria-describedby={emailError && "email-error"}
+            aria-describedby={emailDescription || undefined}
             {...register("email")}
           />
           {emailError && (
@@ -92,7 +108,7 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
           </Button>
           <div aria-live="polite">
             {status && (
-              <div className="pt-5">
+              <div id={"errorCode" in status ? "login-error" : undefined} className="pt-5">
                 <LoginStatus status={status} />
               </div>
             )}

@@ -6,7 +6,12 @@ import { Note } from "@/components/note";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
-export function SignedIn({ email }: { email: string }) {
+interface SignedInProps {
+  email: string;
+  onSignedOut: () => void;
+}
+
+export function SignedIn({ email, onSignedOut }: SignedInProps) {
   const t = useTranslations("login");
   const [isPending, setIsPending] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
@@ -14,18 +19,18 @@ export function SignedIn({ email }: { email: string }) {
   async function signOut() {
     setIsPending(true);
     setHasFailed(false);
-    // After a success the session is gone and the login form takes the place of this component.
     const isSignedOut = await authClient.signOut().then(
       ({ error }) => !error,
       () => false,
     );
-    setHasFailed(!isSignedOut);
+    // The button stays disabled: the login form takes the place of this component.
+    if (isSignedOut) return onSignedOut();
+    setHasFailed(true);
     setIsPending(false);
   }
 
   return (
     <>
-      <h1 className="text-4xl leading-[1.15] font-bold tracking-[-0.01em]">{t("signedInTitle")}</h1>
       <p className="wrap-anywhere">{t("signedInAs", { email })}</p>
       <Button variant="outline" size="lg" disabled={isPending} onClick={() => void signOut()}>
         {t("signOut")}

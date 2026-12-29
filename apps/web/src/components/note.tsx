@@ -12,7 +12,7 @@ export function Note({ variant = "info", children }: NoteProps) {
   return (
     <div
       className={cn(
-        "flex gap-2.5 rounded-lg px-4 py-3.5 wrap-anywhere",
+        "flex gap-2.5 rounded-lg px-4 py-3.5 text-base wrap-anywhere",
         isWarning ? "bg-warning-muted" : "bg-muted",
       )}
     >
