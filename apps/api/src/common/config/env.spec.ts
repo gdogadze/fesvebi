@@ -3,6 +3,8 @@ import { parseEnv } from "./env";
 
 const required = {
   DATABASE_URL: "postgresql://user:password@localhost:5432/db",
+  BETTER_AUTH_SECRET: "test-only-secret-of-32-characters",
+  BETTER_AUTH_URL: "http://localhost:3000",
   SMTP_URL: "smtp://localhost:1025",
   EMAIL_FROM: "noreply@example.com",
   TURNSTILE_SECRET_KEY: "test-secret-key",
@@ -32,6 +34,32 @@ describe("parseEnv", () => {
   it.each([undefined, ""])("rejects TURNSTILE_SECRET_KEY %j", (key) => {
     expect(() => parseEnv({ ...required, TURNSTILE_SECRET_KEY: key })).toThrow(
       /TURNSTILE_SECRET_KEY/,
+    );
+  });
+
+  it.each([undefined, "", "shorter-than-32-characters"])("rejects BETTER_AUTH_SECRET %j", (key) => {
+    expect(() => parseEnv({ ...required, BETTER_AUTH_SECRET: key })).toThrow(/BETTER_AUTH_SECRET/);
+  });
+
+  it.each([
+    undefined,
+    "",
+    "localhost:3000",
+    "https://fesvebi.example/",
+    "https://x.example/api/auth",
+  ])("rejects BETTER_AUTH_URL %j", (url) => {
+    expect(() => parseEnv({ ...required, BETTER_AUTH_URL: url })).toThrow(/BETTER_AUTH_URL/);
+  });
+
+  it("accepts the Google credentials only as a pair", () => {
+    const google = { GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "secret" };
+    expect(parseEnv({ ...required, ...google })).toMatchObject(google);
+    expect(
+      parseEnv({ ...required, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }).GOOGLE_CLIENT_ID,
+    ).toBeUndefined();
+    expect(() => parseEnv({ ...required, GOOGLE_CLIENT_ID: "id" })).toThrow(/GOOGLE_CLIENT_SECRET/);
+    expect(() => parseEnv({ ...required, GOOGLE_CLIENT_SECRET: "secret" })).toThrow(
+      /GOOGLE_CLIENT_ID/,
     );
   });
 

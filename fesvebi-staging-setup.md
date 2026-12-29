@@ -74,6 +74,8 @@ postgresql://postgres.<project-ref>:<password>@<pooler-host>:5432/postgres
 |---|---|
 | `DATABASE_URL` | `POOLER?sslmode=verify-full&sslrootcert=/opt/render/project/src/infra/supabase-ca.crt` |
 | `DIRECT_URL` | The same as `DATABASE_URL` |
+| `BETTER_AUTH_URL` | The site's Vercel URL, without a slash at the end: the same as `NEXT_PUBLIC_SITE_URL` in step 5. If the site gets a different URL, correct both |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Leave both empty until there is a Google OAuth client. Its redirect URI is `<site URL>/api/auth/callback/google` |
 | `S3_ENDPOINT` | Endpoint from Supabase, like `https://<project-ref>.storage.supabase.co/storage/v1/s3` |
 | `S3_REGION` | Region from Supabase |
 | `S3_ACCESS_KEY` | Access key ID from Supabase |
@@ -81,6 +83,8 @@ postgresql://postgres.<project-ref>:<password>@<pooler-host>:5432/postgres
 | `PUBLIC_FILES_BASE_URL` | `https://<project-ref>.supabase.co/storage/v1/object/public/public-files` |
 | `RESEND_API_KEY` | From Resend |
 | `SENTRY_DSN` | **API** DSN from Sentry |
+
+   Render asks only when the Blueprint is created. If the service already exists, add a new variable by hand under the service's **Environment**. `BETTER_AUTH_SECRET` is not in the table because Render generates it.
 
 4. Click **Deploy Blueprint** and wait for the build. Database migrations and the seed run at the end of it.
 

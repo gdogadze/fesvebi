@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { magicLinkEmail } from "./magic-link";
 import { testEmail } from "./test-email";
 
 /** All text of an email, its subject included, lives in its template. Callers pass only data. */
@@ -7,9 +8,14 @@ export interface EmailTemplate<Props> {
   body: (props: Props) => ReactElement;
 }
 
-export const templates = { test: testEmail };
+const definitions = { magicLink: magicLinkEmail, test: testEmail };
 
-export type TemplateName = keyof typeof templates;
-export type TemplateProps<Name extends TemplateName> = Parameters<
-  (typeof templates)[Name]["body"]
->[0];
+type PropsByTemplate = {
+  [Name in keyof typeof definitions]: Parameters<(typeof definitions)[Name]["body"]>[0];
+};
+export type TemplateName = keyof PropsByTemplate;
+export type TemplateProps<Name extends TemplateName> = PropsByTemplate[Name];
+
+/** Typed per name, so that a template can be rendered without knowing which one it is. */
+export const templates: { [Name in TemplateName]: EmailTemplate<TemplateProps<Name>> } =
+  definitions;

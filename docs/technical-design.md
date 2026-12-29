@@ -683,6 +683,10 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 
 - Plugins: `magicLink` (წერილი `NotificationsModule`-ით, §14), `organization` (სკოლა; როლები `SCHOOL_ADMIN`, `SCHOOL_ACCOUNTANT`; მოწვევები), `twoFactor` (TOTP; სავალდებულო OPERATOR-ისთვის), Google social provider (მხოლოდ დონორებისთვის რეალურად; ტექნიკურად ყველასთვის).
 - Prisma adapter — Better Auth-ის ცხრილები იმავე ბაზაში.
+- Magic link ერთჯერადია და 5 წუთს მოქმედებს; ბაზაში მისი ტოკენი ჰეშად ინახება.
+- `BETTER_AUTH_URL` web-ის origin-ია და არა API-ის: წერილის ბმული და Google-ის callback (`<site>/api/auth/callback/google`) rewrites-ით აღწევს API-მდე. `GOOGLE_*` წყვილის გარეშე Google-ით შესვლა გამორთულია.
+- Google-იდან ინახება მხოლოდ ელფოსტა და ანგარიშის იდენტიფიკატორი; სახელი, სურათი და ტოკენები — არა. სესიაში IP მისამართი არ იწერება.
+- სკოლის როლებს Better Auth-ში არცერთი უფლება არ აქვს (არც მოწვევა, არც წევრის ან organization-ის შეცვლა), რადგან `/api/auth/organization/*` ჩვენს წესებსა (§9.1) და აუდიტს გვერდს აუვლიდა. წევრებს მხოლოდ ჩვენი endpoint-ები მართავს.
 - `user.platformRole` დამატებითი ველი (`OPERATOR` | null) — ოპერატორს seed/CLI ბრძანება ნიშნავს, UI-დან არა.
 - სესია: cookie, `httpOnly`, `Secure`, `SameSite=Lax`, 30 დღე დონორისთვის; სკოლის/ოპერატორის როლით — 12 საათი უმოქმედობის შემდეგ.
 - საჯარო თვითრეგისტრაცია ქმნის მხოლოდ დონორის ანგარიშს. სკოლის როლი მხოლოდ მოწვევით (ვინ ვის იწვევს — §9.1).
@@ -819,12 +823,12 @@ GET   /health
 | `/operator/…` | client | applications, schools, rounds review, flags, suggestions, audit |
 | `/about`, `/privacy`, `/terms` | static | |
 
-Middleware: `/school/*`, `/operator/*`, `/donor/*` — სესიის შემოწმება (Better Auth client); როლის საბოლოო შემოწმება ყოველთვის API-შია.
+`src/proxy.ts` (Next.js-ის ყოფილი middleware): `/school/*`, `/operator/*`, `/donor/*` სესიის cookie-ის გარეშე გადადის `/login?callbackURL=…`-ზე. ის მხოლოდ cookie-ის არსებობას ამოწმებს და API-ს არ მიმართავს; სესიისა და როლის საბოლოო შემოწმება ყოველთვის API-შია.
 
 ### 12.2 პრინციპები
 
 - Server Components საჯაროდ; მონაცემი `fetch`-ით API-დან `next: { tags: [...] }`-ით.
-- პანელები: orval hooks + TanStack Query; ფორმები: shadcn `<Form>` + react-hook-form + `zodResolver(sharedSchema)`.
+- პანელები: orval hooks + TanStack Query; ფორმები: shadcn `<Field>` (`<Form>` ამ სტილში აღარ არის) + react-hook-form + `zodResolver(sharedSchema)`.
 - ტექსტები: `useTranslations()`; API შეცდომის `code` → `errors.<code>`.
 - თანხა: `formatGel(tetri)` — ქართული ფორმატი (`12 345,67 ₾`) `Intl`-ის გარეშე, რადგან Chrome-ს `ka` ლოკალის რიცხვების მონაცემები არ აქვს და `Intl.NumberFormat('ka-GE')` ბრაუზერის ენაზე გადადის; შეყვანა ლარში → `parseGelToTetri` (`packages/shared/money`).
 - Mobile-first, WCAG AA (ფერის კონტრასტი, keyboard navigation, label-ები, `aria-live` სტატუსებზე).

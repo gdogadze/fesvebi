@@ -1,0 +1,101 @@
+import { Logger } from "@nestjs/common";
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { magicLink, organization } from "better-auth/plugins";
+import { defaultAc } from "better-auth/plugins/organization/access";
+import type { Env } from "../../common/config/env";
+import { PlatformRole, SchoolRole } from "../../generated/prisma/enums";
+import type { PrismaClient } from "../../generated/prisma/client";
+import type { MailService } from "../notifications/mail.service";
+
+const SESSION_DAYS = 30;
+const MAGIC_LINK_MINUTES = 5;
+
+export type Auth = ReturnType<typeof createAuth>;
+
+export function createAuth(env: Env, prisma: PrismaClient, mail: MailService) {
+  const logger = new Logger("BetterAuth");
+  return betterAuth({
+    secret: env.BETTER_AUTH_SECRET,
+    // Also decides `Secure` on the cookies: https has it, http (local development) does not.
+    baseURL: env.BETTER_AUTH_URL,
+    basePath: "/api/auth",
+    trustedOrigins: [env.BETTER_AUTH_URL],
+    database: prismaAdapter(prisma, { provider: "postgresql", transaction: true }),
+    session: { expiresIn: SESSION_DAYS * 24 * 60 * 60 },
+    user: {
+      additionalFields: {
+        // `input: false`: no request can set it.
+        platformRole: { type: Object.values(PlatformRole), required: false, input: false },
+      },
+    },
+    socialProviders: googleProvider(env),
+    account: { updateAccountOnSignIn: false },
+    databaseHooks: {
+      account: {
+        create: {
+          // Google is only asked who the user is. Its tokens are never used, and the ID token
+          // holds the name and the picture, so none of them is stored.
+          before: (account) =>
+            Promise.resolve({
+              data: { ...account, accessToken: null, refreshToken: null, idToken: null },
+            }),
+        },
+      },
+    },
+    plugins: [
+      magicLink({
+        expiresIn: MAGIC_LINK_MINUTES * 60,
+        storeToken: "hashed",
+        sendMagicLink: ({ email, url }) =>
+          mail.send({
+            to: email,
+            template: "magicLink",
+            props: { link: url, validMinutes: MAGIC_LINK_MINUTES },
+          }),
+      }),
+      organization({
+        // An organization is a school. Only an operator's approval creates one, and only an
+        // invitation makes a member.
+        allowUserToCreateOrganization: false,
+        creatorRole: SchoolRole.SCHOOL_ADMIN,
+        // No permissions: members are managed only through our own audited endpoints, and Better
+        // Auth's `/organization/*` endpoints would go around them.
+        roles: {
+          [SchoolRole.SCHOOL_ADMIN]: defaultAc.newRole({}),
+          [SchoolRole.SCHOOL_ACCOUNTANT]: defaultAc.newRole({}),
+        },
+      }),
+    ],
+    advanced: {
+      // A session would store the address of every donor. Audited actions record their own.
+      ipAddress: { disableIpTracking: true },
+    },
+    onAPIError: {
+      errorURL: `${env.BETTER_AUTH_URL}/login`,
+      // Otherwise an unexpected error is printed with console.error, past the redacting logger.
+      throw: true,
+    },
+    logger: {
+      log: (level, message, ...details: unknown[]) => {
+        const err = details.find((detail) => detail instanceof Error);
+        logger[level === "info" ? "log" : level](
+          { err, details: details.filter((detail) => detail !== err) },
+          message,
+        );
+      },
+    },
+  });
+}
+
+function googleProvider({ GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET }: Env) {
+  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) return {};
+  return {
+    google: {
+      clientId: GOOGLE_CLIENT_ID,
+      clientSecret: GOOGLE_CLIENT_SECRET,
+      // Of a donor only the email is kept (design doc §15), not the name and picture.
+      mapProfileToUser: () => ({ name: "", image: undefined }),
+    },
+  };
+}

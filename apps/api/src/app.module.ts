@@ -9,6 +9,7 @@ import { loggerOptions } from "./common/logging/logger-options";
 import { PrismaModule } from "./common/prisma.module";
 import { TurnstileModule } from "./common/turnstile/turnstile.module";
 import { AuditModule } from "./modules/audit/audit.module";
+import { AuthModule } from "./modules/auth/auth.module";
 import { HealthModule } from "./modules/health/health.module";
 import { MunicipalitiesModule } from "./modules/municipalities/municipalities.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
@@ -21,6 +22,7 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
     PrismaModule,
     TurnstileModule,
     AuditModule,
+    AuthModule,
     HealthModule,
     MunicipalitiesModule,
     NotificationsModule,

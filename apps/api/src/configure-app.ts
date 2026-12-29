@@ -13,8 +13,9 @@ export function configureApp(app: INestApplication): void {
   // Vercel sets itself. A caller that skips Vercel can forge it: it is a hint, never a proof.
   (app.getHttpAdapter() as ExpressAdapter).set("trust proxy", true);
   app.use(helmet());
-  // Platform health checks call the API directly, not through the web origin.
-  app.setGlobalPrefix(API_PREFIX, { exclude: ["health"] });
+  // Platform health checks call the API directly, not through the web origin. Better Auth has its
+  // own prefix.
+  app.setGlobalPrefix(API_PREFIX, { exclude: ["health", "api/auth/*path"] });
   app.enableShutdownHooks();
   SwaggerModule.setup(API_PREFIX, app, () => createOpenApiDocument(app), {
     ui: false,
