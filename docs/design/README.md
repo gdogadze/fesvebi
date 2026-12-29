@@ -1,0 +1,125 @@
+# UI design: "Root line"
+
+The agreed design for every Fesvebi screen. Read this file and open the matching screen before building any UI.
+`docs/technical-design.md` decides what a page does; this folder decides how it looks and what it says.
+If the two disagree, or a ticket disagrees with a screen, ask before building.
+
+- `screens/*.png`: pictures of each screen (2x).
+- `screens/*.html`: the same screens as plain HTML with exact sizes and the Georgian copy. Open them in a browser from a local checkout. They read their colours from `apps/web/src/app/globals.css`.
+- `logo/`: the final logo for use outside the web app.
+
+The HTML is a reference for sizes and copy, not code to paste: build with shadcn/ui, Tailwind theme classes and texts from `ka.json`. Everything in `[square brackets]`, and all amounts, dates and codes, is placeholder data.
+
+## The idea
+
+A lari grows a root, and the root is the path the money takes. The line always means the same thing:
+
+| Line | Meaning |
+|---|---|
+| Beet, dashed | Money on its way, not confirmed yet |
+| Leaf, solid | Confirmed or done |
+| Bark, thin dots | Still to come |
+
+Rules that follow from it:
+
+- Green means confirmed or done and nothing else. It is never a button, a link or a background for decoration.
+- A pending pledge is never drawn as solid or green (AGENTS.md, invariant 5).
+- Colour is never the only signal: every state also has text or an icon.
+- Pages are white. Quiet panels are Parsnip. There is no dark theme.
+
+## Colour
+
+All colour values live in one place: the palette at the top of `apps/web/src/app/globals.css`. Below it, roles (`--primary`, `--border`, …) point at the palette, and components use only the roles through Tailwind classes. ESLint rejects raw colours in `apps/web/src`.
+
+| Palette | Use | Tailwind class |
+|---|---|---|
+| Beet | Every action, money on its way | `primary` |
+| Beet deep | Hover on Beet | `primary-hover` |
+| Leaf / Sage | Confirmed or done / its soft background | `confirmed` / `confirmed-muted` |
+| Soil | Text, footer, focus ring | `foreground`, `ring` |
+| Stone | Secondary text | `muted-foreground` |
+| Bark | Input borders, future steps | `input` |
+| Rule | Dividers, card outlines | `border` |
+| Parsnip | Quiet panels, sidebar | `muted`, `sidebar` |
+| Radish | Soft Beet: collecting badge, active menu item | `accent` |
+| Carrot / Peach | Errors and stopped rounds / warnings | `destructive` / `warning-muted` |
+
+**To change a colour everywhere:** change its value in the palette in `globals.css`. Buttons, links, badges, the logo in the header and the HTML screens here follow. `theme.spec.ts` fails if a text pair drops below WCAG AA or if the browser icon no longer matches. The files that cannot read CSS have to be updated by hand: `icon.svg`, `apple-icon.png` and `favicon.ico` in `apps/web/src/app/`, `logo/` here, and the email layout (#21). The PNG screens and the hex labels in `identity.html` and `components.html` are snapshots.
+
+## Logo
+
+The root network: one line that splits into many roots, like the path of the money. In the web app use `<LogoMark>` from `apps/web/src/components/logo.tsx` with the site name from `ka.json` next to it. Header size: 34 px mark, 24 px bold name (30 px on desktop). Do not recolour, rotate or outline it. On Beet or Soil use the white tile (`logo/lockup-on-beet.svg`).
+
+## Type
+
+Google Sans for everything, loaded with `next/font`.
+
+| Text | Size and weight |
+|---|---|
+| Home headline | 43 px phone, 74 px desktop, 700 |
+| Page title | 32 to 36 px, 700 |
+| Section title | 20 to 26 px, 700 |
+| Reading text | 17 px, 400; panels 16 px |
+| Hints | 15 px, Stone |
+| Money | 700, `tabular-nums`, always through `formatGel` |
+
+## Layout
+
+- Phone first: 24 px side margins, one column. The screens are drawn at 390 px and must also work at 320 px.
+- Desktop: 1120 px of content with 80 px side margins. Only the home and round pages have a desktop drawing. The other public pages keep the phone column, at most 640 px wide, under the desktop header.
+- Panels: Parsnip sidebar with a Beet marker on the active item, content on white. On a phone the sidebar becomes the menu, tables become lists and dialogs become full pages (`school-pledge-confirm-phone`).
+- Donors are addressed informally (შენ), school staff and operators formally (თქვენ).
+
+## Components
+
+See `screens/components.png` for all of them, with the texts for every round and donation status.
+
+- **Button** (`components/ui/button.tsx`): pill. `lg` 56 px for the main action of a public page, `default` 48 px, `sm` 44 px in panels. One filled button per view; the rest are `outline` or links. `destructive` is a Carrot outline.
+- **Input**: 54 px high, 12 px radius, label above, hint or error below and tied to the field with `aria-describedby`. An error has an icon and text.
+- **Card**: white, 16 px radius, 1 px Rule outline, no shadow.
+- **Note**: Parsnip for information, Peach with an icon for warnings.
+- **Root steps**: a vertical list of steps joined by the line above. Used on home, transfer instructions, pledge status and round dates; horizontal in panels for the round status.
+- **Progress**: Leaf for the confirmed part, dots for the rest, a ring at the goal. Confirmed money only. Carried money is written separately, not added to the bar.
+
+## Screens
+
+| Screen | Route | Ticket |
+|---|---|---|
+| [home](screens/home.png), [home-desktop](screens/home-desktop.png) | `/` | #38; school list #36 |
+| [schools](screens/schools.png) | `/schools` | #36 |
+| [school](screens/school.png) | `/schools/[slug]` | #37; rounds #48, progress #52, news #67, post reporting #68 |
+| [round](screens/round.png), [round-desktop](screens/round-desktop.png) | `/rounds/[id]` | #48; progress #52 |
+| [round-report](screens/round-report.png) | `/rounds/[id]/report` | #65 |
+| [donate](screens/donate.png), [donate-instructions](screens/donate-instructions.png) | `/donate/[roundId]` | #50 |
+| [pledge-pending](screens/pledge-pending.png), [pledge-confirmed](screens/pledge-confirmed.png) | `/pledges/[code]` | #51 |
+| [my-donations](screens/my-donations.png) | `/donor/donations` | #51 |
+| [login](screens/login.png) | `/login` | #24 |
+| [suggest-school](screens/suggest-school.png) | `/suggest-school` | #35 |
+| [school-application](screens/school-application.png) | `/schools/apply` | #29 |
+| [not-found](screens/not-found.png) | 404 | #38 |
+| [school-round-terms](screens/school-round-terms.png) | `/school/rounds`, create and edit form | #44 |
+| [school-round](screens/school-round.png) | `/school/rounds/[id]` | #45; payouts #62, carry-over #63, refunds #64, closing #65 |
+| [school-disbursement-confirm](screens/school-disbursement-confirm.png) | dialog on the round | #62 |
+| [school-pledges](screens/school-pledges.png), [school-pledge-confirm](screens/school-pledge-confirm.png), [school-pledge-confirm-phone](screens/school-pledge-confirm-phone.png) | `/school/rounds/[id]/pledges` | #52 |
+| [school-posts](screens/school-posts.png) | `/school/posts` | #67 |
+| [operator-applications](screens/operator-applications.png) | `/operator/applications` | #30 |
+| [operator-round](screens/operator-round.png) | `/operator/rounds` | #46 |
+| [identity](screens/identity.png), [components](screens/components.png) | logo, palette, type, components | all |
+
+### Not drawn: build from these
+
+| Page | Start from | Ticket |
+|---|---|---|
+| Operator 2FA, `/invite/[token]` | `login` | #26, #31 |
+| `/school` frame and dashboard | sidebar of `school-round` | #31 |
+| `/school/settings`, `/school/recipients` | form of `school-round-terms` | #32, #34 |
+| `/school/members` | table of `school-pledges`, dialog of `school-pledge-confirm` | #33 |
+| `/operator/suggestions`, reported posts | list and detail of `operator-applications` | #35, #68 |
+| Ledger correction | dialog of `school-pledge-confirm` | #54 |
+| `/school/audit`, `/operator/audit` | table of `school-pledges` | #70 |
+| Operator dashboard | cards of `school-round` | #71 |
+| `/about`, `/privacy`, `/terms` | type and margins of `round` | #38 |
+
+## Changing the design
+
+A PR that changes how a screen looks on purpose updates this folder too: the rule here, and the HTML and PNG of the screen if it is drawn.

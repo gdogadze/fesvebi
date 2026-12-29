@@ -10,6 +10,13 @@ body:
         description: "Section(s) of docs/technical-design.md, e.g. §9.3, §7.3",
       }
     validations: { required: true }
+  - type: input
+    id: ui-design
+    attributes:
+      {
+        label: UI design,
+        description: "Screens from docs/design/README.md, or the screen to start from. Empty if no UI.",
+      }
   - type: textarea
     id: goal
     attributes: { label: Goal, description: What user-visible or system outcome this delivers }

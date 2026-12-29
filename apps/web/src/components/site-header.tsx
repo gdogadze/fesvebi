@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { LogoMark } from "@/components/logo";
 
 export function SiteHeader() {
   const t = useTranslations();
@@ -12,7 +13,11 @@ export function SiteHeader() {
         {t("layout.skipToContent")}
       </a>
       <div className="mx-auto flex h-16 max-w-5xl items-center px-4">
-        <Link href="/" className="py-2 text-xl font-bold">
+        <Link
+          href="/"
+          className="flex min-h-11 items-center gap-2 text-2xl font-bold text-primary hover:text-primary-hover"
+        >
+          <LogoMark className="size-8.5" />
           {t("site.name")}
         </Link>
       </div>
