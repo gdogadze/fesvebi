@@ -5,6 +5,7 @@ const required = {
   DATABASE_URL: "postgresql://user:password@localhost:5432/db",
   SMTP_URL: "smtp://localhost:1025",
   EMAIL_FROM: "noreply@example.com",
+  TURNSTILE_SECRET_KEY: "test-secret-key",
 };
 
 describe("parseEnv", () => {
@@ -26,6 +27,12 @@ describe("parseEnv", () => {
   it("treats an empty SENTRY_DSN as not set and rejects an invalid one", () => {
     expect(parseEnv({ ...required, SENTRY_DSN: "" }).SENTRY_DSN).toBeUndefined();
     expect(() => parseEnv({ ...required, SENTRY_DSN: "nope" })).toThrow(/SENTRY_DSN/);
+  });
+
+  it.each([undefined, ""])("rejects TURNSTILE_SECRET_KEY %j", (key) => {
+    expect(() => parseEnv({ ...required, TURNSTILE_SECRET_KEY: key })).toThrow(
+      /TURNSTILE_SECRET_KEY/,
+    );
   });
 
   it("accepts either email transport", () => {

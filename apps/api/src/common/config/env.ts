@@ -12,6 +12,7 @@ const envSchema = z
     RESEND_API_KEY: optional(z.string()),
     SMTP_URL: optional(z.url({ protocol: /^smtps?$/ })),
     EMAIL_FROM: z.email(),
+    TURNSTILE_SECRET_KEY: z.string().min(1),
     /** Empty or missing turns error reporting off. */
     SENTRY_DSN: optional(z.url()),
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),

@@ -8,9 +8,11 @@ import { AppModule } from "../src/app.module";
 import { ENV } from "../src/common/config/config.module";
 import { type Env, parseEnv } from "../src/common/config/env";
 import { PrismaService } from "../src/common/prisma.service";
+import { TurnstileService } from "../src/common/turnstile/turnstile.service";
 import { configureApp } from "../src/configure-app";
 import { MAIL_TRANSPORT } from "../src/modules/notifications/mail-transport";
 import { FakeMailTransport } from "./fake-mail-transport";
+import { FakeTurnstileService } from "./fake-turnstile.service";
 
 export interface TestApp {
   app: INestApplication<App>;
@@ -33,6 +35,7 @@ export async function createTestApp(
     DATABASE_URL,
     SMTP_URL: "smtp://unused.invalid",
     EMAIL_FROM: "noreply@example.com",
+    TURNSTILE_SECRET_KEY: "unused",
   });
   const mail = new FakeMailTransport();
   const module = await Test.createTestingModule({ imports: [AppModule, ...probes] })
@@ -40,6 +43,8 @@ export async function createTestApp(
     .useValue({ ...env, ...overrides })
     .overrideProvider(MAIL_TRANSPORT)
     .useValue(mail)
+    .overrideProvider(TurnstileService)
+    .useClass(FakeTurnstileService)
     .compile();
   const app = module.createNestApplication<INestApplication<App>>({ logger: false });
   configureApp(app);

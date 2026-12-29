@@ -10,6 +10,7 @@ const originSchema = z
 const envSchema = z.object({
   API_INTERNAL_URL: originSchema,
   NEXT_PUBLIC_SITE_URL: originSchema,
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1),
   /** Empty or missing turns error reporting off. */
   NEXT_PUBLIC_SENTRY_DSN: z.preprocess((value) => value || undefined, z.url().optional()),
 });

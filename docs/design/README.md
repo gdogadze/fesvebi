@@ -78,6 +78,7 @@ See `screens/components.png` for all of them, with the texts for every round and
 - **Input**: 54 px high, 12 px radius, label above, hint or error below and tied to the field with `aria-describedby`. An error has an icon and text.
 - **Card**: white, 16 px radius, 1 px Rule outline, no shadow.
 - **Note**: Parsnip for information, Peach with an icon for warnings. The pages of a suspended school and its rounds open with a warning: „სკოლა დროებით შეჩერებულია და ახალ თანხას არ იღებს. უკვე მიღებული თანხის ანგარიში ისევ ჩანს.“
+- **Turnstile** (`components/turnstile-widget.tsx`): right above the submit button (on `donate`, above the bank fee note). The dashed box of the screens shows until Cloudflare's widget replaces it at the same size, 65 px high and full width; below 300 px of width it is the compact 150 × 140 px one. The text inside the widget is Cloudflare's, which has no Georgian.
 - **Root steps**: a vertical list of steps joined by the line above. Used on home, transfer instructions, pledge status and round dates; horizontal in panels for the round status.
 - **Progress**: Leaf for the confirmed part, dots for the rest, a ring at the goal. Confirmed money only. Carried money is written separately, not added to the bar.
 
