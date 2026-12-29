@@ -20,7 +20,7 @@
 | 6 | ვალიდაცია და კონტრაქტი | Zod სქემები `packages/shared`-ში → `nestjs-zod` → OpenAPI → `orval` → ტიპიზებული TanStack Query hooks | 0006 |
 | 7 | ჰოსტინგი | Vercel Hobby (web), Render Free (api), Supabase Free (Postgres + Storage), Resend, Sentry, GitHub Actions — ყველაფერი უფასო | 0007 |
 | 8 | კონფიდენციალურობა | ბავშვის პერსონალური მონაცემები პლატფორმაზე **არ ინახება** | 0008 |
-| 9 | ენა | UI მხოლოდ ქართულად, მაგრამ ყველა ტექსტი `next-intl` ლექსიკონში | — |
+| 9 | ენა | UI და წერილები მხოლოდ ქართულად; UI-ის ყველა ტექსტი `next-intl` ლექსიკონში, წერილების — შაბლონებში | — |
 | 10 | შეტყობინებები | მხოლოდ ელფოსტა (Resend + React Email) | — |
 | 11 | UI დიზაინი | „ფესვის ხაზი“: ეკრანები, ლოგო და წესები `docs/design/`-ში; ფერები მხოლოდ `globals.css`-ის პალიტრაში | — |
 
@@ -72,7 +72,7 @@
 8. **გაცემა დასრულებულია მხოლოდ მტკიცებულებით** (`evidenceFileId` სავალდებულოა `CONFIRMED`-ისთვის).
 9. **ბავშვის სახელი, პირადი ნომერი, ფოტო, ოჯახის მდგომარეობა არსად ინახება** — არც ბაზაში, არც ლოგებში.
 10. **რაუნდის პირობები იყინება პირველი pledge-ის შექმნისას.**
-11. **ინტერფეისის ყველა ტექსტი `messages/ka.json`-შია.**
+11. **ვებ-ინტერფეისის ყველა ტექსტი `apps/web/messages/ka.json`-შია.** წერილების ტექსტი მათ შაბლონებშია (§14).
 
 ---
 
@@ -116,7 +116,7 @@ GitHub Actions: CI, ღამის pg_dump backup, საათობრივ�
 | ბაზა | PostgreSQL (Supabase), Prisma 7 (`prisma.config.mts`: მიგრაციები `DIRECT_URL`-ით, აპლიკაცია `DATABASE_URL`-ით და `@prisma/adapter-pg`-ით), `pg_trgm` |
 | Auth | Better Auth (email magic link, Google, organization, two-factor plugins) |
 | ფაილები | Supabase Storage (S3-თავსებადი) / MinIO ლოკალურად, `@aws-sdk/client-s3`, `sharp` (EXIF წაშლა, resize) |
-| ელფოსტა | Resend + React Email |
+| ელფოსტა | Resend (ლოკალურად SMTP → Mailpit) + React Email |
 | სპამისგან დაცვა | Cloudflare Turnstile |
 | მონიტორინგი | Sentry (web + api) |
 | ტესტები | Vitest, fast-check, Testcontainers (Postgres), Playwright, MSW (web) |
@@ -645,7 +645,7 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 
 ### 10.1 Better Auth კონფიგურაცია (`apps/api/src/modules/auth`)
 
-- Plugins: `magicLink` (Resend-ით), `organization` (სკოლა; როლები `SCHOOL_ADMIN`, `SCHOOL_ACCOUNTANT`; მოწვევები), `twoFactor` (TOTP; სავალდებულო OPERATOR-ისთვის), Google social provider (მხოლოდ დონორებისთვის რეალურად; ტექნიკურად ყველასთვის).
+- Plugins: `magicLink` (წერილი `NotificationsModule`-ით, §14), `organization` (სკოლა; როლები `SCHOOL_ADMIN`, `SCHOOL_ACCOUNTANT`; მოწვევები), `twoFactor` (TOTP; სავალდებულო OPERATOR-ისთვის), Google social provider (მხოლოდ დონორებისთვის რეალურად; ტექნიკურად ყველასთვის).
 - Prisma adapter — Better Auth-ის ცხრილები იმავე ბაზაში.
 - `user.platformRole` დამატებითი ველი (`OPERATOR` | null) — ოპერატორს seed/CLI ბრძანება ნიშნავს, UI-დან არა.
 - სესია: cookie, `httpOnly`, `Secure`, `SameSite=Lax`, 30 დღე დონორისთვის; სკოლის/ოპერატორის როლით — 12 საათი უმოქმედობის შემდეგ.
@@ -811,7 +811,10 @@ Middleware: `/school/*`, `/operator/*`, `/donor/*` — სესიის შე
 
 ## 14. შეტყობინებები (ელფოსტა)
 
-`NotificationsModule` უსმენს დომენის მოვლენებს; შაბლონები React Email-ით, ქართულად; ლოკალურად Mailpit.
+`NotificationsModule` უსმენს დომენის მოვლენებს; შაბლონები React Email-ით, ქართულად.
+
+- **ტრანსპორტი** env-ით ირჩევა: თუ `RESEND_API_KEY` მითითებულია, წერილი Resend-ის HTTP API-ით იგზავნება, სხვა შემთხვევაში — SMTP-ით `SMTP_URL`-ზე (ლოკალურად Mailpit). თუ არცერთი არ არის მითითებული, API არ ირთვება. Staging-სა და production-ზე ყოველთვის Resend-ის HTTP API გამოიყენება, რადგან Render Free გამავალ SMTP პორტებს ბლოკავს (§18.1).
+- **ტექსტი**, წერილის თემის (subject) ჩათვლით, `notifications` მოდულის შაბლონებში წერია; service-ები შაბლონს მხოლოდ მონაცემს აწვდიან.
 
 | მოვლენა | მიმღები |
 |---|---|
@@ -876,10 +879,10 @@ Middleware: `/school/*`, `/operator/*`, `/donor/*` — სესიის შე
 | API | `nest start --watch` | Render Free (`main`) | Render Free → Starter, თუ ცივი სტარტი პრობლემაა |
 | DB | docker Postgres | Supabase პროექტი #1 | Supabase პროექტი #2 |
 | Storage | MinIO | Supabase Storage #1 | Supabase Storage #2 |
-| Email | Mailpit | Resend (sandbox/ტესტ დომენი) | Resend (საკუთარი დომენი) |
+| Email | Mailpit (SMTP) | Resend (sandbox/ტესტ დომენი) | Resend (საკუთარი დომენი) |
 | Turnstile | ტესტ გასაღებები | ტესტ გასაღებები | რეალური |
 
-ცნობილი შეზღუდვები (გადამოწმდა 2026-12): Vercel Hobby მხოლოდ არაკომერციული გამოყენებისთვისაა — **production-მდე წერილობით დავადასტუროთ Vercel-თან**, სხვაგვარად Cloudflare Workers (OpenNext) ალტერნატივაა. Render Free იძინებს 15 წთ-ის შემდეგ (≈1 წთ ჩართვა), 750 სთ/თვე workspace-ზე. Supabase Free: 500 MB DB, 1 GB storage, პაუზა 7 დღის უმოქმედობის შემდეგ, ავტომატური backup არ არის.
+ცნობილი შეზღუდვები (გადამოწმდა 2026-12): Vercel Hobby მხოლოდ არაკომერციული გამოყენებისთვისაა — **production-მდე წერილობით დავადასტუროთ Vercel-თან**, სხვაგვარად Cloudflare Workers (OpenNext) ალტერნატივაა. Render Free იძინებს 15 წთ-ის შემდეგ (≈1 წთ ჩართვა), 750 სთ/თვე workspace-ზე, გამავალი SMTP პორტები (25, 465, 587) დაბლოკილია. Supabase Free: 500 MB DB, 1 GB storage, პაუზა 7 დღის უმოქმედობის შემდეგ, ავტომატური backup არ არის.
 
 ### 18.2 CI (`.github/workflows/ci.yml`, ყოველ PR-ზე)
 
@@ -919,7 +922,7 @@ DATABASE_URL=            DIRECT_URL=
 BETTER_AUTH_SECRET=      BETTER_AUTH_URL=
 GOOGLE_CLIENT_ID=        GOOGLE_CLIENT_SECRET=
 S3_ENDPOINT=  S3_REGION=  S3_ACCESS_KEY=  S3_SECRET_KEY=  S3_BUCKET_PUBLIC=  S3_BUCKET_PRIVATE=  PUBLIC_FILES_BASE_URL=
-RESEND_API_KEY=          EMAIL_FROM=
+RESEND_API_KEY=          SMTP_URL=            EMAIL_FROM=      # RESEND_API_KEY ან SMTP_URL სავალდებულოა
 TURNSTILE_SECRET_KEY=
 SENTRY_DSN=
 JOB_SECRET=              WEB_REVALIDATE_URL=  WEB_REVALIDATE_SECRET=
