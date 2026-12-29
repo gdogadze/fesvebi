@@ -77,7 +77,7 @@ See `screens/components.png` for all of them, with the texts for every round and
 - **Button** (`components/ui/button.tsx`): pill. `lg` 56 px for the main action of a public page, `default` 48 px, `sm` 44 px in panels. One filled button per view; the rest are `outline` or links. `destructive` is a Carrot outline.
 - **Input**: 54 px high, 12 px radius, label above, hint or error below and tied to the field with `aria-describedby`. An error has an icon and text.
 - **Card**: white, 16 px radius, 1 px Rule outline, no shadow.
-- **Note**: Parsnip for information, Peach with an icon for warnings.
+- **Note**: Parsnip for information, Peach with an icon for warnings. The pages of a suspended school and its rounds open with a warning: „სკოლა დროებით შეჩერებულია და ახალ თანხას არ იღებს. უკვე მიღებული თანხის ანგარიში ისევ ჩანს.“
 - **Root steps**: a vertical list of steps joined by the line above. Used on home, transfer instructions, pledge status and round dates; horizontal in panels for the round status.
 - **Progress**: Leaf for the confirmed part, dots for the rest, a ring at the goal. Confirmed money only. Carried money is written separately, not added to the bar.
 
@@ -114,6 +114,7 @@ See `screens/components.png` for all of them, with the texts for every round and
 | `/school` frame and dashboard | sidebar of `school-round` | #31 |
 | `/school/settings`, `/school/recipients` | form of `school-round-terms` | #32, #34 |
 | `/school/members` | table of `school-pledges`, dialog of `school-pledge-confirm` | #33 |
+| `/operator/schools` | list and detail of `operator-applications` | #99; bank details #34 |
 | `/operator/suggestions`, reported posts | list and detail of `operator-applications` | #35, #68 |
 | Ledger correction | dialog of `school-pledge-confirm` | #54 |
 | `/school/audit`, `/operator/audit` | table of `school-pledges` | #70 |
