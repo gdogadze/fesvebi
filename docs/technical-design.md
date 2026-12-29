@@ -737,6 +737,7 @@ SCHOOL_ADMIN დონორების ელფოსტებს **ვერ
 - შეცდომის ფორმატი (RFC 9457-ის მსგავსი): `{ type, title, status, code, detail?, errors? }`; `code` — სტაბილური სტრიქონი (`ROUND_NOT_ACCEPTING_PLEDGES`), რომელსაც web `ka.json`-ში თარგმნის.
 - პაგინაცია: cursor (`?cursor=&limit=`).
 - ფინანსური POST-ები მოითხოვენ `Idempotency-Key` header-ს.
+- Turnstile-ით დაცული POST-ები მოითხოვენ `X-Turnstile-Token` header-ს (`@RequireTurnstile()`, §15).
 - OpenAPI: `GET /api/v1/openapi.json`; `pnpm gen:api` → `packages/api-client` (orval, TanStack Query hooks + Zod).
 
 ### 11.2 Endpoints (MVP)
@@ -883,6 +884,8 @@ Middleware: `/school/*`, `/operator/*`, `/donor/*` — სესიის შე
 - **ლოგები:** pino-ს ყოველი დასრულებული სტრიქონი გადის საერთო `redact` ფუნქციაში — `email`, `iban`, `authorization`, `cookie`, `publicName`, token-ები, ნებისმიერ სიღრმეზე და ტექსტის შიგნითაც (pino-ს ჩაშენებული `redact` მხოლოდ ფიქსირებულ path-ებს ფარავს); query string ლოგში არ იწერება; Sentry `beforeSend` (web და api) იგივე ფუნქციით `packages/shared`-დან, ხოლო SDK-ის ავტომატური შეგროვება (request body, cookie, header, IP, query) გამორთულია; ელფოსტა ლოგში ჰეშად.
 - **Rate limit:** `@nestjs/throttler` — auth endpoint-ები 5/წთ/IP, pledge 10/სთ/IP, ფორმები 5/სთ/IP. `request.ip`, `request.hostname` და `request.protocol` იმ header-ებიდან მოდის, რომელთა გაყალბება API-ს პირდაპირ გამომძახებელს შეუძლია, ამიტომ მხოლოდ მათზე არ უნდა იყოს დამოკიდებული არც rate limit, არც წვდომის გადაწყვეტილება, და არც ბმული იგება მათგან (ბმულისთვის — ფიქსირებული საბაზო URL env-იდან).
 - **Turnstile** ყველა საჯარო POST-ზე (pledge, განაცხადი, შეთავაზება, flag).
+  - API: `@RequireTurnstile()` ტოკენს Cloudflare-ის `siteverify`-ით ამოწმებს. თუ ტოკენი აკლია ან არავალიდურია, ან Cloudflare მიუწვდომელია, პასუხია 403 `TURNSTILE_FAILED`. IP მისამართი Cloudflare-ს არ ეგზავნება.
+  - Web: `<TurnstileWidget>` (`src/components/turnstile-widget.tsx`) ფორმას ტოკენს აძლევს. ტოკენი ერთჯერადია და guard მას body-ის ვალიდაციამდე ხარჯავს, ამიტომ ფორმა ყოველი გაგზავნის შემდეგ, წარუმატებლის შემდეგაც, `reset()`-ს იძახებს.
 - **HTTP:** helmet, CSP (Next-ში), HSTS; CORS არ გვჭირდება (rewrites).
 - **სესია:** 2FA ოპერატორისთვის; სკოლის მომხმარებლების მოკლე სესია.
 - **Multi-tenant იზოლაცია:** ყოველი სკოლის query შეიცავს `schoolId`-ს; ინტეგრაციული ტესტები „სკოლა A ვერ ხედავს სკოლა B-ს“.

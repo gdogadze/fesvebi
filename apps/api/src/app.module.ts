@@ -7,6 +7,7 @@ import { ConfigModule } from "./common/config/config.module";
 import { AllExceptionsFilter } from "./common/errors/all-exceptions.filter";
 import { loggerOptions } from "./common/logging/logger-options";
 import { PrismaModule } from "./common/prisma.module";
+import { TurnstileModule } from "./common/turnstile/turnstile.module";
 import { AuditModule } from "./modules/audit/audit.module";
 import { HealthModule } from "./modules/health/health.module";
 import { MunicipalitiesModule } from "./modules/municipalities/municipalities.module";
@@ -18,6 +19,7 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
     LoggerModule.forRoot({ pinoHttp: loggerOptions }),
     EventEmitterModule.forRoot(),
     PrismaModule,
+    TurnstileModule,
     AuditModule,
     HealthModule,
     MunicipalitiesModule,

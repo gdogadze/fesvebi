@@ -4,6 +4,7 @@ import { parseEnv } from "./env";
 const valid = {
   API_INTERNAL_URL: "http://localhost:4000",
   NEXT_PUBLIC_SITE_URL: "https://fesvebi.example",
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: "test-site-key",
 };
 
 describe("parseEnv", () => {
@@ -14,6 +15,12 @@ describe("parseEnv", () => {
   it("treats an empty NEXT_PUBLIC_SENTRY_DSN as not set and rejects an invalid one", () => {
     expect(parseEnv({ ...valid, NEXT_PUBLIC_SENTRY_DSN: "" })).toEqual(valid);
     expect(() => parseEnv({ ...valid, NEXT_PUBLIC_SENTRY_DSN: "nope" })).toThrow(/SENTRY_DSN/);
+  });
+
+  it.each([undefined, ""])("rejects NEXT_PUBLIC_TURNSTILE_SITE_KEY %j", (key) => {
+    expect(() => parseEnv({ ...valid, NEXT_PUBLIC_TURNSTILE_SITE_KEY: key })).toThrow(
+      /NEXT_PUBLIC_TURNSTILE_SITE_KEY/,
+    );
   });
 
   it.each([
