@@ -30,6 +30,11 @@ export interface HealthDtoOutput {
   status: HealthDtoOutputStatus;
 }
 
+export interface MunicipalityDtoOutput {
+  id: string;
+  nameKa: string;
+}
+
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
   for (const key of Object.keys(query)) {
@@ -147,6 +152,118 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
   const queryOptions = getHealthCheckQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getMunicipalitiesListUrl = () => {
+
+
+
+
+  return `/api/v1/municipalities`
+}
+
+export const municipalitiesList = async ( options?: RequestInit): Promise<MunicipalityDtoOutput[]> => {
+
+  const res = await fetch(getMunicipalitiesListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: MunicipalityDtoOutput[] = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getMunicipalitiesListQueryKey = () => {
+    const queryKey = [
+    `/api/v1/municipalities`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof municipalitiesList>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getMunicipalitiesListQueryOptions = <TData = Awaited<ReturnType<typeof municipalitiesList>>, TError = globalThis.Error & { info?: unknown; status?: number }>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof municipalitiesList>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMunicipalitiesListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof municipalitiesList>>> = ({ signal }) => municipalitiesList({ signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof municipalitiesList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof municipalitiesList>>, TError> }
+}
+
+export type MunicipalitiesListQueryResult = NonNullable<Awaited<ReturnType<typeof municipalitiesList>>>
+export type MunicipalitiesListQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useMunicipalitiesList<TData = Awaited<ReturnType<typeof municipalitiesList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof municipalitiesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof municipalitiesList>>,
+          TError,
+          Awaited<ReturnType<typeof municipalitiesList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof municipalitiesList>>, TError> }
+export function useMunicipalitiesList<TData = Awaited<ReturnType<typeof municipalitiesList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof municipalitiesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof municipalitiesList>>,
+          TError,
+          Awaited<ReturnType<typeof municipalitiesList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof municipalitiesList>>, TError> }
+export function useMunicipalitiesList<TData = Awaited<ReturnType<typeof municipalitiesList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof municipalitiesList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof municipalitiesList>>, TError> }
+export function useMunicipalitiesList<TData = Awaited<ReturnType<typeof municipalitiesList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof municipalitiesList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof municipalitiesList>>, TError> } {
+
+  const queryOptions = getMunicipalitiesListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof municipalitiesList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

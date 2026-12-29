@@ -9,3 +9,10 @@ import * as zod from 'zod';
 export const HealthCheckResponse = zod.object({
   "status": zod.enum(['ok'])
 })
+
+
+export const MunicipalitiesListResponseItem = zod.object({
+  "id": zod.string(),
+  "nameKa": zod.string()
+})
+export const MunicipalitiesListResponse = zod.array(MunicipalitiesListResponseItem)

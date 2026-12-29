@@ -1,8 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-
-// Stable IDs keep the seed repeatable. C-01 (#28) adds the full list.
-const municipalities = [{ id: "tbilisi", nameKa: "თბილისი" }];
+import { seedMunicipalities } from "./municipalities";
 
 async function main(): Promise<void> {
   const connectionString = process.env.DATABASE_URL;
@@ -10,13 +8,7 @@ async function main(): Promise<void> {
 
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
   try {
-    for (const { id, nameKa } of municipalities) {
-      await prisma.municipality.upsert({
-        where: { id },
-        create: { id, nameKa },
-        update: { nameKa },
-      });
-    }
+    await seedMunicipalities(prisma);
   } finally {
     await prisma.$disconnect();
   }

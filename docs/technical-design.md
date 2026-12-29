@@ -170,7 +170,7 @@ fesvebi/
 │           ├── main.ts  app.module.ts
 │           ├── common/                  # guards, decorators, filters, pipes, prisma.service, config
 │           └── modules/
-│               ├── auth/  schools/  onboarding/  programs/  rounds/
+│               ├── auth/  municipalities/  schools/  onboarding/  programs/  rounds/
 │               ├── donations/  ledger/  disbursements/  refunds/
 │               ├── posts/  reports/  files/  notifications/  audit/  jobs/
 └── packages/
