@@ -3,6 +3,8 @@ import request, { type Response } from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { totpCode, wrongTotpCode } from "../../../test/authenticator-app";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
+import { createMember } from "../../../test/factories/member.factory";
+import { createSchool } from "../../../test/factories/school.factory";
 import { createSession } from "../../../test/factories/session.factory";
 import { createUser } from "../../../test/factories/user.factory";
 import { sessionCookie } from "../../../test/session-cookie";
@@ -104,6 +106,25 @@ describe("turning 2FA on", () => {
 
     await visit(cookieHeader(verified)).expect(200);
     await visit(cookie).expect(401);
+  });
+
+  it("keeps the chosen school of a member of several", async () => {
+    const { id: userId } = await createOperator();
+    const schools = [await createSchool(test.prisma), await createSchool(test.prisma)] as const;
+    for (const { organizationId } of schools) {
+      await createMember(test.prisma, { organizationId, userId, role: "SCHOOL_ADMIN" });
+    }
+    const activeOrganizationId = schools[1].organizationId;
+    const cookie = await sessionCookie(
+      await createSession(test.prisma, { userId, activeOrganizationId }),
+    );
+    const { totpURI } = await startSetup(cookie);
+
+    await verifyTotp(cookie, totpCode(totpURI)).expect(200);
+
+    expect(await test.prisma.session.findMany({ where: { userId } })).toMatchObject([
+      { activeOrganizationId, twoFactorVerified: true },
+    ]);
   });
 
   it("stores neither the secret nor the backup codes as plain text", async () => {

@@ -83,23 +83,27 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, au
     databaseHooks: {
       user: {
         create: {
-          // Of a user only the email is kept (design doc §15), and the request for a sign-in link
-          // can carry a name too.
+          // Of a user only the email is kept (design doc §15).
           before: () => Promise.resolve({ data: { name: "", image: null } }),
         },
       },
       session: {
         create: {
-          before: async ({ userId }) => ({
+          before: async ({ userId, activeOrganizationId }) => ({
             data: {
-              // Otherwise the only school of a member would have to be chosen after every sign-in.
-              activeOrganizationId: await findOnlyOrganization(prisma, userId),
+              // Turning 2FA on replaces the session with a copy, which keeps the chosen school.
+              // After a sign-in the only school of a member would have to be chosen every time.
+              activeOrganizationId:
+                activeOrganizationId ?? (await findOnlyOrganization(prisma, userId)),
               // Like the address below: nobody uses it, so it is not collected.
               userAgent: null,
             },
           }),
         },
         update: { before: (session, ctx) => auditAcceptance(audit, session, ctx) },
+      },
+      verification: {
+        create: { before: ({ value }) => Promise.resolve({ data: { value: withoutName(value) } }) },
       },
       account: {
         create: { before: () => Promise.resolve({ data: NO_TOKENS }) },
@@ -172,6 +176,14 @@ async function endIdleStaffSession(prisma: PrismaClient, token: string): Promise
       user: { OR: [{ platformRole: { not: null } }, { members: { some: {} } }] },
     },
   });
+}
+
+/** The request for a sign-in link can carry a name, which Better Auth would store with the email. */
+function withoutName(value: string): string {
+  if (!value.startsWith("{")) return value;
+  const stored = JSON.parse(value) as Record<string, unknown>;
+  delete stored.name;
+  return JSON.stringify(stored);
 }
 
 /** The organization of a user who is a member of exactly one. */

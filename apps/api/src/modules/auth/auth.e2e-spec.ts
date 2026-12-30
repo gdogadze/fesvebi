@@ -95,6 +95,18 @@ describe("magic link", () => {
     expect(stored).not.toContain(token);
   });
 
+  it("stores no name that the request carries", async () => {
+    const email = "named@example.com";
+    await requestLink(email, { name: "Test Name" }).expect(200);
+
+    const [stored, ...others] = await test.prisma.verification.findMany({
+      where: { value: { contains: email } },
+    });
+
+    expect(others).toEqual([]);
+    expect(JSON.parse(stored?.value ?? "")).toEqual({ type: "magic-link", email });
+  });
+
   it("rejects an invalid email", async () => {
     const sentBefore = test.mail.sent.length;
     await requestLink("not-an-email").expect(400);
