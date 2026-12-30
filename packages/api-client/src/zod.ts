@@ -253,6 +253,369 @@ export const OperatorSuggestionsListResponse = zod.object({
 })
 
 
+export const SchoolProgramsListResponseItem = zod.object({
+  "id": zod.string(),
+  "slug": zod.string(),
+  "title": zod.string(),
+  "description": zod.string()
+})
+export const SchoolProgramsListResponse = zod.array(SchoolProgramsListResponseItem)
+
+
+export const schoolProgramsCreateBodySlugMin = 3;
+export const schoolProgramsCreateBodySlugMax = 60;
+
+
+export const schoolProgramsCreateBodySlugRegExp = new RegExp('^[a-z\\d]+(-[a-z\\d]+)*$');
+export const schoolProgramsCreateBodyTitleMin = 1;
+export const schoolProgramsCreateBodyTitleMax = 200;
+
+export const schoolProgramsCreateBodyDescriptionMin = 1;
+export const schoolProgramsCreateBodyDescriptionMax = 2000;
+
+
+
+export const SchoolProgramsCreateBody = zod.object({
+  "slug": zod.string().min(schoolProgramsCreateBodySlugMin).max(schoolProgramsCreateBodySlugMax).regex(schoolProgramsCreateBodySlugRegExp),
+  "title": zod.string().min(schoolProgramsCreateBodyTitleMin).max(schoolProgramsCreateBodyTitleMax),
+  "description": zod.string().min(schoolProgramsCreateBodyDescriptionMin).max(schoolProgramsCreateBodyDescriptionMax)
+})
+
+export const SchoolProgramsCreateResponse = zod.object({
+  "id": zod.string(),
+  "slug": zod.string(),
+  "title": zod.string(),
+  "description": zod.string()
+})
+
+
+export const SchoolProgramsUpdateParams = zod.object({
+  "id": zod.string()
+})
+
+export const schoolProgramsUpdateBodySlugMin = 3;
+export const schoolProgramsUpdateBodySlugMax = 60;
+
+
+export const schoolProgramsUpdateBodySlugRegExp = new RegExp('^[a-z\\d]+(-[a-z\\d]+)*$');
+export const schoolProgramsUpdateBodyTitleMin = 1;
+export const schoolProgramsUpdateBodyTitleMax = 200;
+
+export const schoolProgramsUpdateBodyDescriptionMin = 1;
+export const schoolProgramsUpdateBodyDescriptionMax = 2000;
+
+
+
+export const SchoolProgramsUpdateBody = zod.object({
+  "slug": zod.string().min(schoolProgramsUpdateBodySlugMin).max(schoolProgramsUpdateBodySlugMax).regex(schoolProgramsUpdateBodySlugRegExp).optional(),
+  "title": zod.string().min(schoolProgramsUpdateBodyTitleMin).max(schoolProgramsUpdateBodyTitleMax).optional(),
+  "description": zod.string().min(schoolProgramsUpdateBodyDescriptionMin).max(schoolProgramsUpdateBodyDescriptionMax).optional()
+})
+
+export const SchoolProgramsUpdateResponse = zod.object({
+  "id": zod.string(),
+  "slug": zod.string(),
+  "title": zod.string(),
+  "description": zod.string()
+})
+
+
+export const schoolRoundsListResponseGoalTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolRoundsListResponseMinScholarshipNetTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolRoundsListResponseSelectionCriteriaMin = 1;
+export const schoolRoundsListResponseSelectionCriteriaMax = 2000;
+
+export const schoolRoundsListResponseEligibleGroupMin = 1;
+export const schoolRoundsListResponseEligibleGroupMax = 500;
+
+export const schoolRoundsListResponseAllocationRuleMin = 1;
+export const schoolRoundsListResponseAllocationRuleMax = 500;
+
+export const schoolRoundsListResponseTaxNoteMin = 1;
+export const schoolRoundsListResponseTaxNoteMax = 2000;
+
+export const schoolRoundsListResponseRefundPolicyMin = 1;
+export const schoolRoundsListResponseRefundPolicyMax = 2000;
+
+export const schoolRoundsListResponseFeePolicyMin = 1;
+export const schoolRoundsListResponseFeePolicyMax = 2000;
+
+export const schoolRoundsListResponseFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsListResponseFundraisingStartsAtTwoRegExp = new RegExp('^2');
+export const schoolRoundsListResponseFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsListResponseFundraisingEndsAtTwoRegExp = new RegExp('^2');
+export const schoolRoundsListResponseDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsListResponseDisbursementDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsListResponseCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsListResponseCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsListResponseRecipientIdMin = 1;
+
+export const schoolRoundsListResponseDisburserIdMin = 1;
+
+export const schoolRoundsListResponsePreviousRoundIdMin = 1;
+
+export const schoolRoundsListResponseNumberMin = -9007199254740991;
+export const schoolRoundsListResponseNumberMax = 9007199254740991;
+
+
+
+export const SchoolRoundsListResponseItem = zod.object({
+  "goalTetri": zod.string().regex(schoolRoundsListResponseGoalTetriRegExp).nullable(),
+  "minScholarshipNetTetri": zod.string().regex(schoolRoundsListResponseMinScholarshipNetTetriRegExp).nullable(),
+  "selectionCriteria": zod.string().min(schoolRoundsListResponseSelectionCriteriaMin).max(schoolRoundsListResponseSelectionCriteriaMax).nullable(),
+  "eligibleGroup": zod.string().min(schoolRoundsListResponseEligibleGroupMin).max(schoolRoundsListResponseEligibleGroupMax).nullable(),
+  "allocationRule": zod.string().min(schoolRoundsListResponseAllocationRuleMin).max(schoolRoundsListResponseAllocationRuleMax).nullable(),
+  "taxNote": zod.string().min(schoolRoundsListResponseTaxNoteMin).max(schoolRoundsListResponseTaxNoteMax).nullable(),
+  "refundPolicy": zod.string().min(schoolRoundsListResponseRefundPolicyMin).max(schoolRoundsListResponseRefundPolicyMax).nullable(),
+  "feePolicy": zod.string().min(schoolRoundsListResponseFeePolicyMin).max(schoolRoundsListResponseFeePolicyMax).nullable(),
+  "fundraisingStartsAt": zod.string().regex(schoolRoundsListResponseFundraisingStartsAtOneRegExp).and(zod.string().regex(schoolRoundsListResponseFundraisingStartsAtTwoRegExp)).nullable(),
+  "fundraisingEndsAt": zod.string().regex(schoolRoundsListResponseFundraisingEndsAtOneRegExp).and(zod.string().regex(schoolRoundsListResponseFundraisingEndsAtTwoRegExp)).nullable(),
+  "disbursementDeadline": zod.string().regex(schoolRoundsListResponseDisbursementDeadlineOneRegExp).and(zod.string().regex(schoolRoundsListResponseDisbursementDeadlineTwoRegExp)).nullable(),
+  "carryoverDeadline": zod.string().regex(schoolRoundsListResponseCarryoverDeadlineOneRegExp).and(zod.string().regex(schoolRoundsListResponseCarryoverDeadlineTwoRegExp)).nullable(),
+  "recipientId": zod.string().min(schoolRoundsListResponseRecipientIdMin).nullable(),
+  "disburserId": zod.string().min(schoolRoundsListResponseDisburserIdMin).nullable(),
+  "previousRoundId": zod.string().min(schoolRoundsListResponsePreviousRoundIdMin).nullable(),
+  "id": zod.string(),
+  "number": zod.int().min(schoolRoundsListResponseNumberMin).max(schoolRoundsListResponseNumberMax),
+  "status": zod.enum(['DRAFT', 'IN_REVIEW', 'READY', 'FUNDRAISING', 'DISBURSING', 'CLOSED', 'SUSPENDED', 'CANCELLED'])
+})
+export const SchoolRoundsListResponse = zod.array(SchoolRoundsListResponseItem)
+
+
+export const schoolRoundsCreateBodyGoalTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolRoundsCreateBodyMinScholarshipNetTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolRoundsCreateBodySelectionCriteriaMin = 1;
+export const schoolRoundsCreateBodySelectionCriteriaMax = 2000;
+
+export const schoolRoundsCreateBodyEligibleGroupMin = 1;
+export const schoolRoundsCreateBodyEligibleGroupMax = 500;
+
+export const schoolRoundsCreateBodyAllocationRuleMin = 1;
+export const schoolRoundsCreateBodyAllocationRuleMax = 500;
+
+export const schoolRoundsCreateBodyTaxNoteMin = 1;
+export const schoolRoundsCreateBodyTaxNoteMax = 2000;
+
+export const schoolRoundsCreateBodyRefundPolicyMin = 1;
+export const schoolRoundsCreateBodyRefundPolicyMax = 2000;
+
+export const schoolRoundsCreateBodyFeePolicyMin = 1;
+export const schoolRoundsCreateBodyFeePolicyMax = 2000;
+
+export const schoolRoundsCreateBodyFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsCreateBodyFundraisingStartsAtTwoRegExp = new RegExp('^2');
+export const schoolRoundsCreateBodyFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsCreateBodyFundraisingEndsAtTwoRegExp = new RegExp('^2');
+export const schoolRoundsCreateBodyDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsCreateBodyDisbursementDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsCreateBodyCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsCreateBodyCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsCreateBodyRecipientIdMin = 1;
+
+export const schoolRoundsCreateBodyDisburserIdMin = 1;
+
+export const schoolRoundsCreateBodyPreviousRoundIdMin = 1;
+
+
+
+export const SchoolRoundsCreateBody = zod.object({
+  "goalTetri": zod.string().regex(schoolRoundsCreateBodyGoalTetriRegExp).nullish(),
+  "minScholarshipNetTetri": zod.string().regex(schoolRoundsCreateBodyMinScholarshipNetTetriRegExp).nullish(),
+  "selectionCriteria": zod.string().min(schoolRoundsCreateBodySelectionCriteriaMin).max(schoolRoundsCreateBodySelectionCriteriaMax).nullish(),
+  "eligibleGroup": zod.string().min(schoolRoundsCreateBodyEligibleGroupMin).max(schoolRoundsCreateBodyEligibleGroupMax).nullish(),
+  "allocationRule": zod.string().min(schoolRoundsCreateBodyAllocationRuleMin).max(schoolRoundsCreateBodyAllocationRuleMax).nullish(),
+  "taxNote": zod.string().min(schoolRoundsCreateBodyTaxNoteMin).max(schoolRoundsCreateBodyTaxNoteMax).nullish(),
+  "refundPolicy": zod.string().min(schoolRoundsCreateBodyRefundPolicyMin).max(schoolRoundsCreateBodyRefundPolicyMax).nullish(),
+  "feePolicy": zod.string().min(schoolRoundsCreateBodyFeePolicyMin).max(schoolRoundsCreateBodyFeePolicyMax).nullish(),
+  "fundraisingStartsAt": zod.string().regex(schoolRoundsCreateBodyFundraisingStartsAtOneRegExp).and(zod.string().regex(schoolRoundsCreateBodyFundraisingStartsAtTwoRegExp)).nullish(),
+  "fundraisingEndsAt": zod.string().regex(schoolRoundsCreateBodyFundraisingEndsAtOneRegExp).and(zod.string().regex(schoolRoundsCreateBodyFundraisingEndsAtTwoRegExp)).nullish(),
+  "disbursementDeadline": zod.string().regex(schoolRoundsCreateBodyDisbursementDeadlineOneRegExp).and(zod.string().regex(schoolRoundsCreateBodyDisbursementDeadlineTwoRegExp)).nullish(),
+  "carryoverDeadline": zod.string().regex(schoolRoundsCreateBodyCarryoverDeadlineOneRegExp).and(zod.string().regex(schoolRoundsCreateBodyCarryoverDeadlineTwoRegExp)).nullish(),
+  "recipientId": zod.string().min(schoolRoundsCreateBodyRecipientIdMin).nullish(),
+  "disburserId": zod.string().min(schoolRoundsCreateBodyDisburserIdMin).nullish(),
+  "previousRoundId": zod.string().min(schoolRoundsCreateBodyPreviousRoundIdMin).nullish()
+})
+
+export const schoolRoundsCreateResponseGoalTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolRoundsCreateResponseMinScholarshipNetTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolRoundsCreateResponseSelectionCriteriaMin = 1;
+export const schoolRoundsCreateResponseSelectionCriteriaMax = 2000;
+
+export const schoolRoundsCreateResponseEligibleGroupMin = 1;
+export const schoolRoundsCreateResponseEligibleGroupMax = 500;
+
+export const schoolRoundsCreateResponseAllocationRuleMin = 1;
+export const schoolRoundsCreateResponseAllocationRuleMax = 500;
+
+export const schoolRoundsCreateResponseTaxNoteMin = 1;
+export const schoolRoundsCreateResponseTaxNoteMax = 2000;
+
+export const schoolRoundsCreateResponseRefundPolicyMin = 1;
+export const schoolRoundsCreateResponseRefundPolicyMax = 2000;
+
+export const schoolRoundsCreateResponseFeePolicyMin = 1;
+export const schoolRoundsCreateResponseFeePolicyMax = 2000;
+
+export const schoolRoundsCreateResponseFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsCreateResponseFundraisingStartsAtTwoRegExp = new RegExp('^2');
+export const schoolRoundsCreateResponseFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsCreateResponseFundraisingEndsAtTwoRegExp = new RegExp('^2');
+export const schoolRoundsCreateResponseDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsCreateResponseDisbursementDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsCreateResponseCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsCreateResponseCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsCreateResponseRecipientIdMin = 1;
+
+export const schoolRoundsCreateResponseDisburserIdMin = 1;
+
+export const schoolRoundsCreateResponsePreviousRoundIdMin = 1;
+
+export const schoolRoundsCreateResponseNumberMin = -9007199254740991;
+export const schoolRoundsCreateResponseNumberMax = 9007199254740991;
+
+
+
+export const SchoolRoundsCreateResponse = zod.object({
+  "goalTetri": zod.string().regex(schoolRoundsCreateResponseGoalTetriRegExp).nullable(),
+  "minScholarshipNetTetri": zod.string().regex(schoolRoundsCreateResponseMinScholarshipNetTetriRegExp).nullable(),
+  "selectionCriteria": zod.string().min(schoolRoundsCreateResponseSelectionCriteriaMin).max(schoolRoundsCreateResponseSelectionCriteriaMax).nullable(),
+  "eligibleGroup": zod.string().min(schoolRoundsCreateResponseEligibleGroupMin).max(schoolRoundsCreateResponseEligibleGroupMax).nullable(),
+  "allocationRule": zod.string().min(schoolRoundsCreateResponseAllocationRuleMin).max(schoolRoundsCreateResponseAllocationRuleMax).nullable(),
+  "taxNote": zod.string().min(schoolRoundsCreateResponseTaxNoteMin).max(schoolRoundsCreateResponseTaxNoteMax).nullable(),
+  "refundPolicy": zod.string().min(schoolRoundsCreateResponseRefundPolicyMin).max(schoolRoundsCreateResponseRefundPolicyMax).nullable(),
+  "feePolicy": zod.string().min(schoolRoundsCreateResponseFeePolicyMin).max(schoolRoundsCreateResponseFeePolicyMax).nullable(),
+  "fundraisingStartsAt": zod.string().regex(schoolRoundsCreateResponseFundraisingStartsAtOneRegExp).and(zod.string().regex(schoolRoundsCreateResponseFundraisingStartsAtTwoRegExp)).nullable(),
+  "fundraisingEndsAt": zod.string().regex(schoolRoundsCreateResponseFundraisingEndsAtOneRegExp).and(zod.string().regex(schoolRoundsCreateResponseFundraisingEndsAtTwoRegExp)).nullable(),
+  "disbursementDeadline": zod.string().regex(schoolRoundsCreateResponseDisbursementDeadlineOneRegExp).and(zod.string().regex(schoolRoundsCreateResponseDisbursementDeadlineTwoRegExp)).nullable(),
+  "carryoverDeadline": zod.string().regex(schoolRoundsCreateResponseCarryoverDeadlineOneRegExp).and(zod.string().regex(schoolRoundsCreateResponseCarryoverDeadlineTwoRegExp)).nullable(),
+  "recipientId": zod.string().min(schoolRoundsCreateResponseRecipientIdMin).nullable(),
+  "disburserId": zod.string().min(schoolRoundsCreateResponseDisburserIdMin).nullable(),
+  "previousRoundId": zod.string().min(schoolRoundsCreateResponsePreviousRoundIdMin).nullable(),
+  "id": zod.string(),
+  "number": zod.int().min(schoolRoundsCreateResponseNumberMin).max(schoolRoundsCreateResponseNumberMax),
+  "status": zod.enum(['DRAFT', 'IN_REVIEW', 'READY', 'FUNDRAISING', 'DISBURSING', 'CLOSED', 'SUSPENDED', 'CANCELLED'])
+})
+
+
+export const SchoolRoundsUpdateParams = zod.object({
+  "id": zod.string()
+})
+
+export const schoolRoundsUpdateBodyGoalTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolRoundsUpdateBodyMinScholarshipNetTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolRoundsUpdateBodySelectionCriteriaMin = 1;
+export const schoolRoundsUpdateBodySelectionCriteriaMax = 2000;
+
+export const schoolRoundsUpdateBodyEligibleGroupMin = 1;
+export const schoolRoundsUpdateBodyEligibleGroupMax = 500;
+
+export const schoolRoundsUpdateBodyAllocationRuleMin = 1;
+export const schoolRoundsUpdateBodyAllocationRuleMax = 500;
+
+export const schoolRoundsUpdateBodyTaxNoteMin = 1;
+export const schoolRoundsUpdateBodyTaxNoteMax = 2000;
+
+export const schoolRoundsUpdateBodyRefundPolicyMin = 1;
+export const schoolRoundsUpdateBodyRefundPolicyMax = 2000;
+
+export const schoolRoundsUpdateBodyFeePolicyMin = 1;
+export const schoolRoundsUpdateBodyFeePolicyMax = 2000;
+
+export const schoolRoundsUpdateBodyFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsUpdateBodyFundraisingStartsAtTwoRegExp = new RegExp('^2');
+export const schoolRoundsUpdateBodyFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsUpdateBodyFundraisingEndsAtTwoRegExp = new RegExp('^2');
+export const schoolRoundsUpdateBodyDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsUpdateBodyDisbursementDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsUpdateBodyCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsUpdateBodyCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsUpdateBodyRecipientIdMin = 1;
+
+export const schoolRoundsUpdateBodyDisburserIdMin = 1;
+
+export const schoolRoundsUpdateBodyPreviousRoundIdMin = 1;
+
+
+
+export const SchoolRoundsUpdateBody = zod.object({
+  "goalTetri": zod.string().regex(schoolRoundsUpdateBodyGoalTetriRegExp).nullish(),
+  "minScholarshipNetTetri": zod.string().regex(schoolRoundsUpdateBodyMinScholarshipNetTetriRegExp).nullish(),
+  "selectionCriteria": zod.string().min(schoolRoundsUpdateBodySelectionCriteriaMin).max(schoolRoundsUpdateBodySelectionCriteriaMax).nullish(),
+  "eligibleGroup": zod.string().min(schoolRoundsUpdateBodyEligibleGroupMin).max(schoolRoundsUpdateBodyEligibleGroupMax).nullish(),
+  "allocationRule": zod.string().min(schoolRoundsUpdateBodyAllocationRuleMin).max(schoolRoundsUpdateBodyAllocationRuleMax).nullish(),
+  "taxNote": zod.string().min(schoolRoundsUpdateBodyTaxNoteMin).max(schoolRoundsUpdateBodyTaxNoteMax).nullish(),
+  "refundPolicy": zod.string().min(schoolRoundsUpdateBodyRefundPolicyMin).max(schoolRoundsUpdateBodyRefundPolicyMax).nullish(),
+  "feePolicy": zod.string().min(schoolRoundsUpdateBodyFeePolicyMin).max(schoolRoundsUpdateBodyFeePolicyMax).nullish(),
+  "fundraisingStartsAt": zod.string().regex(schoolRoundsUpdateBodyFundraisingStartsAtOneRegExp).and(zod.string().regex(schoolRoundsUpdateBodyFundraisingStartsAtTwoRegExp)).nullish(),
+  "fundraisingEndsAt": zod.string().regex(schoolRoundsUpdateBodyFundraisingEndsAtOneRegExp).and(zod.string().regex(schoolRoundsUpdateBodyFundraisingEndsAtTwoRegExp)).nullish(),
+  "disbursementDeadline": zod.string().regex(schoolRoundsUpdateBodyDisbursementDeadlineOneRegExp).and(zod.string().regex(schoolRoundsUpdateBodyDisbursementDeadlineTwoRegExp)).nullish(),
+  "carryoverDeadline": zod.string().regex(schoolRoundsUpdateBodyCarryoverDeadlineOneRegExp).and(zod.string().regex(schoolRoundsUpdateBodyCarryoverDeadlineTwoRegExp)).nullish(),
+  "recipientId": zod.string().min(schoolRoundsUpdateBodyRecipientIdMin).nullish(),
+  "disburserId": zod.string().min(schoolRoundsUpdateBodyDisburserIdMin).nullish(),
+  "previousRoundId": zod.string().min(schoolRoundsUpdateBodyPreviousRoundIdMin).nullish()
+})
+
+export const schoolRoundsUpdateResponseGoalTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolRoundsUpdateResponseMinScholarshipNetTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolRoundsUpdateResponseSelectionCriteriaMin = 1;
+export const schoolRoundsUpdateResponseSelectionCriteriaMax = 2000;
+
+export const schoolRoundsUpdateResponseEligibleGroupMin = 1;
+export const schoolRoundsUpdateResponseEligibleGroupMax = 500;
+
+export const schoolRoundsUpdateResponseAllocationRuleMin = 1;
+export const schoolRoundsUpdateResponseAllocationRuleMax = 500;
+
+export const schoolRoundsUpdateResponseTaxNoteMin = 1;
+export const schoolRoundsUpdateResponseTaxNoteMax = 2000;
+
+export const schoolRoundsUpdateResponseRefundPolicyMin = 1;
+export const schoolRoundsUpdateResponseRefundPolicyMax = 2000;
+
+export const schoolRoundsUpdateResponseFeePolicyMin = 1;
+export const schoolRoundsUpdateResponseFeePolicyMax = 2000;
+
+export const schoolRoundsUpdateResponseFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsUpdateResponseFundraisingStartsAtTwoRegExp = new RegExp('^2');
+export const schoolRoundsUpdateResponseFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsUpdateResponseFundraisingEndsAtTwoRegExp = new RegExp('^2');
+export const schoolRoundsUpdateResponseDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsUpdateResponseDisbursementDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsUpdateResponseCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsUpdateResponseCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsUpdateResponseRecipientIdMin = 1;
+
+export const schoolRoundsUpdateResponseDisburserIdMin = 1;
+
+export const schoolRoundsUpdateResponsePreviousRoundIdMin = 1;
+
+export const schoolRoundsUpdateResponseNumberMin = -9007199254740991;
+export const schoolRoundsUpdateResponseNumberMax = 9007199254740991;
+
+
+
+export const SchoolRoundsUpdateResponse = zod.object({
+  "goalTetri": zod.string().regex(schoolRoundsUpdateResponseGoalTetriRegExp).nullable(),
+  "minScholarshipNetTetri": zod.string().regex(schoolRoundsUpdateResponseMinScholarshipNetTetriRegExp).nullable(),
+  "selectionCriteria": zod.string().min(schoolRoundsUpdateResponseSelectionCriteriaMin).max(schoolRoundsUpdateResponseSelectionCriteriaMax).nullable(),
+  "eligibleGroup": zod.string().min(schoolRoundsUpdateResponseEligibleGroupMin).max(schoolRoundsUpdateResponseEligibleGroupMax).nullable(),
+  "allocationRule": zod.string().min(schoolRoundsUpdateResponseAllocationRuleMin).max(schoolRoundsUpdateResponseAllocationRuleMax).nullable(),
+  "taxNote": zod.string().min(schoolRoundsUpdateResponseTaxNoteMin).max(schoolRoundsUpdateResponseTaxNoteMax).nullable(),
+  "refundPolicy": zod.string().min(schoolRoundsUpdateResponseRefundPolicyMin).max(schoolRoundsUpdateResponseRefundPolicyMax).nullable(),
+  "feePolicy": zod.string().min(schoolRoundsUpdateResponseFeePolicyMin).max(schoolRoundsUpdateResponseFeePolicyMax).nullable(),
+  "fundraisingStartsAt": zod.string().regex(schoolRoundsUpdateResponseFundraisingStartsAtOneRegExp).and(zod.string().regex(schoolRoundsUpdateResponseFundraisingStartsAtTwoRegExp)).nullable(),
+  "fundraisingEndsAt": zod.string().regex(schoolRoundsUpdateResponseFundraisingEndsAtOneRegExp).and(zod.string().regex(schoolRoundsUpdateResponseFundraisingEndsAtTwoRegExp)).nullable(),
+  "disbursementDeadline": zod.string().regex(schoolRoundsUpdateResponseDisbursementDeadlineOneRegExp).and(zod.string().regex(schoolRoundsUpdateResponseDisbursementDeadlineTwoRegExp)).nullable(),
+  "carryoverDeadline": zod.string().regex(schoolRoundsUpdateResponseCarryoverDeadlineOneRegExp).and(zod.string().regex(schoolRoundsUpdateResponseCarryoverDeadlineTwoRegExp)).nullable(),
+  "recipientId": zod.string().min(schoolRoundsUpdateResponseRecipientIdMin).nullable(),
+  "disburserId": zod.string().min(schoolRoundsUpdateResponseDisburserIdMin).nullable(),
+  "previousRoundId": zod.string().min(schoolRoundsUpdateResponsePreviousRoundIdMin).nullable(),
+  "id": zod.string(),
+  "number": zod.int().min(schoolRoundsUpdateResponseNumberMin).max(schoolRoundsUpdateResponseNumberMax),
+  "status": zod.enum(['DRAFT', 'IN_REVIEW', 'READY', 'FUNDRAISING', 'DISBURSING', 'CLOSED', 'SUSPENDED', 'CANCELLED'])
+})
+
+
 export const OperatorRecipientsVerifyParams = zod.object({
   "id": zod.string()
 })

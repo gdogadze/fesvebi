@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 interface PeopleTableProps {
   label: string;
   /** The last column holds the action of a row, so its title is only read out. */
   columns: string[];
+  /** The index of a column with money, which is aligned to the right. */
+  amountColumn?: number;
   rows: { id: string; cells: ReactNode[] }[];
 }
 
@@ -11,7 +14,7 @@ interface PeopleTableProps {
  * The table of `school-pledges`. On a phone it is a list, and every value has the title of its
  * column in front. Browsers forget that a table is one when its `display` changes, hence the roles.
  */
-export function PeopleTable({ label, columns, rows }: PeopleTableProps) {
+export function PeopleTable({ label, columns, amountColumn, rows }: PeopleTableProps) {
   const last = columns.length - 1;
   return (
     <table role="table" aria-label={label} className="w-full max-lg:block">
@@ -22,7 +25,10 @@ export function PeopleTable({ label, columns, rows }: PeopleTableProps) {
               key={column}
               role="columnheader"
               scope="col"
-              className="border-b-2 border-foreground px-3.5 py-3 text-left text-[15px] font-semibold text-muted-foreground last:text-right"
+              className={cn(
+                "border-b-2 border-foreground px-3.5 py-3 text-left text-[15px] font-semibold text-muted-foreground last:text-right",
+                index === amountColumn && "text-right",
+              )}
             >
               {index === last ? <span className="sr-only">{column}</span> : column}
             </th>
@@ -54,7 +60,10 @@ export function PeopleTable({ label, columns, rows }: PeopleTableProps) {
                 <td
                   key={column}
                   role="cell"
-                  className="lg:border-b lg:px-3.5 lg:py-3 lg:whitespace-nowrap lg:last:text-right"
+                  className={cn(
+                    "lg:border-b lg:px-3.5 lg:py-3 lg:whitespace-nowrap lg:last:text-right",
+                    index === amountColumn && "tabular-nums lg:text-right",
+                  )}
                 >
                   {index < last && (
                     <span aria-hidden="true" className="text-muted-foreground lg:hidden">

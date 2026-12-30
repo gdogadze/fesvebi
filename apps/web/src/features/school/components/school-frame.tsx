@@ -15,6 +15,7 @@ import { SchoolChoice } from "@/features/school/components/school-choice";
 import { SuspensionNote } from "@/features/school/components/suspension-note";
 import { LeaveSchoolContext } from "@/features/school/leave-school";
 import { loadSchoolContext } from "@/features/school/load-school-context";
+import { SchoolRoleContext } from "@/features/school/school-role";
 import { authClient } from "@/lib/auth-client";
 import { isWithin } from "@/lib/is-within";
 
@@ -36,6 +37,7 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
   const isSignedOut = data === null;
   const isAdmin = active?.role === "SCHOOL_ADMIN";
   // The ticket of each page adds its item.
+  const memberPages = [{ href: "/school/rounds", label: t("rounds.title") }];
   const adminPages = [
     { href: "/school/members", label: t("schoolMembers.title") },
     { href: "/school/recipients", label: t("recipients.title") },
@@ -105,7 +107,9 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
     return (
       <QueryProvider key={active.id}>
         <SuspensionNote />
-        <LeaveSchoolContext value={leave}>{children}</LeaveSchoolContext>
+        <SchoolRoleContext value={active.role}>
+          <LeaveSchoolContext value={leave}>{children}</LeaveSchoolContext>
+        </SchoolRoleContext>
       </QueryProvider>
     );
   }
@@ -120,7 +124,7 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
           ? { label: t("school.change"), onClick: () => setChoosingAt(pathname) }
           : undefined
       }
-      items={isAdmin ? adminPages : []}
+      items={active ? [...memberPages, ...(isAdmin ? adminPages : [])] : []}
       onNavigate={() => setChoosingAt(null)}
       signOut={<PanelSignOut />}
     >

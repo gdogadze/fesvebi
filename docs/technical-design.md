@@ -628,7 +628,9 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 
 - **რედაქტირება** მხოლოდ `DRAFT`-შია შესაძლებელი.
 - **თარიღები:** `fundraisingStartsAt < fundraisingEndsAt < disbursementDeadline < carryoverDeadline`. `IN_REVIEW`-ზე გადასვლისას შეგროვების დაწყება დღეს ან უფრო გვიანაა.
-- **დღეები:** ფორმაში თარიღი მთელი დღეა, `Asia/Tbilisi` დროით. შეგროვება პირველი დღის დასაწყისში იწყება, ყოველი ბოლო ვადა კი თავის დღესაც მოიცავს.
+- **დღეები:** ფორმაში თარიღი მთელი დღეა, `Asia/Tbilisi` დროით. შეგროვება პირველი დღის დასაწყისში იწყება, ყოველი ბოლო ვადა კი თავის დღესაც მოიცავს. JSON-ში თარიღი დღეა (`"2027-01-15"`), ბაზაში კი დაწყება ინახება დღის პირველ მომენტად (00:00), ბოლო ვადა — უკანასკნელად (23:59:59.999); გარდაქმნა `packages/shared/src/day.ts`-შია.
+- **მონახაზი:** თარიღებისა და თანხის წესი მონახაზშიც მოქმედებს, მაგრამ მხოლოდ უკვე შევსებულ მეზობელ ველებს შორის.
+- **წინა რაუნდი:** `previousRoundId` მხოლოდ იმავე პროგრამის უფრო ადრინდელი რაუნდია (ნაკლები `number`), რომელსაც შემდეგი ჯერ არ აქვს.
 - **თანხა:** `minScholarshipNetTetri ≤ goalTetri`.
 - **pledge-ის ვადა** ყოველთვის 14 დღეა და სკოლა მას ვერ ცვლის.
 
@@ -858,8 +860,9 @@ GET/PATCH  /school
 GET   /school/members  ·  DELETE /school/members/:id
 POST  /school/invitations  ·  DELETE /school/invitations/:id
 GET/POST /school/recipients  ·  PATCH /school/recipients/:id
-GET/POST/PATCH /school/programs
-GET/POST/PATCH /school/rounds  ·  POST /school/rounds/:id/transitions {to, reason?}
+GET/POST /school/programs  ·  PATCH /school/programs/:id    # GET ორივე როლს, ცვლილება მხოლოდ ადმინს
+GET/POST /school/rounds  ·  PATCH /school/rounds/:id        # იგივე; მხოლოდ DRAFT
+POST /school/rounds/:id/transitions {to, reason?}
 GET   /school/rounds/:id/pledges?status=
 POST  /school/pledges/:id/confirm                     # Idempotency-Key
 GET/POST /school/rounds/:id/disbursements  ·  PATCH /school/disbursements/:id  ·  POST /school/disbursements/:id/confirm
@@ -1034,6 +1037,7 @@ GET   /health
   - `before`/`after`-ში მხოლოდ `fields`-ში ცხადად ჩამოთვლილი ველები ინახება, დამატებით საერთო `redact`-ით გავლილი. `redact` ვერ ცნობს სახელს, ტელეფონის ნომერსა და პირად ნომერს, ამიტომ ასეთი ველი სიაში არასდროს შედის, ისევე როგორც თავისუფალი ტექსტი: `schoolInternalRef`, მიზეზი, პოსტის სათაური ან ტექსტი, სკოლის სახელი, მისამართი და აღწერა. `school.update`-ში ამიტომ სკოლის ცვლილებიდან მხოლოდ `slug` და `logoFileId` ჩანს, ოპერატორისგან კი — `registryCode` და `municipalityId`; `school.suspend` და `school.reactivate` სტატუსს ინახავს.
   - `member.invite` და `invitation.cancel` სკოლაზე იწერება (`entityType: school`) და მხოლოდ როლს ინახავს: მოწვევის `id` ბმულის ტოკენია, მისამართი კი ელფოსტაა. `member.remove` ინახავს წევრის `id`-ს, `userId`-ს, სკოლასა და როლს.
   - `recipient.create`, `recipient.update` და `recipient.verify` ინახავს სკოლას, ტიპს, საიდენტიფიკაციო და სახაზინო კოდებს, `revision`-ს, `verifiedAt`-სა და IBAN-ის მხოლოდ ბოლო 4 ციფრს (`accountEnding`), რომ ანგარიშის შეცვლა ჩანდეს. სრული IBAN, სახელები, ბანკი და დანიშნულება არ ინახება.
+  - `program.create` და `program.update` ინახავს სკოლასა და `slug`-ს, `round.create` და `round.update` კი — პროგრამას, ნომერს, სტატუსს, თანხებს, თარიღებს, მიმღებს, გამცემსა და წინა რაუნდს. სახელი, აღწერა და პირობების ტექსტები თავისუფალი ტექსტია და არ ინახება.
   - `ip` არის `X-Forwarded-For`-ის პირველი მისამართი (`trust proxy`). მას Vercel ადგენს, მაგრამ ვინც API-ს პირდაპირ Render-ზე მიმართავს, შეუძლია გააყალბოს, ამიტომ მინიშნებაა და არა მტკიცებულება.
   - `operator.grant` ერთადერთი ჩანაწერია CLI-დან: `actorId` ცარიელია, რადგან ბრძანებამ გამშვები არ იცის, და ინახება მხოლოდ `platformRole`.
 - Request ID (`x-request-id`) ყოველ ლოგსა და Sentry event-ში.
