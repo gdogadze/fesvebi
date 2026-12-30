@@ -14,11 +14,11 @@ The HTML is a reference for sizes and copy, not code to paste: build with shadcn
 
 A lari grows a root, and the root is the path the money takes. The line always means the same thing:
 
-| Line | Meaning |
-|---|---|
-| Beet, dashed | Money on its way, not confirmed yet |
-| Leaf, solid | Confirmed or done |
-| Bark, thin dots | Still to come |
+| Line            | Meaning                             |
+| --------------- | ----------------------------------- |
+| Beet, dashed    | Money on its way, not confirmed yet |
+| Leaf, solid     | Confirmed or done                   |
+| Bark, thin dots | Still to come                       |
 
 Rules that follow from it:
 
@@ -31,18 +31,18 @@ Rules that follow from it:
 
 All colour values live in one place: the palette at the top of `apps/web/src/app/globals.css`. Below it, roles (`--primary`, `--border`, …) point at the palette, and components use only the roles through Tailwind classes. ESLint rejects raw colours in `apps/web/src`.
 
-| Palette | Use | Tailwind class |
-|---|---|---|
-| Beet | Every action, money on its way | `primary` |
-| Beet deep | Hover on Beet | `primary-hover` |
-| Leaf / Sage | Confirmed or done / its soft background | `confirmed` / `confirmed-muted` |
-| Soil | Text, footer, focus ring | `foreground`, `ring` |
-| Stone | Secondary text | `muted-foreground` |
-| Bark | Input borders, future steps | `input` |
-| Rule | Dividers, card outlines | `border` |
-| Parsnip | Quiet panels, sidebar | `muted`, `sidebar` |
-| Radish | Soft Beet: collecting badge, active menu item | `accent` |
-| Carrot / Peach | Errors and stopped rounds / warnings | `destructive` / `warning-muted` |
+| Palette        | Use                                           | Tailwind class                  |
+| -------------- | --------------------------------------------- | ------------------------------- |
+| Beet           | Every action, money on its way                | `primary`                       |
+| Beet deep      | Hover on Beet                                 | `primary-hover`                 |
+| Leaf / Sage    | Confirmed or done / its soft background       | `confirmed` / `confirmed-muted` |
+| Soil           | Text, footer, focus ring                      | `foreground`, `ring`            |
+| Stone          | Secondary text                                | `muted-foreground`              |
+| Bark           | Input borders, future steps                   | `input`                         |
+| Rule           | Dividers, card outlines                       | `border`                        |
+| Parsnip        | Quiet panels, sidebar                         | `muted`, `sidebar`              |
+| Radish         | Soft Beet: collecting badge, active menu item | `accent`                        |
+| Carrot / Peach | Errors and stopped rounds / warnings          | `destructive` / `warning-muted` |
 
 **To change a colour everywhere:** change its value in the palette in `globals.css`. Buttons, links, badges, the logo in the header and the HTML screens here follow. `theme.spec.ts` fails if a text pair drops below WCAG AA or if the browser icon no longer matches. The files that cannot read CSS have to be updated by hand: `icon.svg`, `apple-icon.png` and `favicon.ico` in `apps/web/src/app/`, `logo/` here, and the emails: `palette.ts` and `logo.png` in `apps/api/src/modules/notifications/templates/`, which an API test compares with the web app. The PNG screens and the hex labels in `identity.html` and `components.html` are snapshots.
 
@@ -54,14 +54,14 @@ The root network: one line that splits into many roots, like the path of the mon
 
 Google Sans for everything, loaded with `next/font`. Emails load no font or other remote file, because that would tell a third party that the email was opened; they fall back to the system font. One exception: the backup codes of 2FA, and the field for one, use the monospaced font of the system, because Google Sans draws a capital I and a small l alike.
 
-| Text | Size and weight |
-|---|---|
-| Home headline | 43 px phone, 74 px desktop, 700 |
-| Page title | 32 to 36 px, 700 |
-| Section title | 20 to 26 px, 700 |
-| Reading text | 17 px, 400; panels 16 px |
-| Hints | 15 px, Stone |
-| Money | 700, `tabular-nums`, always through `formatGel` |
+| Text          | Size and weight                                 |
+| ------------- | ----------------------------------------------- |
+| Home headline | 43 px phone, 74 px desktop, 700                 |
+| Page title    | 32 to 36 px, 700                                |
+| Section title | 20 to 26 px, 700                                |
+| Reading text  | 17 px, 400; panels 16 px                        |
+| Hints         | 15 px, Stone                                    |
+| Money         | 700, `tabular-nums`, always through `formatGel` |
 
 ## Layout
 
@@ -88,7 +88,7 @@ See `screens/components.png` for all of them, with the texts for every round and
 - **Operator 2FA** (not drawn): the column of `login`. Setup is one page with three steps: the QR code with its key, the backup codes on Parsnip, and the field for the first code. Before it, a user with a password enters it in a field above the button that starts the setup. Later only the field, with an outline button to use a backup code instead. After the code the operator lands on the requested page, or else on `/operator/applications`.
 - **File field** (`features/files/components/file-upload.tsx`): the dashed box of `school-application`. The upload starts as soon as a file is chosen. Below the box: the file name while it uploads, then the name with a Leaf check, or the error; the button becomes „სხვა ფაილის არჩევა“.
 - **School settings** (not drawn): the sections of `school-round-terms` in one column, at most 640 px wide. The current logo, or a new one that is not saved yet, shows above the file field: 120 px, Rule outline, never cropped. „შენახვა“ is the only button; the result is a Note under it.
-- **Table of people** (`features/school/components/people-table.tsx`): the table of `school-pledges`. Below 1024 px it is a list: the person in bold, then every value with the title of its column in front, then the action.
+- **Table of people** (`features/school/components/people-table.tsx`): the table of `school-pledges`. Below 1024 px, or below 1280 px when its columns need more room (`/school/rounds`), it is a list: the person in bold, then every value with the title of its column in front, then the action.
 - **School members** (not drawn): the table of members, then the pending invitations and the form to invite someone, each under a section title. The result of an action on a row is a Note above the first table; the result of the form is a Note under its button. Only the last action has a Note.
 - **Question before an action** (`components/question-dialog.tsx`): the dialog of `school-pledge-confirm`, a full page below 640 px. The action is the wide button, a `destructive` one when it takes something away. A refusal is a Peach Note above the buttons. Below 640 px it has the sizes of `school-pledge-confirm-phone`.
 - **Panel frame** (`components/panel-frame.tsx`): the sidebar of `operator-applications`. Below 1024 px it is the header of `school-pledge-confirm-phone`, and its button opens the sidebar as a menu under it. Without pages there is no navigation in it.
@@ -102,20 +102,20 @@ See `screens/components.png` for all of them, with the texts for every round and
 - **Operator schools** (not drawn): the list and detail, with the status buttons „აქტიური“ and „შეჩერებული“. The detail has the status, the page address and the day the school was added, then sections with their titles: the form for the verified data with the only filled button, the members, the pending invitations, the form to invite an admin, and the button that suspends the school (`destructive`) or reactivates it (`outline`). People are a list here, not a table, because the card is too narrow for one.
 - **Bank details** (not drawn): `/school/recipients` is a column of cards, at most 640 px wide, each with the name of the organization, the status and the rows of `operator-round`, and an outline button to change it. The only filled button adds new ones. The form takes the place of the list and has the sections of `school-round-terms`; for verified details it opens with a warning that a change takes the verification away. Verified details have the Leaf check and text of `operator-round`, the others a clock and Soil text. The account number is written in groups of four.
   The operator sees the same rows in the detail of the school, with an outline button that asks before it verifies them. When the school changes details that the operator has open, a Peach Note above them says so. In the list, a school with something to verify has a third line with a clock.
-- **Rounds of a school** (not drawn): `/school/rounds` has the program (its name as a section title, the description and an outline button to change it), the table of `school-pledges` with the round, its status, goal and fundraising days, and the only filled button, which adds a round. The name of the round is a link to its page. Only a draft has the link „შეცვლა“. The accountant sees the same without the buttons. Until the school has a program, its form takes the place of all this.
-  The form of `school-round-terms` takes the place of the list, and the link „რაუნდები“ closes it. Below 1280 px the card „რა მოხდება შემდეგ“ is under the form. When there is an earlier round without a next one, the section „თანხა“ also has the select „წინა რაუნდი“.
+- **Rounds of a school** (not drawn): `/school/rounds` has the program (its name as a section title, the description and an outline button to change it), the table of `school-pledges` with the round, its status, goal and fundraising days, and the only filled button, which adds a round. The name of the round is a link to its page. Neither the name nor a day breaks inside; the fundraising days may take two lines. Only a draft has the link „შეცვლა“. The accountant sees the same without the buttons. Until the school has a program, its form takes the place of all this. The form opens with a warning Note: „პროგრამის სახელსა და აღწერას ყველა ნახავს. არ ჩაწეროთ ბავშვის სახელი ან სხვა ამოსაცნობი დეტალი.“
+  The form of `school-round-terms` takes the place of the list, and the link „რაუნდები“ closes it. A warning Note above the section „შერჩევა“ says that the terms are public: „პირობებს ყველა ნახავს. არ ჩაწეროთ ბავშვის სახელი, კლასი, ოჯახის მდგომარეობა ან სხვა ამოსაცნობი დეტალი.“ Below 1280 px the card „რა მოხდება შემდეგ“ is under the form. When there is an earlier round without a next one, the section „თანხა“ also has the select „წინა რაუნდი“.
 - **School search** (`schools`): an empty result takes the place of the list and of the panel under it. The text of `components` is for a search by name. Without a name (not drawn) the title is „ამ მუნიციპალიტეტში სკოლა ვერ მოიძებნა“ with the hint „აირჩიე სხვა მუნიციპალიტეტი.“, and without any filter „სკოლა ჯერ არ დამატებულა“. A longer list ends with an outline link „შემდეგი გვერდი“ (not drawn).
 - **School without a logo** (not drawn): the Parsnip box of the logo with a school icon in Stone.
 - **Temporary legal text** (not drawn): `/privacy` and `/terms` open with a warning Note under the page title until the final text is published: „ეს ტექსტი დროებითია. საბოლოო ვერსია პირველი რაუნდის გახსნამდე გამოქვეყნდება.“
 - **Suspended school in its panel** (not drawn): every page opens with a warning Note that data can be read but not changed.
 - **Stopped round** (not drawn): the page of a suspended or cancelled round opens with a warning Note: „რაუნდი შეჩერებულია.“ or „რაუნდი გაუქმებულია.“, then „მიზეზი:“ with the text. A cancelled round leaves out the terms that were never filled in. Its public page has no line: the dates are rows like the terms, because the steps were not taken.
-- **Public round** (`round`, `round-desktop`): the desktop screen starts at 1280 px; below that it is the phone column. The description of the program is under the title (not drawn). Until #52 adds the progress, the large amount is the goal. Before the start, „შეგროვება დაიწყება“ with the day takes the place of the button. The dates always have the year. A done step says „დაიწყო“ or „დასრულდა“.
+- **Public round** (`round`, `round-desktop`): the desktop screen starts at 1280 px; below that it is the phone column. The description of the program is under the title (not drawn). Until #52 adds the progress, the large amount is the goal. Before the start, „შეგროვება დაიწყება“ with the day takes the place of the button. The goal stays on one line: a long amount gets smaller. The dates always have the year; inside a sentence it comes first, „2027 წლის 15 იანვარს“. A done step says so: „შეგროვება დაიწყო“, „შეგროვება დასრულდა“, „სტიპენდიის გაცემა დასრულდა“, „ნაშთის გადატანა ან დაბრუნება დასრულდა“.
 - **Rounds on the page of a school** (`school`): a round that collects money or starts soon is a card, the others are rows. Only the card of a collecting round has the filled button; the others have an outline button or a link „რაუნდის ნახვა“. Without public rounds there is no section.
-- **Reason for stopping a round** (not drawn): the question dialog with a textarea „მიზეზი“ and a warning Note above it: „მიზეზი საჯაროდ გამოჩნდება. არ დაწეროთ ბავშვის სახელი ან სხვა ამოსაცნობი დეტალი.“
+- **Reason for stopping a round** (not drawn): the question dialog with a textarea „მიზეზი“ and a warning Note above it: „მიზეზი საჯაროდ გამოჩნდება. არ დაწეროთ ბავშვის სახელი ან სხვა ამოსაცნობი დეტალი.“ When the operator cancels a draft or a round in review, another warning Note comes first, because its terms become public: „გაუქმებული რაუნდის პირობები საჯაროდ გამოჩნდება. თუ ტექსტში ბავშვის ამოსაცნობი დეტალი წერია, რაუნდს ნუ გააუქმებთ: დაუბრუნეთ სკოლას ან გაასწორებინეთ ტექსტი.“
 - **Round in the school panel** (`school-round`): under the line of stages come the notes and then the 44 px buttons for what the role may do now; a change of status is a Note above the line. Below 640 px the line is vertical. A suspended round stands at the stage to which it returns, a cancelled one has no line. A returned draft shows a Peach Note „ოპერატორის შენიშვნა:“ with the text.
 - **Sending a round for review** (`school-round-terms`): „შემოწმებაზე გაგზავნა“ saves the draft first. Empty terms are marked and nothing is sent. When the review refuses the round, the form stays open with a Peach Note that says what is missing.
 - **Closing a round early** (not drawn): „შეგროვების დახურვა“ on `school-round` opens the question dialog: „შეგროვება ახლავე დაიხურება და ხელახლა ვეღარ გაიხსნება. უკვე დაწყებული დონაციები ძალაში რჩება.“
-- **Rounds of all schools** (not drawn): `/operator/rounds` is the list of `operator-applications` with a status button for every round status, first the rounds to review. The page of `operator-round` takes the place of the list, and the link „რაუნდები“ closes it. Below 1280 px the card „გადაწყვეტილება“ is under the terms; it is gone when nothing can be decided. The terms also have the rows that the screen leaves out: „როგორ ნაწილდება“, „გადასახადი“, „დაბრუნება“, „საკომისიო“ and „წინა რაუნდი“. Bank details that are not verified have the clock of `/school/recipients`.
+- **Rounds of all schools** (not drawn): `/operator/rounds` is the list of `operator-applications` with a status button for every round status, first the rounds to review. The page of `operator-round` takes the place of the list, and the link „რაუნდები“ closes it. Below 1280 px the card „გადაწყვეტილება“ is under the terms; it is gone when nothing can be decided. The terms also have the rows that the screen leaves out: „როგორ ნაწილდება“, „გადასახადი“, „დაბრუნება“, „საკომისიო“ and „წინა რაუნდი“. The deadlines and the end of the fundraising always have the year, its start only when that year is another one. The hint of the note for the school also says: „არ ჩაწეროთ ბავშვის სახელი ან სხვა ამოსაცნობი დეტალი.“ Bank details that are not verified have the clock of `/school/recipients`.
 - **Suspended round for the operator** (not drawn): the filled button is „რაუნდის აღდგენა“, with a hint that names the status to which the round returns.
 - **Approved round** in `operator-round` (not drawn): the note for the school and „სკოლისთვის დაბრუნება“ stay until fundraising starts.
 - **Suggestions** (not drawn): the list and detail without the status buttons. The detail has the day and what the visitor filled in; an empty field has no row.
@@ -126,47 +126,47 @@ See `screens/components.png` for all of them, with the texts for every round and
 
 ## Screens
 
-| Screen | Route | Ticket |
-|---|---|---|
-| [home](screens/home.png), [home-desktop](screens/home-desktop.png) | `/` | #38; school list #36 |
-| [schools](screens/schools.png) | `/schools` | #36 |
-| [school](screens/school.png) | `/schools/[slug]` | #37; rounds #48, progress #52, news #67, post reporting #68 |
-| [round](screens/round.png), [round-desktop](screens/round-desktop.png) | `/rounds/[id]` | #48; progress #52 |
-| [round-report](screens/round-report.png) | `/rounds/[id]/report` | #65 |
-| [donate](screens/donate.png), [donate-instructions](screens/donate-instructions.png) | `/donate/[roundId]` | #50 |
-| [pledge-pending](screens/pledge-pending.png), [pledge-confirmed](screens/pledge-confirmed.png) | `/pledges/[code]` | #51 |
-| [my-donations](screens/my-donations.png) | `/donor/donations` | #51 |
-| [login](screens/login.png) | `/login` | #24, #117 |
-| [register](screens/register.png) | `/register` | #117 |
-| [forgot-password](screens/forgot-password.png), [reset-password](screens/reset-password.png) | `/forgot-password`, `/reset-password` | #117 |
-| [suggest-school](screens/suggest-school.png) | `/suggest-school` | #35 |
-| [school-application](screens/school-application.png) | `/schools/apply` | #29 |
-| [not-found](screens/not-found.png) | 404 | #38 |
-| [school-round-terms](screens/school-round-terms.png) | `/school/rounds`, create and edit form | #44 |
-| [school-round](screens/school-round.png) | `/school/rounds/[id]` | #45; payouts #62, carry-over #63, refunds #64, closing #65 |
-| [school-disbursement-confirm](screens/school-disbursement-confirm.png) | dialog on the round | #62 |
-| [school-pledges](screens/school-pledges.png), [school-pledge-confirm](screens/school-pledge-confirm.png), [school-pledge-confirm-phone](screens/school-pledge-confirm-phone.png) | `/school/rounds/[id]/pledges` | #52 |
-| [school-posts](screens/school-posts.png) | `/school/posts` | #67 |
-| [operator-applications](screens/operator-applications.png) | `/operator/applications` | #30 |
-| [operator-round](screens/operator-round.png) | `/operator/rounds` | #46 |
-| [identity](screens/identity.png), [components](screens/components.png) | logo, palette, type, components | all |
+| Screen                                                                                                                                                                           | Route                                  | Ticket                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------- |
+| [home](screens/home.png), [home-desktop](screens/home-desktop.png)                                                                                                               | `/`                                    | #38; school list #36                                        |
+| [schools](screens/schools.png)                                                                                                                                                   | `/schools`                             | #36                                                         |
+| [school](screens/school.png)                                                                                                                                                     | `/schools/[slug]`                      | #37; rounds #48, progress #52, news #67, post reporting #68 |
+| [round](screens/round.png), [round-desktop](screens/round-desktop.png)                                                                                                           | `/rounds/[id]`                         | #48; progress #52                                           |
+| [round-report](screens/round-report.png)                                                                                                                                         | `/rounds/[id]/report`                  | #65                                                         |
+| [donate](screens/donate.png), [donate-instructions](screens/donate-instructions.png)                                                                                             | `/donate/[roundId]`                    | #50                                                         |
+| [pledge-pending](screens/pledge-pending.png), [pledge-confirmed](screens/pledge-confirmed.png)                                                                                   | `/pledges/[code]`                      | #51                                                         |
+| [my-donations](screens/my-donations.png)                                                                                                                                         | `/donor/donations`                     | #51                                                         |
+| [login](screens/login.png)                                                                                                                                                       | `/login`                               | #24, #117                                                   |
+| [register](screens/register.png)                                                                                                                                                 | `/register`                            | #117                                                        |
+| [forgot-password](screens/forgot-password.png), [reset-password](screens/reset-password.png)                                                                                     | `/forgot-password`, `/reset-password`  | #117                                                        |
+| [suggest-school](screens/suggest-school.png)                                                                                                                                     | `/suggest-school`                      | #35                                                         |
+| [school-application](screens/school-application.png)                                                                                                                             | `/schools/apply`                       | #29                                                         |
+| [not-found](screens/not-found.png)                                                                                                                                               | 404                                    | #38                                                         |
+| [school-round-terms](screens/school-round-terms.png)                                                                                                                             | `/school/rounds`, create and edit form | #44                                                         |
+| [school-round](screens/school-round.png)                                                                                                                                         | `/school/rounds/[id]`                  | #45; payouts #62, carry-over #63, refunds #64, closing #65  |
+| [school-disbursement-confirm](screens/school-disbursement-confirm.png)                                                                                                           | dialog on the round                    | #62                                                         |
+| [school-pledges](screens/school-pledges.png), [school-pledge-confirm](screens/school-pledge-confirm.png), [school-pledge-confirm-phone](screens/school-pledge-confirm-phone.png) | `/school/rounds/[id]/pledges`          | #52                                                         |
+| [school-posts](screens/school-posts.png)                                                                                                                                         | `/school/posts`                        | #67                                                         |
+| [operator-applications](screens/operator-applications.png)                                                                                                                       | `/operator/applications`               | #30                                                         |
+| [operator-round](screens/operator-round.png)                                                                                                                                     | `/operator/rounds`                     | #46                                                         |
+| [identity](screens/identity.png), [components](screens/components.png)                                                                                                           | logo, palette, type, components        | all                                                         |
 
 ### Not drawn: build from these
 
-| Page | Start from | Ticket |
-|---|---|---|
-| Operator 2FA, `/invite/[token]` | `login` | #26, #31 |
-| `/school` frame and dashboard | sidebar of `school-round` | #31 |
-| `/school/settings`, `/school/recipients` | form of `school-round-terms` | #32, #34 |
-| `/school/rounds`, the list | table of `school-pledges` | #44 |
-| `/school/members` | table of `school-pledges`, dialog of `school-pledge-confirm` | #33 |
-| `/operator/schools` | list and detail of `operator-applications` | #99; bank details #34 |
-| `/operator/rounds`, the list | list of `operator-applications` | #46 |
-| `/operator/suggestions`, reported posts | list and detail of `operator-applications` | #35, #68 |
-| Ledger correction | dialog of `school-pledge-confirm` | #54 |
-| `/school/audit`, `/operator/audit` | table of `school-pledges` | #70 |
-| Operator dashboard | cards of `school-round` | #71 |
-| `/about`, `/privacy`, `/terms` | type and margins of `round` | #38 |
+| Page                                     | Start from                                                   | Ticket                |
+| ---------------------------------------- | ------------------------------------------------------------ | --------------------- |
+| Operator 2FA, `/invite/[token]`          | `login`                                                      | #26, #31              |
+| `/school` frame and dashboard            | sidebar of `school-round`                                    | #31                   |
+| `/school/settings`, `/school/recipients` | form of `school-round-terms`                                 | #32, #34              |
+| `/school/rounds`, the list               | table of `school-pledges`                                    | #44                   |
+| `/school/members`                        | table of `school-pledges`, dialog of `school-pledge-confirm` | #33                   |
+| `/operator/schools`                      | list and detail of `operator-applications`                   | #99; bank details #34 |
+| `/operator/rounds`, the list             | list of `operator-applications`                              | #46                   |
+| `/operator/suggestions`, reported posts  | list and detail of `operator-applications`                   | #35, #68              |
+| Ledger correction                        | dialog of `school-pledge-confirm`                            | #54                   |
+| `/school/audit`, `/operator/audit`       | table of `school-pledges`                                    | #70                   |
+| Operator dashboard                       | cards of `school-round`                                      | #71                   |
+| `/about`, `/privacy`, `/terms`           | type and margins of `round`                                  | #38                   |
 
 ## Changing the design
 

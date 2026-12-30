@@ -388,6 +388,20 @@ describe("the audit log", () => {
     expect(JSON.stringify(entries)).not.toContain("TEST-");
   });
 
+  it("records a change of text only, but not a save without changes", async () => {
+    const { id } = (await create(TERMS).expect(201)).body as Round;
+
+    const same = await patch(id, TERMS).expect(200);
+    await patch(id, {}).expect(200);
+    expect(same.body).toMatchObject(TERMS);
+    expect(await auditOf(id)).toHaveLength(1);
+    await patch(id, { taxNote: "TEST-OTHER" }).expect(200);
+
+    expect(await stored(id)).toMatchObject({ taxNote: "TEST-OTHER" });
+    const actions = (await auditOf(id)).map(({ action }) => action);
+    expect(actions).toEqual(["round.create", "round.update"]);
+  });
+
   it("stops every change when its entry cannot be written", async () => {
     const round = await createRound(test.prisma, { programId: program.id });
     await test.prisma.$executeRawUnsafe(

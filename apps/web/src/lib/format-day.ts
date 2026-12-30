@@ -3,12 +3,12 @@ import { useTimeZone, useTranslations } from "next-intl";
 interface DayOptions {
   /** „15 იანვარი“, „15 იანვარს“ or „15 იანვრამდე“. */
   form?: "day" | "on" | "by";
-  /** Writes the year always, also when it is this one. */
+  /** Writes the year always or never. Without it only a year that is not this one is written. */
   hasYear?: boolean;
 }
 
 /**
- * Writes a moment as a day, such as „10 იანვარი“, and adds the year when it is not this one. The
+ * Writes a moment as a day, such as „10 იანვარი“, with the year when it is not this one. The
  * names of the months are in `ka.json`, because Chrome has no Georgian in `Intl` and would use the
  * language of the browser.
  */
@@ -29,11 +29,11 @@ export function useFormatDay() {
     return { day: valueOf("day"), month: valueOf("month"), year: valueOf("year") };
   }
 
-  return (moment: string | Date, { form = "day", hasYear = false }: DayOptions = {}): string => {
+  return (moment: string | Date, { form = "day", hasYear }: DayOptions = {}): string => {
     const { day, month, year } = partsOf(new Date(moment));
     const text = t(form, { day, month });
-    return !hasYear && year === partsOf(new Date()).year
-      ? text
-      : t("withYear", { day: text, year });
+    if (!(hasYear ?? year !== partsOf(new Date()).year)) return text;
+    // „15 იანვარს, 2027“ would break the sentence around it.
+    return t(form === "on" ? "onWithYear" : "withYear", { day: text, year });
   };
 }

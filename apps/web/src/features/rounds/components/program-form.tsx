@@ -74,6 +74,7 @@ export function ProgramForm({ program, onSaved, onCancel }: ProgramFormProps) {
         {t(program ? "editTitle" : "createTitle")}
       </h2>
       {!program && <p>{t("intro")}</p>}
+      <Note variant="warning">{t("public")}</Note>
       <TextField
         id="title"
         label={t("title")}
@@ -85,7 +86,6 @@ export function ProgramForm({ program, onSaved, onCancel }: ProgramFormProps) {
       <TextareaField
         id="description"
         label={t("description")}
-        hint={t("descriptionHint")}
         error={errors.description && t("descriptionInvalid")}
         maxLength={description.maxLength ?? undefined}
         {...register("description")}

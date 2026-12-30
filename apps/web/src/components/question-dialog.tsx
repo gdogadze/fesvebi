@@ -30,6 +30,7 @@ interface QuestionDialogProps {
   };
   /** Explains a failure that has no text of its own. */
   failed: string;
+  onOpen?: () => void;
   /** Checks what was filled in, and shows what is wrong. The action waits until it is right. */
   isReady?: () => boolean;
   /** Does what was asked about. After it the caller takes the dialog away. */
@@ -44,6 +45,7 @@ export function QuestionDialog({
   children,
   action,
   failed,
+  onOpen,
   isReady,
   onConfirm,
 }: QuestionDialogProps) {
@@ -57,6 +59,7 @@ export function QuestionDialog({
     if (isPending) return;
     setIsOpen(open);
     setFailure(null);
+    if (open) onOpen?.();
   }
 
   async function confirm() {

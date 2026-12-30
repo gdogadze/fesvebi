@@ -71,7 +71,15 @@ export function RoundActions({ round: { id, status }, onChanged }: RoundActionsP
           />
         );
       case "SUSPENDED":
-        return <RoundStop key={to} to={to} size="sm" onConfirm={(reason) => move(to, reason)} />;
+        return (
+          <RoundStop
+            key={to}
+            to={to}
+            size="sm"
+            isBlocked={isPending}
+            onConfirm={(reason) => move(to, reason)}
+          />
+        );
       default:
         return null;
     }

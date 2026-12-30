@@ -193,8 +193,8 @@ describe("the list", () => {
 
     expect(draft?.textContent).toContain(text.statuses.DRAFT);
     expect(draft?.textContent).toContain(formatGel(100050n));
-    expect(draft?.textContent).toContain("15 იანვარი");
-    expect(draft?.textContent).toContain("15 თებერვალი");
+    expect(draft?.textContent).toContain("15\u00a0იანვარი");
+    expect(draft?.textContent).toContain("15\u00a0თებერვალი");
     expect(closed?.textContent).toContain(text.statuses.CLOSED);
     expect(closed?.textContent).toContain(text.notSet);
     expect(screen.getByRole("heading", { name: PROGRAM.title })).toBeTruthy();
@@ -241,6 +241,7 @@ describe("the program", () => {
     renderPanel();
     await findButton(programText.create);
     expect(screen.queryByRole("button", { name: text.add })).toBeNull();
+    expect(screen.getByText(programText.public)).toBeTruthy();
     fireEvent.click(button(programText.create));
     await screen.findByText(programText.titleInvalid);
     expect(descriptionOf(field(programText.description))).toBe(programText.descriptionInvalid);
@@ -296,6 +297,7 @@ describe("a new round", () => {
   it("is saved half-filled, with the amounts in tetri", async () => {
     await openNew();
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: text.add }));
+    expect(screen.getByText(terms.public)).toBeTruthy();
     expect(screen.getByText(text.next.title)).toBeTruthy();
     type(terms.goalTetri, "1 000,50");
     type(terms.minScholarshipNetTetri, "500");
@@ -500,6 +502,35 @@ describe("sending for review", () => {
     expect(sent).toEqual([]);
     type(terms.taxNote, "სატესტო");
     await waitFor(() => expect(descriptionOf(field(terms.taxNote))).toBe(""));
+  });
+
+  it("keeps the marks of the terms that are still empty", async () => {
+    await openNew();
+    send();
+    await screen.findAllByText(terms.invalid.text);
+
+    type(terms.goalTetri, "1000");
+    type(terms.fundraisingStartsAt, "2027-01-15");
+    await waitFor(() => {
+      expect(descriptionOf(field(terms.goalTetri))).toBe("");
+      expect(descriptionOf(field(terms.fundraisingStartsAt))).toBe("");
+    });
+
+    expect(descriptionOf(field(terms.minScholarshipNetTetri))).toContain(terms.invalid.amount);
+    for (const name of [
+      "fundraisingEndsAt",
+      "disbursementDeadline",
+      "carryoverDeadline",
+    ] as const) {
+      expect(descriptionOf(field(terms[name]))).toBe(terms.invalid.date);
+    }
+    // A filled term is still checked against the others.
+    type(terms.fundraisingEndsAt, "2027-02-15");
+    await waitFor(() => expect(descriptionOf(field(terms.fundraisingEndsAt))).toBe(""));
+    type(terms.fundraisingStartsAt, "2027-03-15");
+    await waitFor(() =>
+      expect(descriptionOf(field(terms.fundraisingEndsAt))).toBe(terms.invalid.fundraisingEndsAt),
+    );
   });
 
   it("saves the changes first and then closes the form", async () => {

@@ -30,6 +30,7 @@ import { ZodValidationException } from "nestjs-zod";
 import type { AuditContext } from "../../common/decorators/audited.decorator";
 import { refuseSuspended } from "../../common/guards/active-school";
 import { isUniqueViolation } from "../../common/errors/is-unique-violation";
+import { hasChanges } from "../../common/has-changes";
 import { newestFirst, toPage } from "../../common/pagination";
 import { PrismaService } from "../../common/prisma.service";
 import { TransactionService } from "../../common/transaction.service";
@@ -142,7 +143,10 @@ export class RoundsService {
     });
   }
 
-  /** Changes only the sent terms. The result has to follow the rules between the terms too. */
+  /**
+   * Changes only the sent terms. The result has to follow the rules between the terms too. Saving
+   * the same terms again changes nothing.
+   */
   update(
     schoolId: string,
     id: string,
@@ -153,6 +157,7 @@ export class RoundsService {
       const before = await lockRound(tx, schoolId, id);
       if (before.termsLockedAt) throw new ConflictException({ code: ROUND_TERMS_LOCKED });
       if (before.status !== "DRAFT") throw new ConflictException({ code: ROUND_NOT_EDITABLE });
+      if (!hasChanges<Round>(before, changes)) return before;
       requireConsistentTerms({ ...before, ...changes });
       await requireOwnRecipients(tx, schoolId, changes);
       await requireEarlierRound(tx, before, changes.previousRoundId);

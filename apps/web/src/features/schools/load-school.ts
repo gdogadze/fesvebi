@@ -7,7 +7,10 @@ import { cacheTags } from "@fesvebi/shared/revalidation";
 import { schoolSlugSchema } from "@fesvebi/shared/school-slug";
 import { loadFromApi, LoadError } from "@/lib/load-from-api";
 
-/** A failed revalidation is not repeated, so this is how long removed text can stay public. */
+/**
+ * A failed revalidation is not repeated, so removed text would stay public for good. After this
+ * time the next visitor still gets the old page once, and that visit makes the new one.
+ */
 const MAX_AGE_SECONDS = 3600;
 
 /**

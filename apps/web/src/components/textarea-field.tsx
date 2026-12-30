@@ -10,8 +10,19 @@ interface TextareaFieldProps extends ComponentProps<typeof Textarea> {
   error?: string;
 }
 
-/** A form field for a longer text. The error takes the place of the hint. */
-export function TextareaField({ id, label, hint, error, ...textarea }: TextareaFieldProps) {
+/**
+ * A form field for a longer text. The error takes the place of the hint, but not of another
+ * description that the caller gives with `aria-describedby`.
+ */
+export function TextareaField({
+  id,
+  label,
+  hint,
+  error,
+  "aria-describedby": describedBy,
+  ...textarea
+}: TextareaFieldProps) {
+  const descriptions = [describedBy, (error || hint) && `${id}-description`].filter(Boolean);
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -19,7 +30,7 @@ export function TextareaField({ id, label, hint, error, ...textarea }: TextareaF
         id={id}
         rows={3}
         aria-invalid={Boolean(error)}
-        aria-describedby={error || hint ? `${id}-description` : undefined}
+        aria-describedby={descriptions.join(" ") || undefined}
         {...textarea}
       />
       {error ? (

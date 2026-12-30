@@ -156,6 +156,9 @@ export function RoundForm({
     return Object.fromEntries(Object.entries(draft).filter(([name]) => name in dirtyFields));
   }
 
+  /** An empty term cannot break a rule, and checking it as part of a draft would remove its mark. */
+  const isMarkedMissing = (name: TermName) => errors[name]?.type === MISSING;
+
   function amountField(name: AmountName, hint?: string) {
     const error =
       errors[name] &&
@@ -175,7 +178,10 @@ export function RoundForm({
             onChange={(value) => {
               field.onChange(value);
               // The other amount can be wrong only because of this one.
-              if (name === "goalTetri" && isSubmitted) void trigger("minScholarshipNetTetri");
+              if (name !== "goalTetri" || !isSubmitted) return;
+              if (!isMarkedMissing("minScholarshipNetTetri")) {
+                void trigger("minScholarshipNetTetri");
+              }
             }}
           />
         )}
@@ -192,7 +198,10 @@ export function RoundForm({
         type="date"
         label={t(name)}
         error={errors[name] && t(isOutOfOrder ? `invalid.${name}` : "invalid.date")}
-        {...register(name, { ...asTerm, deps: DATES.slice(index + 1) })}
+        {...register(name, {
+          ...asTerm,
+          deps: DATES.slice(index + 1).filter((later) => !isMarkedMissing(later)),
+        })}
       />
     );
   }
@@ -258,6 +267,7 @@ export function RoundForm({
           </SelectField>
         )}
       </FormSection>
+      <Note variant="warning">{t("public")}</Note>
       <FormSection title={t("sections.selection")}>
         <TextareaField {...text("selectionCriteria")} hint={t("selectionCriteriaHint")} />
         <Pair>

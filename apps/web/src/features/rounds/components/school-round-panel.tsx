@@ -30,11 +30,14 @@ export function SchoolRoundPanel({ id }: { id: string }) {
   }
 
   const back = <TextLink href="/school/rounds">{t("title")}</TextLink>;
+  /** Until there is a round whose name can be the title. */
+  const title = <h1 className="text-[32px] leading-tight font-bold">{t("roundTitle")}</h1>;
 
   if (!programs.data || !rounds.data) {
     return (
       <>
         {back}
+        {title}
         <RoundsPending programs={programs} rounds={rounds} />
       </>
     );
@@ -46,7 +49,7 @@ export function SchoolRoundPanel({ id }: { id: string }) {
     return (
       <>
         {back}
-        <h1 className="text-[32px] leading-tight font-bold">{t("roundTitle")}</h1>
+        {title}
         <Note variant="warning">{t("notFound")}</Note>
       </>
     );

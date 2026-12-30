@@ -132,10 +132,13 @@ export function SchoolRoundsPanel() {
 
   function period({ fundraisingStartsAt, fundraisingEndsAt }: SchoolRoundDto) {
     if (!fundraisingStartsAt || !fundraisingEndsAt) return t("notSet");
-    return t("period", {
-      start: formatDay(fundraisingStartsAt),
-      end: formatDay(fundraisingEndsAt),
-    });
+    // The table is too narrow for two long days next to each other, but a day never breaks inside.
+    const day = (moment: string) => formatDay(moment).replaceAll(" ", "\u00a0");
+    return (
+      <span className="whitespace-normal">
+        {t("period", { start: day(fundraisingStartsAt), end: day(fundraisingEndsAt) })}
+      </span>
+    );
   }
 
   return (
@@ -178,11 +181,12 @@ export function SchoolRoundsPanel() {
             t("columns.action"),
           ]}
           amountColumn={2}
+          tableFrom="xl"
           rows={rounds.data.map((round) => ({
             id: round.id,
             cells: [
               <TextLink key="round" href={`/school/rounds/${round.id}`}>
-                {t("name", { number: round.number })}
+                <span className="whitespace-nowrap">{t("name", { number: round.number })}</span>
               </TextLink>,
               <RoundStatusBadge key="status" status={round.status} />,
               round.goalTetri ? formatGel(BigInt(round.goalTetri)) : t("notSet"),
