@@ -5,6 +5,13 @@ const required = {
   DATABASE_URL: "postgresql://user:password@localhost:5432/db",
   BETTER_AUTH_SECRET: "test-only-secret-of-32-characters",
   BETTER_AUTH_URL: "http://localhost:3000",
+  S3_ENDPOINT: "http://localhost:9000",
+  S3_REGION: "us-east-1",
+  S3_ACCESS_KEY: "test-access-key",
+  S3_SECRET_KEY: "test-s3-secret",
+  S3_BUCKET_PUBLIC: "public",
+  S3_BUCKET_PRIVATE: "private",
+  PUBLIC_FILES_BASE_URL: "http://localhost:9000/public",
   SMTP_URL: "smtp://localhost:1025",
   EMAIL_FROM: "noreply@example.com",
   TURNSTILE_SECRET_KEY: "test-secret-key",
@@ -61,6 +68,26 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ ...required, GOOGLE_CLIENT_SECRET: "secret" })).toThrow(
       /GOOGLE_CLIENT_ID/,
     );
+  });
+
+  it.each([
+    "S3_ENDPOINT",
+    "S3_REGION",
+    "S3_ACCESS_KEY",
+    "S3_SECRET_KEY",
+    "S3_BUCKET_PUBLIC",
+    "S3_BUCKET_PRIVATE",
+    "PUBLIC_FILES_BASE_URL",
+  ])("rejects a configuration without %s", (name) => {
+    expect(() => parseEnv({ ...required, [name]: "" })).toThrow(name);
+  });
+
+  it("accepts PUBLIC_FILES_BASE_URL with and without a slash at the end", () => {
+    const { PUBLIC_FILES_BASE_URL } = parseEnv({
+      ...required,
+      PUBLIC_FILES_BASE_URL: "https://files.example/public/",
+    });
+    expect(PUBLIC_FILES_BASE_URL).toBe("https://files.example/public");
   });
 
   it("accepts either email transport", () => {

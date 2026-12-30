@@ -13,6 +13,7 @@ import { configureApp } from "../src/configure-app";
 import { MAIL_TRANSPORT } from "../src/modules/notifications/mail-transport";
 import { FakeMailTransport } from "./fake-mail-transport";
 import { FakeTurnstileService } from "./fake-turnstile.service";
+import { STORAGE_CREDENTIALS } from "./storage-credentials";
 
 export const TEST_AUTH_SECRET = "test-only-secret-of-32-characters";
 
@@ -26,7 +27,7 @@ export interface TestApp {
 /**
  * Boots the real application for Supertest requests, on its own empty, fully migrated
  * database, so test files can run in parallel. `probes` are test-only modules to add to it.
- * Call `app.close()` when done.
+ * Call `app.close()` when done. A test that stores files passes the `env` of `createBuckets()`.
  */
 export async function createTestApp(
   overrides: Partial<Env> = {},
@@ -37,6 +38,13 @@ export async function createTestApp(
     DATABASE_URL,
     BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
     BETTER_AUTH_URL: "http://localhost:3000",
+    S3_ENDPOINT: inject("storageEndpoint"),
+    S3_REGION: "us-east-1",
+    S3_ACCESS_KEY: STORAGE_CREDENTIALS.accessKeyId,
+    S3_SECRET_KEY: STORAGE_CREDENTIALS.secretAccessKey,
+    S3_BUCKET_PUBLIC: "unused",
+    S3_BUCKET_PRIVATE: "unused",
+    PUBLIC_FILES_BASE_URL: "http://unused.invalid",
     SMTP_URL: "smtp://unused.invalid",
     EMAIL_FROM: "noreply@example.com",
     TURNSTILE_SECRET_KEY: "unused",

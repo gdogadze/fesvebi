@@ -20,7 +20,7 @@ services:
   minio:
     # MinIO no longer publishes images; Chainguard still builds it. The free tier has no
     # version tags, so the digest pins RELEASE.2026-12-21.
-    image: cgr.dev/chainguard/minio@sha256:bfa661bc333439608b9b8c84e97db9c9129345c03f200de971f75ab80f97f01b
+    image: &minio-image cgr.dev/chainguard/minio@sha256:bfa661bc333439608b9b8c84e97db9c9129345c03f200de971f75ab80f97f01b
     command: server /data --console-address :9001
     # The image's default user cannot write to a new named volume.
     user: "0"
@@ -37,6 +37,22 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  # Creates the buckets of S3_BUCKET_PUBLIC and S3_BUCKET_PRIVATE, then exits. Only the first one
+  # can be read without a signed URL.
+  minio-buckets:
+    image: *minio-image
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MC_HOST_local: http://fesvebi:fesvebi-local@minio:9000
+    entrypoint:
+      - bash
+      - -c
+      - >-
+        mc mb --ignore-existing local/public local/private &&
+        mc anonymous set download local/public
 
   mailpit:
     image: axllent/mailpit:v1.35.1

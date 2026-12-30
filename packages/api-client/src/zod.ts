@@ -6,6 +6,42 @@
  */
 import * as zod from 'zod';
 
+export const FilesPresignHeader = zod.object({
+  "X-Turnstile-Token": zod.string().optional()
+})
+
+export const filesPresignBodySizeExclusiveMin = 0;
+export const filesPresignBodySizeMax = 9007199254740991;
+
+
+
+export const FilesPresignBody = zod.object({
+  "purpose": zod.enum(['AUTHORIZATION_LETTER', 'SCHOOL_LOGO']),
+  "mimeType": zod.string(),
+  "size": zod.int().gt(filesPresignBodySizeExclusiveMin).max(filesPresignBodySizeMax)
+})
+
+export const FilesPresignResponse = zod.object({
+  "id": zod.string(),
+  "uploadUrl": zod.url(),
+  "uploadToken": zod.string()
+})
+
+
+export const FilesCompleteParams = zod.object({
+  "id": zod.string()
+})
+
+export const FilesCompleteBody = zod.object({
+  "uploadToken": zod.string()
+})
+
+export const FilesCompleteResponse = zod.object({
+  "id": zod.string(),
+  "publicUrl": zod.url().nullable()
+})
+
+
 export const HealthCheckResponse = zod.object({
   "status": zod.enum(['ok'])
 })

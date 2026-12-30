@@ -10,6 +10,7 @@ import { PrismaModule } from "./common/prisma.module";
 import { TurnstileModule } from "./common/turnstile/turnstile.module";
 import { AuditModule } from "./modules/audit/audit.module";
 import { AuthModule } from "./modules/auth/auth.module";
+import { FilesModule } from "./modules/files/files.module";
 import { HealthModule } from "./modules/health/health.module";
 import { MunicipalitiesModule } from "./modules/municipalities/municipalities.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
@@ -23,6 +24,7 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
     TurnstileModule,
     AuditModule,
     AuthModule,
+    FilesModule,
     HealthModule,
     MunicipalitiesModule,
     NotificationsModule,

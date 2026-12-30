@@ -7,11 +7,15 @@ import {
 import { Reflector } from "@nestjs/core";
 import { fromNodeHeaders } from "better-auth/node";
 import type { Response } from "express";
+import { IS_SESSION_OPTIONAL } from "../../common/decorators/optional-session.decorator";
 import { IS_PUBLIC } from "../../common/decorators/public.decorator";
 import type { GuardedRequest } from "../../common/guards/request-session";
 import { AuthService } from "./auth.service";
 
-/** Runs before every endpoint and refuses requests without a session, unless it is `@Public()`. */
+/**
+ * Runs before every endpoint and refuses requests without a session, unless the endpoint is
+ * `@Public()` or `@OptionalSession()`.
+ */
 @Injectable()
 export class SessionGuard implements CanActivate {
   constructor(
@@ -20,9 +24,8 @@ export class SessionGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    if (this.reflector.getAllAndOverride(IS_PUBLIC, [context.getHandler(), context.getClass()])) {
-      return true;
-    }
+    const targets = [context.getHandler(), context.getClass()];
+    if (this.reflector.getAllAndOverride(IS_PUBLIC, targets)) return true;
     const http = context.switchToHttp();
     const request = http.getRequest<GuardedRequest>();
     const { headers, response: current } = await this.auth.auth.api.getSession({
@@ -31,7 +34,10 @@ export class SessionGuard implements CanActivate {
     });
     // A visit extends the session, and the browser has to keep its cookie for as long.
     http.getResponse<Response>().append("Set-Cookie", headers.getSetCookie());
-    if (!current) throw new UnauthorizedException();
+    if (!current) {
+      if (this.reflector.getAllAndOverride(IS_SESSION_OPTIONAL, targets)) return true;
+      throw new UnauthorizedException();
+    }
 
     const { user, session } = current;
     request.user = { id: user.id, platformRole: user.platformRole ?? null };

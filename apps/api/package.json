@@ -9,12 +9,14 @@
     "dev": "nest start --watch --env-file ../../.env",
     "start": "node dist/main.js",
     "cli": "node --env-file-if-exists=../../.env dist/cli.js",
-    "openapi": "DATABASE_URL=postgresql://unused:unused@localhost:5432/unused SMTP_URL=smtp://unused EMAIL_FROM=unused@example.com TURNSTILE_SECRET_KEY=unused BETTER_AUTH_SECRET=unused-unused-unused-unused-unused BETTER_AUTH_URL=http://localhost:3000 node dist/write-openapi.js",
+    "openapi": "DATABASE_URL=postgresql://unused:unused@localhost:5432/unused SMTP_URL=smtp://unused EMAIL_FROM=unused@example.com TURNSTILE_SECRET_KEY=unused BETTER_AUTH_SECRET=unused-unused-unused-unused-unused BETTER_AUTH_URL=http://localhost:3000 S3_ENDPOINT=http://unused S3_REGION=unused S3_ACCESS_KEY=unused S3_SECRET_KEY=unused S3_BUCKET_PUBLIC=unused S3_BUCKET_PRIVATE=unused PUBLIC_FILES_BASE_URL=http://unused node dist/write-openapi.js",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1198.0",
+    "@aws-sdk/s3-request-presigner": "^3.1198.0",
     "@fesvebi/shared": "workspace:*",
     "@nestjs/common": "^11.2.14",
     "@nestjs/core": "^11.2.14",
@@ -25,6 +27,7 @@
     "@prisma/client": "7.10.1",
     "@sentry/nestjs": "^11.28.0",
     "better-auth": "1.7.32",
+    "file-type": "^22.4.0",
     "helmet": "^9.0.0",
     "nestjs-pino": "^5.3.2",
     "nestjs-zod": "^5.6.0",
@@ -36,6 +39,7 @@
     "react-email": "^6.11.23",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {

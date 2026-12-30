@@ -61,6 +61,7 @@ model User {
   accounts         Account[]
   members          Member[]
   invitations      Invitation[]
+  files            FileObject[]
 
   @@unique([email])
   @@map("user")
@@ -202,6 +203,33 @@ model School {
   logoFileId     String?
   status         SchoolStatus @default(ACTIVE)
   createdAt      DateTime     @default(now())
+  files          FileObject[]
 
   @@map("school")
+}
+
+enum FileBucket {
+  PUBLIC
+  PRIVATE
+}
+
+/// A stored file whose content has been checked. An unfinished upload has no row.
+model FileObject {
+  /// Random, chosen when the upload starts. Nobody can guess the ID of someone else's file.
+  id           String     @id
+  bucket       FileBucket
+  key          String     @unique
+  mimeType     String
+  sizeBytes    Int
+  /// One of `filePurposes` in packages/shared.
+  purpose      String
+  /// Null when the file does not belong to a school, for example with an application.
+  schoolId     String?
+  school       School?    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// Null when a guest uploaded it.
+  uploadedById String?
+  uploadedBy   User?      @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime   @default(now())
+
+  @@map("file_object")
 }
