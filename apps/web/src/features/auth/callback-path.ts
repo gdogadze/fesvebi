@@ -24,3 +24,16 @@ export function toCallbackPath(
 export function withCallback(path: string, callbackPath: string): string {
   return `${path}?${new URLSearchParams({ callbackURL: callbackPath }).toString()}`;
 }
+
+/**
+ * Separates the error that Better Auth adds to the callback of an unusable confirmation link. When
+ * that page needs a session, the visitor lands on the login page with the error inside the callback.
+ */
+export function splitCallbackError(callbackPath: string): { path: string; error?: string } {
+  const { pathname, searchParams, hash } = new URL(callbackPath, SITE);
+  const error = searchParams.get("error");
+  if (!error) return { path: callbackPath };
+  searchParams.delete("error");
+  const search = searchParams.toString();
+  return { path: pathname + (search && `?${search}`) + hash, error };
+}

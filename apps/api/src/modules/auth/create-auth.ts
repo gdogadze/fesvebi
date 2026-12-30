@@ -96,6 +96,16 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, au
       maxPasswordLength: PASSWORD_MAX_LENGTH,
       // Anybody can register any address. It also hides from them whether it has an account.
       requireEmailVerification: true,
+      // The answer for an address with an account. It has to look like a new user, whose name and
+      // picture are dropped below.
+      customSyntheticUser: ({ coreFields, additionalFields, id }) => ({
+        ...coreFields,
+        ...additionalFields,
+        name: "",
+        image: null,
+        twoFactorEnabled: false,
+        id,
+      }),
       onExistingUserSignUp: ({ user }) =>
         mail.send({
           to: user.email,

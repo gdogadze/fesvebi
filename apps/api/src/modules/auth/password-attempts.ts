@@ -4,6 +4,9 @@ import { TOO_MANY_PASSWORD_ATTEMPTS } from "@fesvebi/shared/auth";
 const MAX_ATTEMPTS = 10;
 const WINDOW_MINUTES = 15;
 
+/** No address is longer. Without a limit, long texts would fill the memory. */
+const EMAIL_MAX_LENGTH = 254;
+
 const SIGN_IN_PATH = "/sign-in/email";
 
 interface Attempts {
@@ -59,5 +62,5 @@ export class PasswordAttempts {
 function signInEmail(path: string | undefined, body: unknown): string | undefined {
   if (path !== SIGN_IN_PATH || typeof body !== "object" || body === null) return undefined;
   if (!("email" in body) || typeof body.email !== "string") return undefined;
-  return body.email.toLowerCase();
+  return body.email.length > EMAIL_MAX_LENGTH ? undefined : body.email.toLowerCase();
 }

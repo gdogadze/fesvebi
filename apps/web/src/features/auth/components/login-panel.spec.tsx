@@ -138,7 +138,9 @@ describe("signing in with a password", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: login.twoFactorBack }));
 
-    expect(screen.getByLabelText<HTMLInputElement>(login.password).value).toBe("");
+    const field = screen.getByLabelText<HTMLInputElement>(login.password);
+    expect(field.value).toBe("");
+    expect(document.activeElement).toBe(field.form);
   });
 });
 

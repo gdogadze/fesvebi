@@ -178,6 +178,12 @@ describe("an operator with 2FA", () => {
     ["a wrong code", 401, "INVALID_CODE", errors.INVALID_CODE],
     ["too many codes", 429, "ACCOUNT_TEMPORARILY_LOCKED", errors.ACCOUNT_TEMPORARILY_LOCKED],
     ["an ended session", 401, "INVALID_TWO_FACTOR_COOKIE", errors.UNAUTHORIZED],
+    [
+      "too many codes after a password",
+      400,
+      "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE",
+      errors.TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE,
+    ],
     ["an unknown error", 500, "SOMETHING_NEW", twoFactor.failed],
   ])("explains %s and stays on the page", async (_name, status, code, text) => {
     answers["/two-factor/verify-totp"] = () => Response.json({ code }, { status });

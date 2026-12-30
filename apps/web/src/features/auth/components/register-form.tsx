@@ -63,16 +63,23 @@ export function RegisterForm({ callbackPath }: { callbackPath: string }) {
           }
           {...register("password")}
         />
-        <ActionButton type="submit" size="lg" isBlocked={isSubmitting}>
-          {t(isSubmitting ? "register.submitting" : "register.submit")}
-        </ActionButton>
+        <div>
+          <ActionButton type="submit" size="lg" className="w-full" isBlocked={isSubmitting}>
+            {t(isSubmitting ? "register.submitting" : "register.submit")}
+          </ActionButton>
+          <div aria-live="polite">
+            {result && (
+              <div className="pt-5">
+                {result === "failed" ? (
+                  <Note variant="warning">{t("register.failed")}</Note>
+                ) : (
+                  <Note>{t("register.sent", { email: result.sentTo })}</Note>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       </form>
-      <div aria-live="polite">
-        {result === "failed" && <Note variant="warning">{t("register.failed")}</Note>}
-        {result && result !== "failed" && (
-          <Note>{t("register.sent", { email: result.sentTo })}</Note>
-        )}
-      </div>
       <AuthLink path={LOGIN_PATH} callbackPath={callbackPath}>
         {t("register.signIn")}
       </AuthLink>

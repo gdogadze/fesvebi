@@ -52,6 +52,8 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
   const [status, setStatus] = useState<Status>(initialError ? { errorCode: initialError } : null);
   const [pending, setPending] = useState<"password" | "link" | "google" | null>(null);
   const [needsCode, setNeedsCode] = useState(false);
+  /** The user came back from the code, so the button that had the focus is gone. */
+  const [isRestarted, setIsRestarted] = useState(false);
   const { register, handleSubmit, trigger, getValues, resetField, formState } = useForm({
     resolver: zodResolver(passwordSignInSchema),
     defaultValues: { email: "", password: "" },
@@ -123,11 +125,16 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
     setPending(null);
   }
 
+  function startAgain() {
+    setIsRestarted(true);
+    setNeedsCode(false);
+  }
+
   if (needsCode) {
     return (
       <div ref={focusOnMount} tabIndex={-1} className="flex flex-col gap-4.5 outline-none">
         <TwoFactorCheck onPassed={() => router.replace(callbackPath)} />
-        <Button variant="link" className="self-start px-0" onClick={() => setNeedsCode(false)}>
+        <Button variant="link" className="self-start px-0" onClick={startAgain}>
           {t("twoFactorBack")}
         </Button>
       </div>
@@ -136,8 +143,10 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
   return (
     <>
       <form
+        ref={isRestarted ? focusOnMount : undefined}
+        tabIndex={isRestarted ? -1 : undefined}
         noValidate
-        className="mt-1 flex flex-col gap-5"
+        className="mt-1 flex flex-col gap-5 outline-none"
         onSubmit={(event) => void handleSubmit(signInWithPassword)(event)}
       >
         <Field>

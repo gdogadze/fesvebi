@@ -47,16 +47,23 @@ export function ForgotPasswordForm({ callbackPath }: { callbackPath: string }) {
           error={errors.email && t("login.emailInvalid")}
           {...register("email")}
         />
-        <ActionButton type="submit" size="lg" isBlocked={isSubmitting}>
-          {t(isSubmitting ? "forgotPassword.submitting" : "forgotPassword.submit")}
-        </ActionButton>
+        <div>
+          <ActionButton type="submit" size="lg" className="w-full" isBlocked={isSubmitting}>
+            {t(isSubmitting ? "forgotPassword.submitting" : "forgotPassword.submit")}
+          </ActionButton>
+          <div aria-live="polite">
+            {result && (
+              <div className="pt-5">
+                {result === "failed" ? (
+                  <Note variant="warning">{t("forgotPassword.failed")}</Note>
+                ) : (
+                  <Note>{t("forgotPassword.sent", { email: result.sentTo })}</Note>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       </form>
-      <div aria-live="polite">
-        {result === "failed" && <Note variant="warning">{t("forgotPassword.failed")}</Note>}
-        {result && result !== "failed" && (
-          <Note>{t("forgotPassword.sent", { email: result.sentTo })}</Note>
-        )}
-      </div>
       <AuthLink path={LOGIN_PATH} callbackPath={callbackPath}>
         {t("forgotPassword.signIn")}
       </AuthLink>

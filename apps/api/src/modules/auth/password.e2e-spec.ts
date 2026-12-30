@@ -117,11 +117,21 @@ describe("registration", () => {
   it("does not tell that the address has an account, and changes nothing in it", async () => {
     const { email } = await createUser(test.prisma);
 
-    const existing = await signUp(email).expect(200);
-    const unknown = await signUp("unknown@example.com").expect(200);
+    const profile = { name: "Test Name", image: "https://example.com/a.png" };
+    const existing = await signUp(email, profile).expect(200);
+    const unknown = await signUp("unknown@example.com", profile).expect(200);
 
-    const keys = (body: unknown) => Object.keys((body as { user: object }).user).sort();
-    expect(keys(existing.body)).toEqual(keys(unknown.body));
+    const own = {
+      id: expect.any(String) as string,
+      email: expect.any(String) as string,
+      createdAt: expect.any(String) as string,
+      updatedAt: expect.any(String) as string,
+    };
+    const { user } = unknown.body as { user: object };
+    expect(existing.body).toEqual({ token: null, user: { ...user, ...own } });
+    expect(Object.keys((existing.body as { user: object }).user).sort()).toEqual(
+      Object.keys(user).sort(),
+    );
     await lastLink(email, "/forgot-password");
     expect((await storedUser(email)).accounts).toEqual([]);
     await passwordSignIn(email).expect(401);
