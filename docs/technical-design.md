@@ -10,19 +10,19 @@
 
 ## 0. გადაწყვეტილებების შეჯამება
 
-| # | თემა | გადაწყვეტილება | ADR |
-|---|---|---|---|
-| 1 | თანხის გზა | MVP: დონორი თავად რიცხავს საბანკო გადარიცხვით პირდაპირ სკოლის (ან პარტნიორის) ანგარიშზე უნიკალური კოდით; ბუღალტერი ხელით ადასტურებს. ბარათის პროვაიდერი — მოგვიანებით, `PaymentProvider` ადაპტერად. პლატფორმა თანხას არასდროს ფლობს. | 0001 |
-| 2 | არქიტექტურა | pnpm + Turborepo მონორეპო: `apps/web` (Next.js), `apps/api` (NestJS), `packages/shared`, `packages/api-client`, `packages/config` | 0002 |
-| 3 | ბაზა | PostgreSQL (Supabase) + Prisma | 0003 |
-| 4 | ფინანსური აღრიცხვა | Append-only ledger, თანხა მთელ თეთრებში (`bigint`), იდემპოტენტურობის გასაღები, შესწორება მხოლოდ საპირისპირო ჩანაწერით | 0004 |
-| 5 | ავთენტიფიკაცია | Better Auth NestJS-ში; დონორი — magic link / Google (არასავალდებულო); სკოლა — მხოლოდ მოწვევით; organization plugin = სკოლა | 0005 |
-| 6 | ვალიდაცია და კონტრაქტი | Zod სქემები `packages/shared`-ში → `nestjs-zod` → OpenAPI → `orval` → ტიპიზებული TanStack Query hooks | 0006 |
-| 7 | ჰოსტინგი | Vercel Hobby (web), Render Free (api), Supabase Free (Postgres + Storage), Resend, Sentry, GitHub Actions — ყველაფერი უფასო | 0007 |
-| 8 | კონფიდენციალურობა | ბავშვის პერსონალური მონაცემები პლატფორმაზე **არ ინახება** | 0008 |
-| 9 | ენა | UI და წერილები მხოლოდ ქართულად; UI-ის ყველა ტექსტი `next-intl` ლექსიკონში, წერილების — შაბლონებში | — |
-| 10 | შეტყობინებები | მხოლოდ ელფოსტა (Resend + React Email) | — |
-| 11 | UI დიზაინი | „ფესვის ხაზი“: ეკრანები, ლოგო და წესები `docs/design/`-ში; ფერები მხოლოდ `globals.css`-ის პალიტრაში | — |
+| #   | თემა                   | გადაწყვეტილება                                                                                                                                                                                                                       | ADR  |
+| --- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
+| 1   | თანხის გზა             | MVP: დონორი თავად რიცხავს საბანკო გადარიცხვით პირდაპირ სკოლის (ან პარტნიორის) ანგარიშზე უნიკალური კოდით; ბუღალტერი ხელით ადასტურებს. ბარათის პროვაიდერი — მოგვიანებით, `PaymentProvider` ადაპტერად. პლატფორმა თანხას არასდროს ფლობს. | 0001 |
+| 2   | არქიტექტურა            | pnpm + Turborepo მონორეპო: `apps/web` (Next.js), `apps/api` (NestJS), `packages/shared`, `packages/api-client`, `packages/config`                                                                                                    | 0002 |
+| 3   | ბაზა                   | PostgreSQL (Supabase) + Prisma                                                                                                                                                                                                       | 0003 |
+| 4   | ფინანსური აღრიცხვა     | Append-only ledger, თანხა მთელ თეთრებში (`bigint`), იდემპოტენტურობის გასაღები, შესწორება მხოლოდ საპირისპირო ჩანაწერით                                                                                                                | 0004 |
+| 5   | ავთენტიფიკაცია         | Better Auth NestJS-ში; დონორი — magic link / Google (არასავალდებულო); სკოლა — მხოლოდ მოწვევით; organization plugin = სკოლა                                                                                                           | 0005 |
+| 6   | ვალიდაცია და კონტრაქტი | Zod სქემები `packages/shared`-ში → `nestjs-zod` → OpenAPI → `orval` → ტიპიზებული TanStack Query hooks                                                                                                                                | 0006 |
+| 7   | ჰოსტინგი               | Vercel Hobby (web), Render Free (api), Supabase Free (Postgres + Storage), Resend, Sentry, GitHub Actions — ყველაფერი უფასო                                                                                                          | 0007 |
+| 8   | კონფიდენციალურობა      | ბავშვის პერსონალური მონაცემები პლატფორმაზე **არ ინახება**                                                                                                                                                                            | 0008 |
+| 9   | ენა                    | UI და წერილები მხოლოდ ქართულად; UI-ის ყველა ტექსტი `next-intl` ლექსიკონში, წერილების — შაბლონებში                                                                                                                                    | —    |
+| 10  | შეტყობინებები          | მხოლოდ ელფოსტა (Resend + React Email)                                                                                                                                                                                                | —    |
+| 11  | UI დიზაინი             | „ფესვის ხაზი“: ეკრანები, ლოგო და წესები `docs/design/`-ში; ფერები მხოლოდ `globals.css`-ის პალიტრაში                                                                                                                                  | —    |
 
 ---
 
@@ -48,13 +48,13 @@
 
 ### 1.3 დაუდასტურებელი PRD-ის საკითხები და როგორ იზოლირებს მათ დიზაინი
 
-| ღია საკითხი (PRD §9) | დიზაინში |
-|---|---|
-| ვინ იღებს და გასცემს თანხას (სკოლა თუ პარტნიორი) | `RecipientEntity` ტიპით `SCHOOL` / `PARTNER`; რაუნდზე ცალკე `recipientId` და `disburserId` |
-| გადასახადი | `Disbursement`-ში `grossTetri`, `taxWithheldTetri`, `netTetri`; წესი რაუნდის პირობებში ტექსტად |
-| საკომისიო და მისი გადამხდელი | `FeeRecord` `paidBy: SEPARATE_FUNDING \| ROUND`; მხოლოდ `ROUND` ხვდება ledger-ში |
-| გადახდის პროვაიდერი | `PaymentMethod` enum (`BANK_TRANSFER` MVP-ში); ადაპტერის ინტერფეისი დოკუმენტირებულია, არ არის იმპლემენტირებული |
-| ქვითრის გამცემი | MVP-ში მხოლოდ დადასტურების წერილი, რომელიც ცხადად ამბობს, რომ ქვითარი არ არის |
+| ღია საკითხი (PRD §9)                             | დიზაინში                                                                                                       |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| ვინ იღებს და გასცემს თანხას (სკოლა თუ პარტნიორი) | `RecipientEntity` ტიპით `SCHOOL` / `PARTNER`; რაუნდზე ცალკე `recipientId` და `disburserId`                     |
+| გადასახადი                                       | `Disbursement`-ში `grossTetri`, `taxWithheldTetri`, `netTetri`; წესი რაუნდის პირობებში ტექსტად                 |
+| საკომისიო და მისი გადამხდელი                     | `FeeRecord` `paidBy: SEPARATE_FUNDING \| ROUND`; მხოლოდ `ROUND` ხვდება ledger-ში                               |
+| გადახდის პროვაიდერი                              | `PaymentMethod` enum (`BANK_TRANSFER` MVP-ში); ადაპტერის ინტერფეისი დოკუმენტირებულია, არ არის იმპლემენტირებული |
+| ქვითრის გამცემი                                  | MVP-ში მხოლოდ დადასტურების წერილი, რომელიც ცხადად ამბობს, რომ ქვითარი არ არის                                  |
 
 ---
 
@@ -100,6 +100,7 @@ GitHub Actions: CI, ღამის pg_dump backup, საათობრივ�
 **რატომ ISR საჯარო გვერდებზე:** SEO, სიჩქარე და Render Free-ის ცივი სტარტის (≈1 წთ) დამალვა. API მონაცემის შეცვლისას იძახებს Next-ის `/api/revalidate` endpoint-ს (საიდუმლო გასაღებით) შესაბამისი tag-ით.
 
 **ფონური ამოცანები:** Render Free-ზე background worker არ არის და სერვისი იძინებს. ამიტომ:
+
 - სისწორე **არ არის დამოკიდებული** cron-ზე: pledge-ის შექმნა ამოწმებს თარიღებს პირდაპირ; ვადაგასული pledge არ დადასტურდება ვადის გავლის შემდეგ.
 - GitHub Actions scheduled workflow (production-ზე საათში ერთხელ) იძახებს `POST /internal/jobs/tick`-ს (`X-Job-Secret`), რომელიც: ვადაგასულ pledge-ებს მონიშნავს `EXPIRED`-ად; რაუნდებს გადაიყვანს `READY→FUNDRAISING` და `FUNDRAISING→DISBURSING`-ზე თარიღების მიხედვით; აგზავნის დაგვიანებულ წერილებს.
 
@@ -107,21 +108,21 @@ GitHub Actions: CI, ღამის pg_dump backup, საათობრივ�
 
 ## 4. ტექნოლოგიური სტეკი
 
-| ფენა | ტექნოლოგია |
-|---|---|
-| Monorepo | pnpm workspaces, Turborepo |
-| ენა | TypeScript (strict), Node.js LTS |
-| Web | Next.js (App Router), React, Tailwind CSS, shadcn/ui, next-intl, TanStack Query, react-hook-form + Zod |
-| API | NestJS 11 (`nestjs-zod` ჯერ არ უჭერს მხარს NestJS 12-ს), nestjs-zod, @nestjs/swagger, @nestjs/throttler, helmet, pino (nestjs-pino) |
-| ბაზა | PostgreSQL (Supabase), Prisma 7 (`prisma.config.mts`: მიგრაციები `DIRECT_URL`-ით, აპლიკაცია `DATABASE_URL`-ით და `@prisma/adapter-pg`-ით), `pg_trgm` |
-| Auth | Better Auth (email magic link, Google, organization, two-factor plugins) |
-| ფაილები | Supabase Storage (S3-თავსებადი) / MinIO ლოკალურად, `@aws-sdk/client-s3`, `sharp` (EXIF წაშლა, resize) |
-| ელფოსტა | Resend (ლოკალურად SMTP → Mailpit) + React Email |
-| სპამისგან დაცვა | Cloudflare Turnstile |
-| მონიტორინგი | Sentry (web + api) |
-| ტესტები | Vitest, fast-check, Testcontainers (Postgres, MinIO), Playwright, MSW (web) |
-| ხარისხი | ESLint (flat config, `eslint-plugin-boundaries`/`import/no-cycle`), Prettier, Husky, lint-staged, commitlint |
-| CI/CD | GitHub Actions; Vercel და Render Git ინტეგრაცია |
+| ფენა            | ტექნოლოგია                                                                                                                                           |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo        | pnpm workspaces, Turborepo                                                                                                                           |
+| ენა             | TypeScript (strict), Node.js LTS                                                                                                                     |
+| Web             | Next.js (App Router), React, Tailwind CSS, shadcn/ui, next-intl, TanStack Query, react-hook-form + Zod                                               |
+| API             | NestJS 11 (`nestjs-zod` ჯერ არ უჭერს მხარს NestJS 12-ს), nestjs-zod, @nestjs/swagger, @nestjs/throttler, helmet, pino (nestjs-pino)                  |
+| ბაზა            | PostgreSQL (Supabase), Prisma 7 (`prisma.config.mts`: მიგრაციები `DIRECT_URL`-ით, აპლიკაცია `DATABASE_URL`-ით და `@prisma/adapter-pg`-ით), `pg_trgm` |
+| Auth            | Better Auth (email magic link, Google, organization, two-factor plugins)                                                                             |
+| ფაილები         | Supabase Storage (S3-თავსებადი) / MinIO ლოკალურად, `@aws-sdk/client-s3`, `sharp` (EXIF წაშლა, resize)                                                |
+| ელფოსტა         | Resend (ლოკალურად SMTP → Mailpit) + React Email                                                                                                      |
+| სპამისგან დაცვა | Cloudflare Turnstile                                                                                                                                 |
+| მონიტორინგი     | Sentry (web + api)                                                                                                                                   |
+| ტესტები         | Vitest, fast-check, Testcontainers (Postgres, MinIO), Playwright, MSW (web)                                                                          |
+| ხარისხი         | ESLint (flat config, `eslint-plugin-boundaries`/`import/no-cycle`), Prettier, Husky, lint-staged, commitlint                                         |
+| CI/CD           | GitHub Actions; Vercel და Render Git ინტეგრაცია                                                                                                      |
 
 ---
 
@@ -192,6 +193,7 @@ modules/donations/
 ```
 
 წესები:
+
 - Controller-ში ბიზნეს-ლოგიკა არ არის.
 - ცალკე repository ფენა არ არის (YAGNI) — გამონაკლისია `ledger`, სადაც `LedgerRepository` ერთადერთი ადგილია, რომელიც `ledger_entry` ცხრილს ეხება.
 - მოდულები ერთმანეთს მხოლოდ ექსპორტირებული service-ებით იძახებენ; ციკლური დამოკიდებულება ESLint-ით აკრძალულია.
@@ -431,6 +433,7 @@ model AuditLog {
 ```
 
 ბაზის დამატებითი დაცვა (raw SQL მიგრაციით):
+
 - `ledger_entry`-ზე trigger, რომელიც `UPDATE` და `DELETE`-ს კრძალავს.
 - `audit_log`-ზე იგივე.
 - `CHECK (net_tetri = gross_tetri - tax_withheld_tetri)` `disbursement`-ზე.
@@ -442,16 +445,16 @@ model AuditLog {
 
 ### 7.1 ჩანაწერების ტიპები
 
-| ტიპი | ნიშანი | origin | როდის იქმნება | ვინ |
-|---|---|---|---|---|
-| `DONATION_CONFIRMED` | + | NEW | ბუღალტერი ადასტურებს ჩარიცხვას | SCHOOL_ACCOUNTANT |
-| `CARRYOVER_OUT` | − | NEW | ნაშთის გადატანა (წყარო რაუნდი) | SCHOOL_ACCOUNTANT |
-| `CARRYOVER_IN` | + | CARRIED | იგივე ტრანზაქციაში (სამიზნე რაუნდი) | — |
-| `DISBURSEMENT` | − | NEW/CARRIED | გაცემის დადასტურება (`netTetri`) | SCHOOL_ACCOUNTANT |
-| `TAX_WITHHELD` | − | NEW/CARRIED | იგივე ტრანზაქციაში, თუ `taxWithheldTetri > 0` | — |
-| `FEE` | − | NEW | საკომისიო, მხოლოდ `paidBy = ROUND` | SCHOOL_ACCOUNTANT |
-| `REFUND` | − | NEW/CARRIED | დაბრუნება `COMPLETED` (მტკიცებულებით) | SCHOOL_ACCOUNTANT |
-| `CORRECTION` | ± | ორიგინალის | შეცდომის გასწორება, `relatedEntryId` → ორიგინალი; მიზეზი სავალდებულო | OPERATOR + SCHOOL_ACCOUNTANT |
+| ტიპი                 | ნიშანი | origin      | როდის იქმნება                                                        | ვინ                          |
+| -------------------- | ------ | ----------- | -------------------------------------------------------------------- | ---------------------------- |
+| `DONATION_CONFIRMED` | +      | NEW         | ბუღალტერი ადასტურებს ჩარიცხვას                                       | SCHOOL_ACCOUNTANT            |
+| `CARRYOVER_OUT`      | −      | NEW         | ნაშთის გადატანა (წყარო რაუნდი)                                       | SCHOOL_ACCOUNTANT            |
+| `CARRYOVER_IN`       | +      | CARRIED     | იგივე ტრანზაქციაში (სამიზნე რაუნდი)                                  | —                            |
+| `DISBURSEMENT`       | −      | NEW/CARRIED | გაცემის დადასტურება (`netTetri`)                                     | SCHOOL_ACCOUNTANT            |
+| `TAX_WITHHELD`       | −      | NEW/CARRIED | იგივე ტრანზაქციაში, თუ `taxWithheldTetri > 0`                        | —                            |
+| `FEE`                | −      | NEW         | საკომისიო, მხოლოდ `paidBy = ROUND`                                   | SCHOOL_ACCOUNTANT            |
+| `REFUND`             | −      | NEW/CARRIED | დაბრუნება `COMPLETED` (მტკიცებულებით)                                | SCHOOL_ACCOUNTANT            |
+| `CORRECTION`         | ±      | ორიგინალის  | შეცდომის გასწორება, `relatedEntryId` → ორიგინალი; მიზეზი სავალდებულო | OPERATOR + SCHOOL_ACCOUNTANT |
 
 ### 7.2 ბალანსები (გამოთვლადი, არ ინახება)
 
@@ -474,6 +477,7 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 ```
 
 ყოველი მეთოდი:
+
 1. ხსნის Prisma ინტერაქტიულ ტრანზაქციას (`Serializable` ან `SELECT … FOR UPDATE` რაუნდის რიგზე).
 2. ამოწმებს `idempotencyKey`-ს — თუ უკვე არსებობს, აბრუნებს არსებულ შედეგს (არა შეცდომას).
 3. ამოწმებს რაუნდის მდგომარეობას (§8.3 ცხრილი) და ინვარიანტებს (ბალანსი ≥ 0 თითოეული origin-ისთვის).
@@ -498,6 +502,7 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 ### 7.5 ტესტირების ინვარიანტები (fast-check)
 
 შემთხვევითი ოპერაციების მიმდევრობისთვის (დადასტურება, გაცემა, გადატანა, დაბრუნება, შესწორება, განმეორებითი მოთხოვნები):
+
 - ნებისმიერ მომენტში `balance(NEW) ≥ 0` და `balance(CARRIED) ≥ 0`.
 - ერთი და იგივე `idempotencyKey` ზუსტად ერთ ჩანაწერს ქმნის.
 - `CARRIED` თანხა არასდროს ჩნდება `CARRYOVER_OUT`-ში.
@@ -511,33 +516,33 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 
 ### 8.1 მდგომარეობები
 
-| სტატუსი | PRD | საჯაროა? | pledge? |
-|---|---|---|---|
-| `DRAFT` | მოსამზადებელი | არა | არა |
-| `IN_REVIEW` | (ოპერატორის შემოწმება) | არა | არა |
-| `READY` | მზადაა დონაციისთვის | კი | არა (დაწყების თარიღამდე) |
-| `FUNDRAISING` | თანხის შეგროვება | კი | **კი** |
-| `DISBURSING` | შეჯერება და გაცემა | კი | არა |
-| `CLOSED` | დახურული | კი (საბოლოო ანგარიში) | არა |
-| `SUSPENDED` | შეჩერებული | კი (შეჩერების შენიშვნით) | არა |
-| `CANCELLED` | გაუქმებული | კი | არა |
+| სტატუსი       | PRD                    | საჯაროა?                 | pledge?                  |
+| ------------- | ---------------------- | ------------------------ | ------------------------ |
+| `DRAFT`       | მოსამზადებელი          | არა                      | არა                      |
+| `IN_REVIEW`   | (ოპერატორის შემოწმება) | არა                      | არა                      |
+| `READY`       | მზადაა დონაციისთვის    | კი                       | არა (დაწყების თარიღამდე) |
+| `FUNDRAISING` | თანხის შეგროვება       | კი                       | **კი**                   |
+| `DISBURSING`  | შეჯერება და გაცემა     | კი                       | არა                      |
+| `CLOSED`      | დახურული               | კი (საბოლოო ანგარიში)    | არა                      |
+| `SUSPENDED`   | შეჩერებული             | კი (შეჩერების შენიშვნით) | არა                      |
+| `CANCELLED`   | გაუქმებული             | კი                       | არა                      |
 
 ### 8.2 გადასვლები
 
 ცხრილი ცხოვრობს `packages/shared/src/rounds/transitions.ts`-ში (ერთი წყარო web-ისა და api-სთვის — UI ღილაკებს ამით აჩვენებს/მალავს).
 
-| საიდან | სად | ვინ | პირობა |
-|---|---|---|---|
-| DRAFT | IN_REVIEW | SCHOOL_ADMIN | ყველა პირობა შევსებულია; recipient და disburser `verifiedAt != null`; თარიღები თანმიმდევრულია |
-| IN_REVIEW | DRAFT | OPERATOR | `reviewNote` სავალდებულო |
-| IN_REVIEW | READY | OPERATOR | — |
-| READY | FUNDRAISING | system / SCHOOL_ADMIN | `now ≥ fundraisingStartsAt` |
-| FUNDRAISING | DISBURSING | system / SCHOOL_ADMIN | `now ≥ fundraisingEndsAt` ან ადრე დახურვა |
-| DISBURSING | CLOSED | SCHOOL_ACCOUNTANT / OPERATOR | `available = 0`, `PLANNED` დაბრუნება არ არის, `PENDING` pledge არ არის; ქმნის `RoundReportSnapshot` |
-| READY, FUNDRAISING | SUSPENDED | OPERATOR, SCHOOL_ADMIN | მიზეზი სავალდებულო; ინახება `statusBeforeSuspend` |
-| SUSPENDED | `statusBeforeSuspend` | OPERATOR | — |
-| DRAFT, IN_REVIEW, READY, FUNDRAISING, SUSPENDED | CANCELLED | OPERATOR | მიზეზი სავალდებულო |
-| CANCELLED | CLOSED | SCHOOL_ACCOUNTANT / OPERATOR | იგივე, რაც DISBURSING→CLOSED |
+| საიდან                                          | სად                   | ვინ                          | პირობა                                                                                              |
+| ----------------------------------------------- | --------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| DRAFT                                           | IN_REVIEW             | SCHOOL_ADMIN                 | ყველა პირობა შევსებულია; recipient და disburser `verifiedAt != null`; თარიღები თანმიმდევრულია       |
+| IN_REVIEW                                       | DRAFT                 | OPERATOR                     | `reviewNote` სავალდებულო                                                                            |
+| IN_REVIEW                                       | READY                 | OPERATOR                     | —                                                                                                   |
+| READY                                           | FUNDRAISING           | system / SCHOOL_ADMIN        | `now ≥ fundraisingStartsAt`                                                                         |
+| FUNDRAISING                                     | DISBURSING            | system / SCHOOL_ADMIN        | `now ≥ fundraisingEndsAt` ან ადრე დახურვა                                                           |
+| DISBURSING                                      | CLOSED                | SCHOOL_ACCOUNTANT / OPERATOR | `available = 0`, `PLANNED` დაბრუნება არ არის, `PENDING` pledge არ არის; ქმნის `RoundReportSnapshot` |
+| READY, FUNDRAISING                              | SUSPENDED             | OPERATOR, SCHOOL_ADMIN       | მიზეზი სავალდებულო; ინახება `statusBeforeSuspend`                                                   |
+| SUSPENDED                                       | `statusBeforeSuspend` | OPERATOR                     | —                                                                                                   |
+| DRAFT, IN_REVIEW, READY, FUNDRAISING, SUSPENDED | CANCELLED             | OPERATOR                     | მიზეზი სავალდებულო                                                                                  |
+| CANCELLED                                       | CLOSED                | SCHOOL_ACCOUNTANT / OPERATOR | იგივე, რაც DISBURSING→CLOSED                                                                        |
 
 შეჩერებული სკოლის (`School.status = SUSPENDED`) რაუნდი ვერ გადადის `IN_REVIEW`, `READY` და `FUNDRAISING` მდგომარეობაში (§9.11).
 
@@ -545,14 +550,14 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 
 ### 8.3 დაშვებული ფინანსური ოპერაციები მდგომარეობის მიხედვით
 
-| ოპერაცია | დაშვებულია |
-|---|---|
-| pledge-ის შექმნა | FUNDRAISING (და `now` ფანჯარაშია, და სკოლა `ACTIVE`-ია) |
-| დონაციის დადასტურება | FUNDRAISING, DISBURSING, SUSPENDED, CANCELLED (თუ `bankDate ≤ fundraisingEndsAt`) |
-| გაცემა | DISBURSING |
-| გადატანა (გამავალი) | DISBURSING, CANCELLED |
-| დაბრუნების გეგმა/დასრულება | DISBURSING, CANCELLED |
-| საკომისიო, შესწორება | ყველა, CLOSED-ის გარდა |
+| ოპერაცია                   | დაშვებულია                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| pledge-ის შექმნა           | FUNDRAISING (და `now` ფანჯარაშია, და სკოლა `ACTIVE`-ია)                           |
+| დონაციის დადასტურება       | FUNDRAISING, DISBURSING, SUSPENDED, CANCELLED (თუ `bankDate ≤ fundraisingEndsAt`) |
+| გაცემა                     | DISBURSING                                                                        |
+| გადატანა (გამავალი)        | DISBURSING, CANCELLED                                                             |
+| დაბრუნების გეგმა/დასრულება | DISBURSING, CANCELLED                                                             |
+| საკომისიო, შესწორება       | ყველა, CLOSED-ის გარდა                                                            |
 
 `CANCELLED` არ ნიშნავს, რომ ფინანსური დამუშავება დასრულდა — თანხა თავდაპირველი პირობებით მუშავდება, სანამ რაუნდი `CLOSED` არ გახდება.
 
@@ -571,20 +576,25 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
    - თუ ამ საიდენტიფიკაციო კოდით სკოლა უკვე არსებობს — 409 `SCHOOL_ALREADY_EXISTS`, და განაცხადი განსახილველი რჩება.
    - მოწვევა 48 საათს მოქმედებს. ბმულის ტოკენი მოწვევის შემთხვევითი `id`-ია.
 4. წარმომადგენელი იღებს მოწვევას (`/invite/[token]`) → magic link-ით შედის.
+   - გვერდი სკოლასა და როლს მხოლოდ შესულ მოწვეულს აჩვენებს. „მიღება“ მას წევრად ხდის, სკოლას სესიაში ააქტიურებს და `/school`-ს ხსნის. აუდიტში იწერება `member.join`: ვინ, რომელ სკოლაში და რა როლით გაწევრიანდა.
+   - სხვა ელფოსტით შესული ნებისმიერ შემთხვევაში 403 `INVITATION_EMAIL_MISMATCH`-ს იღებს და მოწვევის მდგომარეობას ვერ იგებს. მოწვეული: 409 `INVITATION_ALREADY_ACCEPTED`, 410 `INVITATION_EXPIRED`; უცნობი ან გაუქმებული — 404 `INVITATION_NOT_FOUND`.
 5. `/school/settings` — პროფილი და ლოგო; `/school/recipients` — `RecipientEntity` რეკვიზიტები; `/school/members` — ბუღალტრისა და სხვა ადმინის მოწვევა.
 6. ოპერატორი სკოლის დეტალში (`/operator/schools`) ხედავს რეკვიზიტებს სრულად და ადასტურებს (`verifiedAt`) — რეკვიზიტის შეცვლა `verifiedAt`-ს აუქმებს. სიაში მონიშნულია სკოლა, რომელსაც დაუდასტურებელი რეკვიზიტი აქვს.
 
 **სკოლის მონაცემების შეცვლა:**
+
 - SCHOOL_ADMIN ცვლის `slug`-ს, `address`-ს, `description`-სა და ლოგოს.
 - `name`, `registryCode` და `municipalityId` უფლებამოსილების წერილით არის გადამოწმებული, ამიტომ მათ მხოლოდ ოპერატორი ასწორებს.
 
 **slug** (`/schools/[slug]`):
+
 - დამტკიცებისას იქმნება სახელის ლათინური ტრანსლიტერაციით (ეროვნული სისტემა, აპოსტროფების გარეშე); თუ დაკავებულია, ბოლოში ემატება რიცხვი (`-2`, `-3` …). სახელის გასწორება slug-ს არ ცვლის.
 - ფორმატი: 3–60 სიმბოლო, პატარა ლათინური ასოები, ციფრები და დეფისი. `/schools/`-ის ქვეშ არსებული route-ის სახელი (`apply`) დაუშვებელია. წესი `packages/shared`-შია.
 - SCHOOL_ADMIN-ს მისი შეცვლა ნებისმიერ დროს შეუძლია. ყოველი slug `SchoolSlug`-ში რჩება და სხვა სკოლას აღარ მიეცემა (`SCHOOL_SLUG_TAKEN`); თვითონ სკოლას ძველის დაბრუნება შეუძლია.
 - ძველი მისამართი ახალზე გადამისამართდება: `GET /schools/:slug` ძველ slug-ზეც პოულობს სკოლას და ახლანდელ slug-ს აბრუნებს. გადამისამართება დროებითია (307), რადგან მუდმივს ბრაუზერი იმახსოვრებს და ძველი slug-ის დაბრუნებისას წრე შეიკვრებოდა. slug-ის შეცვლისას revalidate ეხება სკოლის ყველა slug-ის tag-ს.
 
 **წევრები:**
+
 - სკოლის წევრი მხოლოდ მოწვევით ხდება. SCHOOL_ADMIN იწვევს `SCHOOL_ACCOUNTANT`-სა და `SCHOOL_ADMIN`-ს და შეუძლია მოლოდინში მყოფი მოწვევის გაუქმება; გაუქმებული ბმული აღარ მუშაობს.
 - SCHOOL_ADMIN შლის წევრს, საკუთარი თავის ჩათვლით. ბოლო SCHOOL_ADMIN-ის წაშლა აკრძალულია (`LAST_SCHOOL_ADMIN`), ერთდროული მოთხოვნების დროსაც.
 - როლის შეცვლა MVP-ში არ არის: წევრი იშლება და ხელახლა იწვევა.
@@ -645,18 +655,18 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 
 `GET /api/v1/rounds/:id/report` — ითვლება ledger-იდან (ISR, tag `round:<id>`):
 
-| ხაზი | წყარო |
-|---|---|
-| დადასტურებული შემოწირულობები და დონორების რაოდენობა | `DONATION_CONFIRMED` (+CORRECTION) |
-| თანხის მიმღები (რეალური) | `Round.recipient` |
-| წინა რაუნდიდან გადმოტანილი | `CARRYOVER_IN` |
-| მომდევნო რაუნდში გადატანილი | `CARRYOVER_OUT` |
-| დადასტურებულად გაცემული სტიპენდიები (ჯამი; რაოდენობა — თუ ≥ 3, სხვაგვარად „1–2“) | `DISBURSEMENT` |
-| გადასახადად დაკავებული | `TAX_WITHHELD` |
-| საკომისიო და ვინ დაფარა | `FEE` + `FeeRecord(SEPARATE_FUNDING)` |
-| დაბრუნებული / დაგეგმილი დაბრუნება | `REFUND` / `Refund(PLANNED)` |
-| დარჩენილი მიზნობრივი ნაშთი (NEW / CARRIED ცალ-ცალკე) | ბალანსები |
-| მდგომარეობა, ბოლო განახლება | `Round.status`, `max(recordedAt)` |
+| ხაზი                                                                             | წყარო                                 |
+| -------------------------------------------------------------------------------- | ------------------------------------- |
+| დადასტურებული შემოწირულობები და დონორების რაოდენობა                              | `DONATION_CONFIRMED` (+CORRECTION)    |
+| თანხის მიმღები (რეალური)                                                         | `Round.recipient`                     |
+| წინა რაუნდიდან გადმოტანილი                                                       | `CARRYOVER_IN`                        |
+| მომდევნო რაუნდში გადატანილი                                                      | `CARRYOVER_OUT`                       |
+| დადასტურებულად გაცემული სტიპენდიები (ჯამი; რაოდენობა — თუ ≥ 3, სხვაგვარად „1–2“) | `DISBURSEMENT`                        |
+| გადასახადად დაკავებული                                                           | `TAX_WITHHELD`                        |
+| საკომისიო და ვინ დაფარა                                                          | `FEE` + `FeeRecord(SEPARATE_FUNDING)` |
+| დაბრუნებული / დაგეგმილი დაბრუნება                                                | `REFUND` / `Refund(PLANNED)`          |
+| დარჩენილი მიზნობრივი ნაშთი (NEW / CARRIED ცალ-ცალკე)                             | ბალანსები                             |
+| მდგომარეობა, ბოლო განახლება                                                      | `Round.status`, `max(recordedAt)`     |
 
 მოლოდინში მყოფი pledge-ების ჯამი **არ** ჩანს „შეგროვებულში“; შეიძლება ჩანდეს ცალკე, მკაფიოდ მონიშნული „დაპირებული, ჯერ დაუდასტურებელი“. `CLOSED`-ზე ანგარიში იყინება `RoundReportSnapshot`-ში.
 
@@ -692,6 +702,9 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 - `BETTER_AUTH_URL` web-ის origin-ია და არა API-ის: წერილის ბმული და Google-ის callback (`<site>/api/auth/callback/google`) rewrites-ით აღწევს API-მდე. `GOOGLE_*` წყვილის გარეშე Google-ით შესვლა გამორთულია.
 - Google-იდან ინახება მხოლოდ ელფოსტა და ანგარიშის იდენტიფიკატორი; სახელი, სურათი და ტოკენები — არა. სესიაში IP მისამართი არ იწერება.
 - სკოლის როლებს Better Auth-ში არცერთი უფლება არ აქვს (არც მოწვევა, არც წევრის ან organization-ის შეცვლა), რადგან `/api/auth/organization/*` ჩვენს წესებსა (§9.1) და აუდიტს გვერდს აუვლიდა. წევრებს მხოლოდ ჩვენი endpoint-ები მართავს. მოწვევას `InvitationsService` ჩვენს ტრანზაქციაში წერს, Better Auth-ის ფორმატით.
+- მოწვევას Better Auth-ის `accept-invitation` იღებს, და მხოლოდ მოწვეული, დადასტურებული ელფოსტით (`requireEmailVerificationOnInvitation`). ნახვა ჩვენი endpoint-ია (`GET /invitation`): Better Auth-ის `get-invitation` ოპერატორის მოწვევას არ აჩვენებს, რადგან ოპერატორი სკოლის წევრი არ არის, და ვადაგასულს მიღებულისგან არ არჩევს.
+  - მიღების აუდიტის ჩანაწერი (`member.join`, `audit-acceptance.ts`) იმავე ტრანზაქციაში იწერება, რომელშიც Better Auth წევრს ქმნის. მოწვევის საკუთარი hook-ები ტრანზაქციის გარეთ სრულდება, ამიტომ ჩანაწერს `databaseHooks.session.update.before` წერს: Better Auth წევრის შექმნისთანავე, იმავე ტრანზაქციაში ააქტიურებს სკოლას. თუ ჩანაწერი ვერ შეინახა, წევრობაც უქმდება და მოწვევა ისევ მისაღებია. მოწვევის `id` ჩანაწერში არ ხვდება, რადგან ის ბმულის ტოკენია.
+- აქტიური organization: მიღებისას ხდება ახალი სკოლა; შესვლისას — ერთადერთი სკოლა, თუ მომხმარებელი მხოლოდ ერთის წევრია (`databaseHooks.session.create`). დანარჩენ შემთხვევაში სკოლას თვითონ ირჩევს (`set-active`, მხოლოდ წევრისთვის).
 - `user.platformRole` დამატებითი ველი (`OPERATOR` | null) — ოპერატორს მხოლოდ CLI ბრძანება ნიშნავს (`pnpm --filter api cli operator:grant <email>`, იხ. `README.md`), UI-დან ან HTTP-ით არა.
 - ოპერატორის 2FA (`two-factor.ts`): `twoFactor` plugin მეორე ფაქტორს მხოლოდ პაროლით შესვლისას ითხოვს, magic link და Google კი მაშინვე სრულ სესიას იძლევა. ამიტომ დადასტურება სესიაზე იწერება (`session.twoFactorVerified`) და მას guard ამოწმებს (§10.2).
   - დადასტურება მხოლოდ იმ სესიას ეხება, რომელშიც კოდი შეიყვანეს. კოდი აპიდანაა (TOTP) ან ერთჯერადი სარეზერვო კოდია; საიდუმლო და სარეზერვო კოდები ბაზაში დაშიფრულია.
@@ -723,27 +736,27 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 
 ### 10.3 უფლებების მატრიცა
 
-| მოქმედება | Guest | DONOR | SCHOOL_ADMIN | SCHOOL_ACCOUNTANT | OPERATOR |
-|---|---|---|---|---|---|
-| კატალოგი, საჯარო ანგარიში, პოსტები | ✓ | ✓ | ✓ | ✓ | ✓ |
-| pledge-ის შექმნა | ✓ | ✓ | ✓ | ✓ | ✓ |
-| საკუთარი დონაციების ისტორია | (ბმულით) | ✓ | | | |
-| სკოლის განაცხადი / შეთავაზება | ✓ | ✓ | | | |
-| სკოლის პროფილი (slug, მისამართი, აღწერა, ლოგო) | | | ✓ | | |
-| სკოლის სახელი, საიდენტიფიკაციო კოდი, მუნიციპალიტეტი | | | | | ✓ |
-| წევრის მოწვევა და მოწვევის გაუქმება | | | ✓ | | ✓ (იწვევს მხოლოდ `SCHOOL_ADMIN`-ს) |
-| წევრის წაშლა | | | ✓ | | |
-| სკოლის შეჩერება/აღდგენა | | | | | ✓ |
-| რეკვიზიტები (რედაქტირება) | | | ✓ | | |
-| რეკვიზიტების ვერიფიკაცია | | | | | ✓ |
-| რაუნდის შექმნა/რედაქტირება/გაგზავნა | | | ✓ | | |
-| რაუნდის დამტკიცება/უარყოფა/შეჩერება/გაუქმება | | | შეჩერება | | ✓ |
-| pledge-ების ნახვა (დონორის ელფოსტით) | | | | ✓ | ✓ |
-| ჩარიცხვის დადასტურება | | | | ✓ | |
-| გაცემა, გადატანა, დაბრუნება, საკომისიო | | | | ✓ | |
-| შესწორება (`CORRECTION`) | | | | ✓ (ოპერატორის დასტურით) | ✓ |
-| პოსტები | | | ✓ | | დამალვა |
-| აუდიტის ჟურნალი | | | საკუთარი სკოლის | საკუთარი სკოლის | ✓ |
+| მოქმედება                                           | Guest    | DONOR | SCHOOL_ADMIN    | SCHOOL_ACCOUNTANT       | OPERATOR                           |
+| --------------------------------------------------- | -------- | ----- | --------------- | ----------------------- | ---------------------------------- |
+| კატალოგი, საჯარო ანგარიში, პოსტები                  | ✓        | ✓     | ✓               | ✓                       | ✓                                  |
+| pledge-ის შექმნა                                    | ✓        | ✓     | ✓               | ✓                       | ✓                                  |
+| საკუთარი დონაციების ისტორია                         | (ბმულით) | ✓     |                 |                         |                                    |
+| სკოლის განაცხადი / შეთავაზება                       | ✓        | ✓     |                 |                         |                                    |
+| სკოლის პროფილი (slug, მისამართი, აღწერა, ლოგო)      |          |       | ✓               |                         |                                    |
+| სკოლის სახელი, საიდენტიფიკაციო კოდი, მუნიციპალიტეტი |          |       |                 |                         | ✓                                  |
+| წევრის მოწვევა და მოწვევის გაუქმება                 |          |       | ✓               |                         | ✓ (იწვევს მხოლოდ `SCHOOL_ADMIN`-ს) |
+| წევრის წაშლა                                        |          |       | ✓               |                         |                                    |
+| სკოლის შეჩერება/აღდგენა                             |          |       |                 |                         | ✓                                  |
+| რეკვიზიტები (რედაქტირება)                           |          |       | ✓               |                         |                                    |
+| რეკვიზიტების ვერიფიკაცია                            |          |       |                 |                         | ✓                                  |
+| რაუნდის შექმნა/რედაქტირება/გაგზავნა                 |          |       | ✓               |                         |                                    |
+| რაუნდის დამტკიცება/უარყოფა/შეჩერება/გაუქმება        |          |       | შეჩერება        |                         | ✓                                  |
+| pledge-ების ნახვა (დონორის ელფოსტით)                |          |       |                 | ✓                       | ✓                                  |
+| ჩარიცხვის დადასტურება                               |          |       |                 | ✓                       |                                    |
+| გაცემა, გადატანა, დაბრუნება, საკომისიო              |          |       |                 | ✓                       |                                    |
+| შესწორება (`CORRECTION`)                            |          |       |                 | ✓ (ოპერატორის დასტურით) | ✓                                  |
+| პოსტები                                             |          |       | ✓               |                         | დამალვა                            |
+| აუდიტის ჟურნალი                                     |          |       | საკუთარი სკოლის | საკუთარი სკოლის         | ✓                                  |
 
 შეჩერებულ სკოლაში წევრების უფლებები იზღუდება (§9.11).
 
@@ -767,6 +780,7 @@ SCHOOL_ADMIN დონორების ელფოსტებს **ვერ
 ### 11.2 Endpoints (MVP)
 
 **საჯარო**
+
 ```
 GET   /municipalities
 GET   /schools?q=&municipalityId=&cursor=  # შეჩერებული სკოლების გარეშე
@@ -782,11 +796,21 @@ POST  /posts/:id/flags                     # Turnstile
 POST  /files/presign                       # მხოლოდ განაცხადის წერილისთვის (Turnstile) ან ავტორიზებულისთვის
 POST  /files/:id/complete                  # presign-ის uploadToken-ით
 ```
+
 **დონორი**
+
 ```
 GET   /me/pledges
 ```
+
+**შესული მომხმარებელი**
+
+```
+GET   /invitation?token=             # სკოლა და როლი, მხოლოდ მოწვეულს; ტოკენი query-შია, რომ ლოგში არ მოხვდეს
+```
+
 **სკოლა** (აქტიური organization-ის კონტექსტში)
+
 ```
 GET/PATCH  /school
 GET   /school/members  ·  DELETE /school/members/:id
@@ -803,7 +827,9 @@ POST  /school/rounds/:id/fees
 GET/POST/PATCH/DELETE /school/posts
 GET   /school/audit-log
 ```
+
 **ოპერატორი**
+
 ```
 GET   /operator/applications?status=  ·  GET /operator/applications/:id   # დეტალი: კონტაქტი და წერილის signed URL
 POST  /operator/applications/:id/approve  ·  POST /operator/applications/:id/reject {reviewNote}
@@ -817,7 +843,9 @@ GET   /operator/flags  ·  POST /operator/posts/:id/hide|unhide
 GET   /operator/suggestions
 GET   /operator/audit-log
 ```
+
 **შიდა**
+
 ```
 POST  /internal/jobs/tick            # X-Job-Secret
 GET   /health
@@ -829,24 +857,26 @@ GET   /health
 
 ### 12.1 Routes
 
-| Route | რენდერი | აღწერა |
-|---|---|---|
-| `/` | ISR | შესავალი, აქტიური რაუნდები, როგორ მუშაობს |
-| `/schools` | SSR (search params) | ძებნა + მუნიციპალიტეტის ფილტრი |
-| `/schools/[slug]` | ISR | სკოლა, პროგრამა, რაუნდები, პოსტები; ძველი slug გადამისამართდება |
-| `/rounds/[id]` | ISR | პირობები, მიმღები, პროგრესი, CTA |
-| `/rounds/[id]/report` | ISR | ფინანსური ანგარიში |
-| `/donate/[roundId]` | client | pledge ფორმა → ინსტრუქცია |
-| `/pledges/[code]` | dynamic | სტუმრის სტატუსი |
-| `/schools/apply`, `/suggest-school` | client | ფორმები |
-| `/login`, `/invite/[token]` | client | Better Auth |
-| `/donor/donations` | client | ისტორია |
-| `/school/…` | client | dashboard, settings, members, recipients, rounds, pledges, disbursements, refunds, posts, audit |
-| `/operator/two-factor` | client | 2FA-ის ჩართვა და კოდის შეყვანა; აქ გადადის ოპერატორი, როცა API `TWO_FACTOR_REQUIRED`-ს აბრუნებს (`OperatorQueryProvider`) |
-| `/operator/…` | client | applications, schools, rounds review, flags, suggestions, audit |
-| `/about`, `/privacy`, `/terms` | static | |
+| Route                               | რენდერი             | აღწერა                                                                                                                    |
+| ----------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `/`                                 | ISR                 | შესავალი, აქტიური რაუნდები, როგორ მუშაობს                                                                                 |
+| `/schools`                          | SSR (search params) | ძებნა + მუნიციპალიტეტის ფილტრი                                                                                            |
+| `/schools/[slug]`                   | ISR                 | სკოლა, პროგრამა, რაუნდები, პოსტები; ძველი slug გადამისამართდება                                                           |
+| `/rounds/[id]`                      | ISR                 | პირობები, მიმღები, პროგრესი, CTA                                                                                          |
+| `/rounds/[id]/report`               | ISR                 | ფინანსური ანგარიში                                                                                                        |
+| `/donate/[roundId]`                 | client              | pledge ფორმა → ინსტრუქცია                                                                                                 |
+| `/pledges/[code]`                   | dynamic             | სტუმრის სტატუსი                                                                                                           |
+| `/schools/apply`, `/suggest-school` | client              | ფორმები                                                                                                                   |
+| `/login`, `/invite/[token]`         | client              | Better Auth                                                                                                               |
+| `/donor/donations`                  | client              | ისტორია                                                                                                                   |
+| `/school/…`                         | client              | dashboard, settings, members, recipients, rounds, pledges, disbursements, refunds, posts, audit                           |
+| `/operator/two-factor`              | client              | 2FA-ის ჩართვა და კოდის შეყვანა; აქ გადადის ოპერატორი, როცა API `TWO_FACTOR_REQUIRED`-ს აბრუნებს (`OperatorQueryProvider`) |
+| `/operator/…`                       | client              | applications, schools, rounds review, flags, suggestions, audit                                                           |
+| `/about`, `/privacy`, `/terms`      | static              |                                                                                                                           |
 
 `src/proxy.ts` (Next.js-ის ყოფილი middleware): `/school/*`, `/operator/*`, `/donor/*` სესიის cookie-ის გარეშე გადადის `/login?callbackURL=…`-ზე. ის მხოლოდ cookie-ის არსებობას ამოწმებს და API-ს არ მიმართავს; სესიისა და როლის საბოლოო შემოწმება ყოველთვის API-შია.
+
+`/school`-ის ჩარჩო (`SchoolFrame`) გვერდს მხოლოდ მაშინ აჩვენებს, როცა სესიას აქტიური სკოლა აქვს; სხვაგვარად სკოლის არჩევას სთავაზობს. სკოლის შეცვლისას გვერდის query cache იცლება.
 
 ### 12.2 პრინციპები
 
@@ -871,9 +901,9 @@ GET   /health
 
 ## 13. ფაილები
 
-| Bucket | შინაარსი | წვდომა |
-|---|---|---|
-| `public` | სკოლის ლოგო, პოსტის ფოტოები (დამუშავებული) | საჯარო URL (CDN) |
+| Bucket    | შინაარსი                                                           | წვდომა                                            |
+| --------- | ------------------------------------------------------------------ | ------------------------------------------------- |
+| `public`  | სკოლის ლოგო, პოსტის ფოტოები (დამუშავებული)                         | საჯარო URL (CDN)                                  |
 | `private` | უფლებამოსილების წერილი, გაცემის/დაბრუნების/საკომისიოს მტკიცებულება | მხოლოდ API-ით, როლის შემოწმებით → signed URL 5 წთ |
 
 ატვირთვის ნაკადი:
@@ -904,23 +934,23 @@ GET   /health
 - **ლოგო** წერილს თან ერთვის (`cid:`), ამიტომ წერილი საიტის მისამართზე არ არის დამოკიდებული.
 - **გარე რესურსი** (ფონტი, სურათი) წერილში არ იტვირთება, რადგან ის მესამე მხარეს წერილის გახსნას შეატყობინებდა; Google Sans მხოლოდ მაშინ ჩანს, თუ მოწყობილობას უკვე აქვს.
 
-| მოვლენა | მიმღები |
-|---|---|
-| magic link, მოწვევა | მომხმარებელი |
-| `pledge.created` — გადარიცხვის ინსტრუქცია + სტატუსის ბმული | დონორი |
-| `donation.confirmed` (ცხადად: „ეს არ არის ფორმალური ქვითარი“) | დონორი |
-| `round.closed` — საბოლოო ანგარიშის ბმული | რაუნდის დონორები |
-| `refund.planned`, `refund.completed` | შესაბამისი დონორი |
-| `pledge.expiring` (1 დღით ადრე) | დონორი |
-| `application.submitted`, `round.submitted`, `post.flagged` | ყველა ოპერატორი (`platformRole = OPERATOR`), თითოეულს ცალკე წერილი; `application.submitted`-ის წერილში მხოლოდ პანელის ბმულია, განაცხადის მონაცემის გარეშე |
-| `application.approved/rejected`, `round.approved/rejected` | სკოლის კონტაქტი / SCHOOL_ADMIN; `application.rejected`-ის წერილში ოპერატორის შენიშვნაა, დამტკიცებისას კი მოწვევა ცალკე წერილად მიდის |
+| მოვლენა                                                       | მიმღები                                                                                                                                                   |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| magic link, მოწვევა                                           | მომხმარებელი                                                                                                                                              |
+| `pledge.created` — გადარიცხვის ინსტრუქცია + სტატუსის ბმული    | დონორი                                                                                                                                                    |
+| `donation.confirmed` (ცხადად: „ეს არ არის ფორმალური ქვითარი“) | დონორი                                                                                                                                                    |
+| `round.closed` — საბოლოო ანგარიშის ბმული                      | რაუნდის დონორები                                                                                                                                          |
+| `refund.planned`, `refund.completed`                          | შესაბამისი დონორი                                                                                                                                         |
+| `pledge.expiring` (1 დღით ადრე)                               | დონორი                                                                                                                                                    |
+| `application.submitted`, `round.submitted`, `post.flagged`    | ყველა ოპერატორი (`platformRole = OPERATOR`), თითოეულს ცალკე წერილი; `application.submitted`-ის წერილში მხოლოდ პანელის ბმულია, განაცხადის მონაცემის გარეშე |
+| `application.approved/rejected`, `round.approved/rejected`    | სკოლის კონტაქტი / SCHOOL_ADMIN; `application.rejected`-ის წერილში ოპერატორის შენიშვნაა, დამტკიცებისას კი მოწვევა ცალკე წერილად მიდის                      |
 
 ---
 
 ## 15. უსაფრთხოება და კონფიდენციალურობა
 
 - **PII მინიმიზაცია:** დონორი — ელფოსტა, არასავალდებულო საჯარო სახელი; სკოლის თანამშრომელი და ოპერატორი — სახელი, ელფოსტა, აუდიტის ჟურნალში შენახული IP მისამართი. ბავშვზე — არაფერი. დონორის საბანკო რეკვიზიტები არ ინახება.
-- **ლოგები:** pino-ს ყოველი დასრულებული სტრიქონი გადის საერთო `redact` ფუნქციაში — `email`, `iban`, `authorization`, `cookie`, `publicName`, token-ები, Postgres-ის უარყოფილი რიგი (`Failing row contains …`), ნებისმიერ სიღრმეზე და ტექსტის შიგნითაც (pino-ს ჩაშენებული `redact` მხოლოდ ფიქსირებულ path-ებს ფარავს); query string ლოგში არ იწერება; Sentry `beforeSend` (web და api) იგივე ფუნქციით `packages/shared`-დან, ხოლო SDK-ის ავტომატური შეგროვება (request body, cookie, header, IP, query) გამორთულია; ელფოსტა ლოგში ჰეშად.
+- **ლოგები:** pino-ს ყოველი დასრულებული სტრიქონი გადის საერთო `redact` ფუნქციაში — `email`, `iban`, `authorization`, `cookie`, `publicName`, token-ები, Postgres-ის უარყოფილი რიგი (`Failing row contains …`), ნებისმიერ სიღრმეზე და ტექსტის შიგნითაც (pino-ს ჩაშენებული `redact` მხოლოდ ფიქსირებულ path-ებს ფარავს); query string ლოგში არ იწერება; `/invite/`-ის შემდეგ მოწვევის ტოკენიც იშლება; Sentry `beforeSend` (web და api) იგივე ფუნქციით `packages/shared`-დან, ხოლო SDK-ის ავტომატური შეგროვება (request body, cookie, header, IP, query) გამორთულია; ელფოსტა ლოგში ჰეშად.
 - **Rate limit:** `@nestjs/throttler` — auth endpoint-ები 5/წთ/IP, pledge 10/სთ/IP, ფორმები 5/სთ/IP. `request.ip`, `request.hostname` და `request.protocol` იმ header-ებიდან მოდის, რომელთა გაყალბება API-ს პირდაპირ გამომძახებელს შეუძლია, ამიტომ მხოლოდ მათზე არ უნდა იყოს დამოკიდებული არც rate limit, არც წვდომის გადაწყვეტილება, და არც ბმული იგება მათგან (ბმულისთვის — ფიქსირებული საბაზო URL env-იდან).
 - **Turnstile** ყველა საჯარო POST-ზე (pledge, განაცხადი, შეთავაზება, flag).
   - API: `@RequireTurnstile()` ტოკენს Cloudflare-ის `siteverify`-ით ამოწმებს. თუ ტოკენი აკლია ან არავალიდურია, ან Cloudflare მიუწვდომელია, პასუხია 403 `TURNSTILE_FAILED`. IP მისამართი Cloudflare-ს არ ეგზავნება.
@@ -951,13 +981,13 @@ GET   /health
 
 ## 17. ტესტირების სტრატეგია
 
-| დონე | ხელსაწყო | რას ფარავს |
-|---|---|---|
-| Unit | Vitest | `packages/shared` (money, transitions, schemas), service-ების წმინდა ლოგიკა, refund allocation |
-| Property | fast-check | ledger ინვარიანტები (§7.5) |
-| Integration | Vitest + Testcontainers (Postgres, MinIO) + Supertest | ყოველი endpoint: ავტორიზაცია, multi-tenant, იდემპოტენტურობა, ტრანზაქციები, trigger-ები |
-| Web component | Vitest + Testing Library + MSW | ფორმები, შეცდომების ჩვენება |
-| E2E | Playwright (staging-ის მსგავს docker გარემოზე) | (1) დონორი: ძებნა → pledge → ბუღალტრის დადასტურება → ჯამი; (2) PRD §7.6-ის ოთხი სცენარი; (3) ონბორდინგი; (4) პოსტი + flag + დამალვა |
+| დონე          | ხელსაწყო                                              | რას ფარავს                                                                                                                          |
+| ------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Unit          | Vitest                                                | `packages/shared` (money, transitions, schemas), service-ების წმინდა ლოგიკა, refund allocation                                      |
+| Property      | fast-check                                            | ledger ინვარიანტები (§7.5)                                                                                                          |
+| Integration   | Vitest + Testcontainers (Postgres, MinIO) + Supertest | ყოველი endpoint: ავტორიზაცია, multi-tenant, იდემპოტენტურობა, ტრანზაქციები, trigger-ები                                              |
+| Web component | Vitest + Testing Library + MSW                        | ფორმები, შეცდომების ჩვენება                                                                                                         |
+| E2E           | Playwright (staging-ის მსგავს docker გარემოზე)        | (1) დონორი: ძებნა → pledge → ბუღალტრის დადასტურება → ჯამი; (2) PRD §7.6-ის ოთხი სცენარი; (3) ონბორდინგი; (4) პოსტი + flag + დამალვა |
 
 წესები: ახალი ფინანსური ლოგიკა — ჯერ ტესტი (TDD); ledger/donations/disbursements/refunds მოდულებში coverage ≥ 90% (CI ამოწმებს); bug fix-ს თან ახლავს რეგრესიის ტესტი.
 
@@ -967,14 +997,14 @@ GET   /health
 
 ### 18.1 გარემოები
 
-| | Local | Staging | Production |
-|---|---|---|---|
-| Web | `next dev` | Vercel (preview ყოველ PR-ზე + staging `main`-დან) | Vercel production (tag `v*`) |
-| API | `nest start --watch` | Render Free (`main`) | Render Free → Starter, თუ ცივი სტარტი პრობლემაა |
-| DB | docker Postgres | Supabase პროექტი #1 | Supabase პროექტი #2 |
-| Storage | MinIO | Supabase Storage #1 | Supabase Storage #2 |
-| Email | Mailpit (SMTP) | Resend (sandbox/ტესტ დომენი) | Resend (საკუთარი დომენი) |
-| Turnstile | ტესტ გასაღებები | ტესტ გასაღებები | რეალური |
+|           | Local                | Staging                                           | Production                                      |
+| --------- | -------------------- | ------------------------------------------------- | ----------------------------------------------- |
+| Web       | `next dev`           | Vercel (preview ყოველ PR-ზე + staging `main`-დან) | Vercel production (tag `v*`)                    |
+| API       | `nest start --watch` | Render Free (`main`)                              | Render Free → Starter, თუ ცივი სტარტი პრობლემაა |
+| DB        | docker Postgres      | Supabase პროექტი #1                               | Supabase პროექტი #2                             |
+| Storage   | MinIO                | Supabase Storage #1                               | Supabase Storage #2                             |
+| Email     | Mailpit (SMTP)       | Resend (sandbox/ტესტ დომენი)                      | Resend (საკუთარი დომენი)                        |
+| Turnstile | ტესტ გასაღებები      | ტესტ გასაღებები                                   | რეალური                                         |
 
 ცნობილი შეზღუდვები (გადამოწმდა 2026-12): Vercel Hobby მხოლოდ არაკომერციული გამოყენებისთვისაა — **production-მდე წერილობით დავადასტუროთ Vercel-თან**, სხვაგვარად Cloudflare Workers (OpenNext) ალტერნატივაა. Render Free იძინებს 15 წთ-ის შემდეგ (≈1 წთ ჩართვა), 750 სთ/თვე workspace-ზე, გამავალი SMTP პორტები (25, 465, 587) დაბლოკილია. Supabase Free: 500 MB DB, 1 GB storage, პაუზა 7 დღის უმოქმედობის შემდეგ, ავტომატური backup არ არის.
 
@@ -1128,13 +1158,13 @@ REVALIDATE_SECRET=
 
 ## 21. ADR-ების ინდექსი
 
-| # | სათაური |
-|---|---|
+| #                                                     | სათაური                                                                    |
+| ----------------------------------------------------- | -------------------------------------------------------------------------- |
 | [0001](adr/0001-bank-transfer-direct-to-recipient.md) | MVP payments: bank transfer directly to the recipient, manual confirmation |
-| [0002](adr/0002-monorepo-next-nest.md) | Monorepo with Next.js web and NestJS API |
-| [0003](adr/0003-postgres-prisma-supabase.md) | PostgreSQL on Supabase with Prisma (not MongoDB) |
-| [0004](adr/0004-append-only-ledger.md) | Append-only ledger in integer tetri |
-| [0005](adr/0005-better-auth.md) | Better Auth inside NestJS; schools as organizations |
-| [0006](adr/0006-zod-openapi-orval.md) | Shared Zod schemas, OpenAPI, orval-generated client |
-| [0007](adr/0007-free-tier-hosting.md) | Free-tier hosting and its constraints |
-| [0008](adr/0008-no-child-pii.md) | No child personal data on the platform |
+| [0002](adr/0002-monorepo-next-nest.md)                | Monorepo with Next.js web and NestJS API                                   |
+| [0003](adr/0003-postgres-prisma-supabase.md)          | PostgreSQL on Supabase with Prisma (not MongoDB)                           |
+| [0004](adr/0004-append-only-ledger.md)                | Append-only ledger in integer tetri                                        |
+| [0005](adr/0005-better-auth.md)                       | Better Auth inside NestJS; schools as organizations                        |
+| [0006](adr/0006-zod-openapi-orval.md)                 | Shared Zod schemas, OpenAPI, orval-generated client                        |
+| [0007](adr/0007-free-tier-hosting.md)                 | Free-tier hosting and its constraints                                      |
+| [0008](adr/0008-no-child-pii.md)                      | No child personal data on the platform                                     |

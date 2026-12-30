@@ -1,6 +1,37 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/api/v1/invitation": {
+      "get": {
+        "operationId": "Invitations_find",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Invitations"
+        ]
+      }
+    },
     "/api/v1/files/presign": {
       "post": {
         "operationId": "Files_presign",
@@ -332,6 +363,26 @@
   "servers": [],
   "components": {
     "schemas": {
+      "InvitationDto_Output": {
+        "type": "object",
+        "properties": {
+          "schoolName": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "SCHOOL_ADMIN",
+              "SCHOOL_ACCOUNTANT"
+            ]
+          }
+        },
+        "required": [
+          "schoolName",
+          "role"
+        ],
+        "additionalProperties": false
+      },
       "PresignFileDto": {
         "type": "object",
         "properties": {

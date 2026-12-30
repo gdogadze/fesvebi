@@ -6,6 +6,20 @@
  */
 import * as zod from 'zod';
 
+export const invitationsFindQueryTokenMin = 1;
+
+
+
+export const InvitationsFindQueryParams = zod.object({
+  "token": zod.string().min(invitationsFindQueryTokenMin)
+})
+
+export const InvitationsFindResponse = zod.object({
+  "schoolName": zod.string(),
+  "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT'])
+})
+
+
 export const FilesPresignHeader = zod.object({
   "X-Turnstile-Token": zod.string().optional()
 })

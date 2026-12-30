@@ -7,7 +7,9 @@ import { defaultAc } from "better-auth/plugins/organization/access";
 import type { Env } from "../../common/config/env";
 import { PlatformRole, SchoolRole } from "../../generated/prisma/enums";
 import type { PrismaClient } from "../../generated/prisma/client";
+import type { AuditService } from "../audit/audit.service";
 import type { MailService } from "../notifications/mail.service";
+import { auditAcceptance, exposeTransactions } from "./audit-acceptance";
 import { INVITATION_HOURS, invitationEmail } from "./invitation-email";
 import { DISABLED_TWO_FACTOR_PATHS, limitTwoFactorAttempts, verifySession } from "./two-factor";
 
@@ -20,7 +22,7 @@ const MAGIC_LINK_MINUTES = 5;
 
 export type Auth = ReturnType<typeof createAuth>;
 
-export function createAuth(env: Env, prisma: PrismaClient, mail: MailService) {
+export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, audit: AuditService) {
   const logger = new Logger("BetterAuth");
   return betterAuth({
     secret: env.BETTER_AUTH_SECRET,
@@ -28,7 +30,10 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService) {
     baseURL: env.BETTER_AUTH_URL,
     basePath: "/api/auth",
     trustedOrigins: [env.BETTER_AUTH_URL],
-    database: prismaAdapter(prisma, { provider: "postgresql", transaction: true }),
+    database: prismaAdapter(exposeTransactions(prisma), {
+      provider: "postgresql",
+      transaction: true,
+    }),
     session: {
       expiresIn: SESSION_DAYS * 24 * 60 * 60,
       updateAge: VISIT_INTERVAL_MINUTES * 60,
@@ -62,6 +67,16 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService) {
     socialProviders: googleProvider(env),
     account: { updateAccountOnSignIn: false },
     databaseHooks: {
+      session: {
+        create: {
+          // Otherwise the only school of a member would have to be chosen after every sign-in.
+          before: async (session) => {
+            const activeOrganizationId = await findOnlyOrganization(prisma, session.userId);
+            if (activeOrganizationId) return { data: { ...session, activeOrganizationId } };
+          },
+        },
+        update: { before: (session, ctx) => auditAcceptance(audit, session, ctx) },
+      },
       account: {
         create: {
           // Google is only asked who the user is. Its tokens are never used, and the ID token
@@ -90,6 +105,9 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService) {
         allowUserToCreateOrganization: false,
         creatorRole: SchoolRole.SCHOOL_ADMIN,
         invitationExpiresIn: INVITATION_HOURS * 60 * 60,
+        // Only the owner of the invited address may accept, and Google can also sign in a user whose
+        // address it has not verified.
+        requireEmailVerificationOnInvitation: true,
         sendInvitationEmail: (invitation) => mail.send(invitationEmail(env, invitation)),
         // No permissions: members are managed only through our own audited endpoints, and Better
         // Auth's `/organization/*` endpoints would go around them.
@@ -135,6 +153,12 @@ async function endIdleStaffSession(prisma: PrismaClient, token: string): Promise
       user: { OR: [{ platformRole: { not: null } }, { members: { some: {} } }] },
     },
   });
+}
+
+/** The organization of a user who is a member of exactly one. */
+async function findOnlyOrganization(prisma: PrismaClient, userId: string): Promise<string | null> {
+  const memberships = await prisma.member.findMany({ where: { userId }, take: 2 });
+  return memberships.length === 1 ? (memberships[0]?.organizationId ?? null) : null;
 }
 
 function googleProvider({ GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET }: Env) {

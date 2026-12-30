@@ -3,6 +3,7 @@ import request from "supertest";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { totpCode } from "../../../test/authenticator-app";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
+import { createInvitation } from "../../../test/factories/invitation.factory";
 import { createSession } from "../../../test/factories/session.factory";
 import { createUser } from "../../../test/factories/user.factory";
 import { sessionCookie } from "../../../test/session-cookie";
@@ -32,8 +33,8 @@ const logged = () => streamWrite.mock.results.map(({ value }) => String(value)).
 
 /** Runs `work` while Better Auth's queries on `table`, which read every column, fail. */
 async function withoutColumn(
-  table: "session" | "verification" | "two_factor",
-  column: "userAgent" | "value" | "backupCodes",
+  table: "session" | "verification" | "two_factor" | "invitation",
+  column: "userAgent" | "value" | "backupCodes" | "role",
   work: () => Promise<unknown>,
 ) {
   await test.prisma.$executeRawUnsafe(
@@ -109,5 +110,32 @@ it("logs 2FA requests and their failures without the secret and the backup codes
   expect(output).toContain('"path":"/api/auth/two-factor/verify-totp"');
   const secret = new URL(setup.totpURI).searchParams.get("secret") as string;
   for (const value of [secret, ...setup.backupCodes]) expect(output).not.toContain(value);
+  expect(consoleError).not.toHaveBeenCalled();
+});
+
+it("logs the opening of an invitation and its failures without the token", async () => {
+  const user = await createUser(test.prisma, { email: "logged-invited@example.com" });
+  const { id: token } = await createInvitation(test.prisma, { email: user.email });
+  const cookie = await sessionCookie(await createSession(test.prisma, { userId: user.id }));
+  const server = test.app.getHttpServer();
+  const view = () => request(server).get("/api/v1/invitation").query({ token }).set({ cookie });
+  const accept = () =>
+    request(server)
+      .post("/api/auth/organization/accept-invitation")
+      .set({ cookie, origin: "http://localhost:3000" })
+      .send({ invitationId: token });
+
+  await withoutColumn("invitation", "role", async () => {
+    await view().expect(500);
+    await accept().expect(500);
+  });
+  await view().expect(200);
+  await accept().expect(200);
+  await view().expect(409);
+
+  const output = logged();
+  expect(output).toContain('"path":"/api/v1/invitation"');
+  expect(output).toContain('"path":"/api/auth/organization/accept-invitation"');
+  for (const secret of [token, user.email]) expect(output).not.toContain(secret);
   expect(consoleError).not.toHaveBeenCalled();
 });

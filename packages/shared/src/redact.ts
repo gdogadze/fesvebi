@@ -19,6 +19,8 @@ const AUTH_SCHEME = /\b(Bearer|Basic)\s{1,8}[^\s"',;]+/gi;
 // Query strings and fragments can carry tokens under any name, so they are dropped completely.
 const URL_QUERY =
   /(\b[a-z][a-z\d+.-]{0,20}:\/\/[^\s?#"'<>]{1,2048}|\/[\w./%~-]{0,512})[?#][^\s"'<>)]+/gi;
+// The page of an invitation has its token in the path. `%2F` when it is a callback of the login.
+const INVITATION_PATH = /((?:\/|%2F)invite(?:\/|%2F))[\w-]{1,256}/gi;
 // `name: value`, `name=value`, JSON (also escaped) and Postgres' `Key ("name")=(value)`.
 const ASSIGNMENT = String.raw`\\?["']?\)?\s{0,8}[=:]\s{0,8}`;
 const QUOTED = String.raw`\\"[^"\\]{0,2048}\\"|"(?:[^"\\]|\\.){0,2048}"|'[^']{0,2048}'`;
@@ -43,6 +45,7 @@ function redactText(text: string, replaceEmail: ReplaceEmail): string {
     .replace(POSTGRES_ROW, `$1${REDACTED}`)
     .replace(URL_PASSWORD, `$1${REDACTED}@`)
     .replace(URL_QUERY, `$1?${REDACTED}`)
+    .replace(INVITATION_PATH, `$1${REDACTED}`)
     .replace(COOKIE_HEADER, `$1: ${REDACTED}`)
     .replace(AUTH_SCHEME, `$1 ${REDACTED}`)
     .replace(PUBLIC_NAME, `$1=${REDACTED}`)
