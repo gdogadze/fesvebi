@@ -2,7 +2,7 @@ import { Body, Controller, Post } from "@nestjs/common";
 import { ZodResponse } from "nestjs-zod";
 import { Public } from "../../common/decorators/public.decorator";
 import { RequireTurnstile } from "../../common/decorators/require-turnstile.decorator";
-import { SchoolApplicationDto, SubmittedApplicationDto } from "./dto/school-application.dto";
+import { ApplicationStateDto, SchoolApplicationDto } from "./dto/school-application.dto";
 import { SchoolApplicationsService } from "./school-applications.service";
 
 @Controller("school-applications")
@@ -12,7 +12,7 @@ export class SchoolApplicationsController {
   @Public()
   @Post()
   @RequireTurnstile()
-  @ZodResponse({ status: 201, type: SubmittedApplicationDto })
+  @ZodResponse({ status: 201, type: ApplicationStateDto })
   submit(@Body() body: SchoolApplicationDto) {
     return this.applications.submit(body);
   }

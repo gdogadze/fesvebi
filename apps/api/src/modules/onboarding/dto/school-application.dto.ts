@@ -1,8 +1,16 @@
 import {
+  applicationDetailSchema,
+  applicationListQuerySchema,
+  applicationPageSchema,
+  applicationStateSchema,
+  rejectApplicationSchema,
   schoolApplicationSchema,
-  submittedApplicationSchema,
 } from "@fesvebi/shared/school-application";
 import { createZodDto } from "nestjs-zod";
 
 export class SchoolApplicationDto extends createZodDto(schoolApplicationSchema) {}
-export class SubmittedApplicationDto extends createZodDto(submittedApplicationSchema) {}
+export class ApplicationStateDto extends createZodDto(applicationStateSchema) {}
+export class ApplicationListQueryDto extends createZodDto(applicationListQuerySchema) {}
+export class ApplicationPageDto extends createZodDto(applicationPageSchema) {}
+export class ApplicationDetailDto extends createZodDto(applicationDetailSchema) {}
+export class RejectApplicationDto extends createZodDto(rejectApplicationSchema) {}

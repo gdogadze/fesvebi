@@ -566,7 +566,10 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
    - წერილი მიიღება, თუ ატვირთვა დასრულებულია, purpose არის `AUTHORIZATION_LETTER` და ფაილი სხვა განაცხადზე მიბმული არ არის; სხვაგვარად 422 `AUTHORIZATION_LETTER_UNUSABLE` (მიზეზი არ ზუსტდება). უცნობი მუნიციპალიტეტი — 422 `MUNICIPALITY_NOT_FOUND`.
    - სტუმარს სესია არ აქვს, ამიტომ ფაილი მისია, თუ მისი `id` იცის: ის შემთხვევითი UUID-ია, რომელსაც presign მხოლოდ ამტვირთველს უბრუნებს. სხვა პასუხში მიუბმელი ფაილის `id` არ უნდა მოხვდეს.
 2. ოპერატორი `/operator/applications` — ხედავს წერილს (signed URL), ამტკიცებს ან უარყოფს შენიშვნით.
+   - განაცხადი ერთხელ განიხილება; განმეორება — 409 `APPLICATION_ALREADY_REVIEWED`. განაცხადის ყოველი გახსნა ახალ ბმულს გასცემს და აუდიტში იწერება, ამიტომ გვერდი განაცხადს თავისით არ ხსნის.
 3. დამტკიცებისას ერთ ტრანზაქციაში: Better Auth organization + `School` (slug სახელიდან იქმნება) + მოწვევა `SCHOOL_ADMIN` როლით კონტაქტის ელფოსტაზე.
+   - თუ ამ საიდენტიფიკაციო კოდით სკოლა უკვე არსებობს — 409 `SCHOOL_ALREADY_EXISTS`, და განაცხადი განსახილველი რჩება.
+   - მოწვევა 48 საათს მოქმედებს. ბმულის ტოკენი მოწვევის შემთხვევითი `id`-ია.
 4. წარმომადგენელი იღებს მოწვევას (`/invite/[token]`) → magic link-ით შედის.
 5. `/school/settings` — პროფილი და ლოგო; `/school/recipients` — `RecipientEntity` რეკვიზიტები; `/school/members` — ბუღალტრისა და სხვა ადმინის მოწვევა.
 6. ოპერატორი სკოლის დეტალში (`/operator/schools`) ხედავს რეკვიზიტებს სრულად და ადასტურებს (`verifiedAt`) — რეკვიზიტის შეცვლა `verifiedAt`-ს აუქმებს. სიაში მონიშნულია სკოლა, რომელსაც დაუდასტურებელი რეკვიზიტი აქვს.
@@ -688,7 +691,7 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 - Magic link ერთჯერადია და 5 წუთს მოქმედებს; ბაზაში მისი ტოკენი ჰეშად ინახება.
 - `BETTER_AUTH_URL` web-ის origin-ია და არა API-ის: წერილის ბმული და Google-ის callback (`<site>/api/auth/callback/google`) rewrites-ით აღწევს API-მდე. `GOOGLE_*` წყვილის გარეშე Google-ით შესვლა გამორთულია.
 - Google-იდან ინახება მხოლოდ ელფოსტა და ანგარიშის იდენტიფიკატორი; სახელი, სურათი და ტოკენები — არა. სესიაში IP მისამართი არ იწერება.
-- სკოლის როლებს Better Auth-ში არცერთი უფლება არ აქვს (არც მოწვევა, არც წევრის ან organization-ის შეცვლა), რადგან `/api/auth/organization/*` ჩვენს წესებსა (§9.1) და აუდიტს გვერდს აუვლიდა. წევრებს მხოლოდ ჩვენი endpoint-ები მართავს.
+- სკოლის როლებს Better Auth-ში არცერთი უფლება არ აქვს (არც მოწვევა, არც წევრის ან organization-ის შეცვლა), რადგან `/api/auth/organization/*` ჩვენს წესებსა (§9.1) და აუდიტს გვერდს აუვლიდა. წევრებს მხოლოდ ჩვენი endpoint-ები მართავს. მოწვევას `InvitationsService` ჩვენს ტრანზაქციაში წერს, Better Auth-ის ფორმატით.
 - `user.platformRole` დამატებითი ველი (`OPERATOR` | null) — ოპერატორს მხოლოდ CLI ბრძანება ნიშნავს (`pnpm --filter api cli operator:grant <email>`, იხ. `README.md`), UI-დან ან HTTP-ით არა.
 - ოპერატორის 2FA (`two-factor.ts`): `twoFactor` plugin მეორე ფაქტორს მხოლოდ პაროლით შესვლისას ითხოვს, magic link და Google კი მაშინვე სრულ სესიას იძლევა. ამიტომ დადასტურება სესიაზე იწერება (`session.twoFactorVerified`) და მას guard ამოწმებს (§10.2).
   - დადასტურება მხოლოდ იმ სესიას ეხება, რომელშიც კოდი შეიყვანეს. კოდი აპიდანაა (TOTP) ან ერთჯერადი სარეზერვო კოდია; საიდუმლო და სარეზერვო კოდები ბაზაში დაშიფრულია.
@@ -756,7 +759,7 @@ SCHOOL_ADMIN დონორების ელფოსტებს **ვერ
 - ყველა DTO = `createZodDto(schema)` `packages/shared`-დან; პასუხებიც Zod სქემით აღიწერება (OpenAPI-ში სწორი ტიპებისთვის).
 - თანხა JSON-ში — **string** (`"50000"` თეთრი), რადგან `BigInt` JSON-ში არ სერიალიზდება; `packages/shared/money` გარდაქმნის.
 - შეცდომის ფორმატი (RFC 9457-ის მსგავსი): `{ type, title, status, code, detail?, errors? }`; `code` — სტაბილური სტრიქონი (`ROUND_NOT_ACCEPTING_PLEDGES`), რომელსაც web `ka.json`-ში თარგმნის.
-- პაგინაცია: cursor (`?cursor=&limit=`).
+- პაგინაცია: cursor (`?cursor=&limit=`), პასუხი — `{ items, nextCursor }`. `nextCursor` შემდეგი გვერდის პირველი ჩანაწერია და არა ამ გვერდის ბოლო: ბოლო შეიძლება ამასობაში ფილტრიდან გავიდეს და მაშინ ერთი ჩანაწერი გამოგვრჩებოდა.
 - ფინანსური POST-ები მოითხოვენ `Idempotency-Key` header-ს.
 - Turnstile-ით დაცული POST-ები მოითხოვენ `X-Turnstile-Token` header-ს (`@RequireTurnstile()`, §15).
 - OpenAPI: `GET /api/v1/openapi.json`; `pnpm gen:api` → `packages/api-client` (orval, TanStack Query hooks + Zod).
@@ -802,7 +805,8 @@ GET   /school/audit-log
 ```
 **ოპერატორი**
 ```
-GET   /operator/applications  ·  POST /operator/applications/:id/approve|reject
+GET   /operator/applications?status=  ·  GET /operator/applications/:id   # დეტალი: კონტაქტი და წერილის signed URL
+POST  /operator/applications/:id/approve  ·  POST /operator/applications/:id/reject {reviewNote}
 GET   /operator/schools  ·  GET/PATCH /operator/schools/:id   # დეტალი: წევრები, მოწვევები, რეკვიზიტები
 POST  /operator/schools/:id/suspend|reactivate
 POST  /operator/schools/:id/invitations  ·  DELETE /operator/schools/:id/invitations/:invitationId
@@ -909,7 +913,7 @@ GET   /health
 | `refund.planned`, `refund.completed` | შესაბამისი დონორი |
 | `pledge.expiring` (1 დღით ადრე) | დონორი |
 | `application.submitted`, `round.submitted`, `post.flagged` | ყველა ოპერატორი (`platformRole = OPERATOR`), თითოეულს ცალკე წერილი; `application.submitted`-ის წერილში მხოლოდ პანელის ბმულია, განაცხადის მონაცემის გარეშე |
-| `application.approved/rejected`, `round.approved/rejected` | სკოლის კონტაქტი / SCHOOL_ADMIN |
+| `application.approved/rejected`, `round.approved/rejected` | სკოლის კონტაქტი / SCHOOL_ADMIN; `application.rejected`-ის წერილში ოპერატორის შენიშვნაა, დამტკიცებისას კი მოწვევა ცალკე წერილად მიდის |
 
 ---
 

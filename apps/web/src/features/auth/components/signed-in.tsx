@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 import { Note } from "@/components/note";
 import { Button } from "@/components/ui/button";
 import { TWO_FACTOR_PATH } from "@/features/auth/callback-path";
-import { authClient } from "@/lib/auth-client";
+import { useSignOut } from "@/features/auth/use-sign-out";
 
 interface SignedInProps {
   email: string;
@@ -17,21 +16,7 @@ interface SignedInProps {
 
 export function SignedIn({ email, needsTwoFactor, onSignedOut }: SignedInProps) {
   const t = useTranslations("login");
-  const [isPending, setIsPending] = useState(false);
-  const [hasFailed, setHasFailed] = useState(false);
-
-  async function signOut() {
-    setIsPending(true);
-    setHasFailed(false);
-    const isSignedOut = await authClient.signOut().then(
-      ({ error }) => !error,
-      () => false,
-    );
-    // The button stays disabled: the login form takes the place of this component.
-    if (isSignedOut) return onSignedOut();
-    setHasFailed(true);
-    setIsPending(false);
-  }
+  const { signOut, isPending, hasFailed } = useSignOut(onSignedOut);
 
   return (
     <>
@@ -41,7 +26,7 @@ export function SignedIn({ email, needsTwoFactor, onSignedOut }: SignedInProps) 
           <Link href={TWO_FACTOR_PATH}>{t("twoFactor")}</Link>
         </Button>
       )}
-      <Button variant="outline" size="lg" disabled={isPending} onClick={() => void signOut()}>
+      <Button variant="outline" size="lg" disabled={isPending} onClick={signOut}>
         {t("signOut")}
       </Button>
       <div aria-live="polite">
