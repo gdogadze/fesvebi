@@ -7,6 +7,7 @@ import { createProgram } from "../../../test/factories/program.factory";
 import { createRecipient } from "../../../test/factories/recipient.factory";
 import { createRound } from "../../../test/factories/round.factory";
 import { createSchool } from "../../../test/factories/school.factory";
+import { Clock } from "../../common/clock";
 import type { RecipientEntity, Round, School } from "../../generated/prisma/client";
 
 const STARTS_AT = firstDayCodec.decode("2027-01-15");
@@ -35,11 +36,11 @@ beforeEach(async () => {
   disburser = await createRecipient(test.prisma, { schoolId, type: "PARTNER" });
 });
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => vi.restoreAllMocks());
 
 afterAll(() => test.app.close());
 
-const setNow = (now: Date) => vi.useFakeTimers({ toFake: ["Date"], now });
+const setNow = (now: Date) => vi.spyOn(test.app.get(Clock), "now").mockReturnValue(now);
 const get = (id: string) => request(test.app.getHttpServer()).get(`/api/v1/rounds/${id}`);
 
 const createFullRound = (overrides: Partial<Round> = {}) =>

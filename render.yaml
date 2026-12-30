@@ -82,5 +82,8 @@ services:
       # The same value as REVALIDATE_SECRET on Vercel.
       - key: WEB_REVALIDATE_SECRET
         sync: false
+      # The same value as the JOB_SECRET secret of GitHub Actions.
+      - key: JOB_SECRET
+        sync: false
       - key: SENTRY_DSN
         sync: false

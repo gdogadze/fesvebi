@@ -1,0 +1,21 @@
+name: Jobs tick
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Only HTTPS, because curl counts a redirect from HTTP as a success.
+      - run: |
+          curl --fail --silent --show-error --proto "=https" \
+            -X POST "$API_URL/api/v1/internal/jobs/tick" -H "X-Job-Secret: $JOB_SECRET"
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          JOB_SECRET: ${{ secrets.JOB_SECRET }}

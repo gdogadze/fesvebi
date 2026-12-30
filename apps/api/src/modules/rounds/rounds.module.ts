@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { Clock } from "../../common/clock";
 import { AuditModule } from "../audit/audit.module";
 import { OperatorRoundsController } from "./operator-rounds.controller";
 import { ProgramsService } from "./programs.service";
@@ -15,7 +16,7 @@ import { SchoolRoundsController } from "./school-rounds.controller";
     SchoolProgramsController,
     SchoolRoundsController,
   ],
-  providers: [ProgramsService, RoundsService],
+  providers: [Clock, ProgramsService, RoundsService],
   exports: [RoundsService],
 })
 export class RoundsModule {}

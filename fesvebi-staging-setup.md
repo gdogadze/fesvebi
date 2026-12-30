@@ -84,6 +84,7 @@ postgresql://postgres.<project-ref>:<password>@<pooler-host>:5432/postgres
 | `RESEND_API_KEY` | From Resend |
 | `WEB_REVALIDATE_URL` | The site's Vercel URL with `/api/revalidate` at the end |
 | `WEB_REVALIDATE_SECRET` | A random string, e.g. from `openssl rand -base64 32` |
+| `JOB_SECRET` | Another random string from `openssl rand -base64 32` |
 | `SENTRY_DSN` | **API** DSN from Sentry |
 
    Render asks only when the Blueprint is created. If the service already exists, add a new variable by hand under the service's **Environment**. `BETTER_AUTH_SECRET` is not in the table because Render generates it.
@@ -169,6 +170,22 @@ gpg --armor --export-secret-keys "Fesvebi staging backup" > /Volumes/<usb-drive>
 
 - [ ] `gh secret list` shows all eight `BACKUP_…` names
 - [ ] The offline copy exists
+
+## Part C: scheduled jobs
+
+The workflow `jobs-tick.yml` calls the API every hour, and fails until both secrets exist. Set them in the terminal of step 7:
+
+```bash
+gh secret set API_URL
+gh secret set JOB_SECRET
+```
+
+| Secret | Value |
+|---|---|
+| `API_URL` | The Render URL, starting with `https://` and without a slash at the end |
+| `JOB_SECRET` | The same value as `JOB_SECRET` in Render |
+
+- [ ] The workflow **Jobs tick**, started by hand in the Actions tab, succeeds
 
 ## Hand back
 
