@@ -2,13 +2,20 @@ import { Module } from "@nestjs/common";
 import { AuditModule } from "../audit/audit.module";
 import { OperatorRoundsController } from "./operator-rounds.controller";
 import { ProgramsService } from "./programs.service";
+import { RoundsController } from "./rounds.controller";
 import { RoundsService } from "./rounds.service";
 import { SchoolProgramsController } from "./school-programs.controller";
 import { SchoolRoundsController } from "./school-rounds.controller";
 
 @Module({
   imports: [AuditModule],
-  controllers: [SchoolProgramsController, SchoolRoundsController, OperatorRoundsController],
+  controllers: [
+    OperatorRoundsController,
+    RoundsController,
+    SchoolProgramsController,
+    SchoolRoundsController,
+  ],
   providers: [ProgramsService, RoundsService],
+  exports: [RoundsService],
 })
 export class RoundsModule {}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import { NextIntlClientProvider } from "next-intl";
@@ -16,6 +16,7 @@ const school = {
   description: "სატესტო აღწერა",
   logoUrl: "https://storage.example/logo",
   suspended: false,
+  rounds: [] as object[],
 };
 
 const server = setupServer();
@@ -38,7 +39,7 @@ afterAll(() => server.close());
 const propsOf = (slug: string) => ({ params: Promise.resolve({ slug }) });
 const open = async (slug = school.slug) =>
   render(
-    <NextIntlClientProvider locale="ka" messages={messages}>
+    <NextIntlClientProvider locale="ka" messages={messages} timeZone="Asia/Tbilisi">
       {await SchoolPage(propsOf(slug))}
     </NextIntlClientProvider>,
   );
@@ -77,6 +78,60 @@ describe("/schools/[slug]", () => {
 
     expect(screen.getByText(messages.schools.suspended)).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(school.name);
+  });
+
+  const round = {
+    id: "openround",
+    number: 2,
+    status: "FUNDRAISING",
+    goalTetri: "50000",
+    fundraisingStartsAt: "2099-01-15",
+    fundraisingEndsAt: "2099-02-15",
+    program: { title: "სატესტო პროგრამა" },
+  };
+  const closed = { ...round, id: "closedround", number: 1, status: "CLOSED" };
+
+  it("lists the public rounds with links to their pages", async () => {
+    answer({ ...school, rounds: [round, closed] });
+
+    await open();
+
+    const list = within(screen.getByRole("region", { name: messages.rounds.title }));
+    const [first, second] = list.getAllByRole("listitem");
+    expect(first?.textContent).toContain(messages.rounds.statuses.FUNDRAISING);
+    expect(first?.textContent).toContain("500,00\u00a0₾");
+    expect(first?.textContent).toContain("შეგროვება სრულდება 15 თებერვალს, 2099");
+    expect(second?.textContent).toContain(messages.rounds.statuses.CLOSED);
+    expect(second?.textContent).not.toContain("₾");
+    expect(
+      list.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["რაუნდის ნახვა: სატესტო პროგრამა, რაუნდი 2", "/rounds/openround"],
+      ["რაუნდის ნახვა: სატესტო პროგრამა, რაუნდი 1", "/rounds/closedround"],
+    ]);
+  });
+
+  it("says when a round starts, but not for a suspended school", async () => {
+    const starts = "შეგროვება დაიწყება 15 იანვარს, 2099";
+    const rounds = [{ ...round, status: "READY" }];
+
+    answer({ ...school, rounds });
+    await open();
+    expect(screen.getByText(starts)).toBeTruthy();
+    cleanup();
+
+    answer({ ...school, rounds, suspended: true });
+    await open();
+    expect(screen.queryByText(starts)).toBeNull();
+    expect(screen.getByRole("link", { name: /რაუნდის ნახვა/ })).toBeTruthy();
+  });
+
+  it("has no section for rounds while there are none", async () => {
+    answer(school);
+
+    await open();
+
+    expect(screen.queryByRole("heading", { name: messages.rounds.title })).toBeNull();
   });
 
   it("redirects an old slug for now, also after the school takes it back", async () => {

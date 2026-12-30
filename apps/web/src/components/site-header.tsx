@@ -11,11 +11,12 @@ import { Button } from "@/components/ui/button";
 import { isWithin } from "@/lib/is-within";
 import { cn } from "@/lib/utils";
 
-/** Marks the link of the open page, and `/schools` also on the page of a school. */
+/** Marks the link of the open page, and `/schools` also on the page of a school or a round. */
 function currentOf(pathname: string, href: string) {
   if (pathname === href) return "page";
   // The application form is not one of the schools.
   if (pathname === "/schools/apply") return undefined;
+  if (href === "/schools" && isWithin(pathname, "/rounds")) return true;
   return isWithin(pathname, href) || undefined;
 }
 

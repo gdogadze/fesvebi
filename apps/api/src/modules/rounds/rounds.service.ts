@@ -1,4 +1,6 @@
-import type { RoundStatus } from "@fesvebi/shared/rounds/status";
+import { isOperationAllowed } from "@fesvebi/shared/rounds/financial-operations";
+import { ROUND_NOT_FOUND } from "@fesvebi/shared/rounds/public-round";
+import { type RoundStatus, roundStatusSchema } from "@fesvebi/shared/rounds/status";
 import {
   PREVIOUS_ROUND_INVALID,
   PREVIOUS_ROUND_TAKEN,
@@ -11,6 +13,7 @@ import {
 import {
   allowedTransitions,
   canResume,
+  isPublicStatus,
   ROUND_TRANSITION_CONDITION_NOT_MET,
   ROUND_TRANSITION_NOT_ALLOWED,
   ROUND_TRANSITION_NOT_AVAILABLE,
@@ -30,7 +33,7 @@ import { isUniqueViolation } from "../../common/errors/is-unique-violation";
 import { newestFirst, toPage } from "../../common/pagination";
 import { PrismaService } from "../../common/prisma.service";
 import { TransactionService } from "../../common/transaction.service";
-import { Prisma, type Round } from "../../generated/prisma/client";
+import { Prisma, type Round, type School } from "../../generated/prisma/client";
 import type { SchoolRole } from "../../generated/prisma/enums";
 import { AuditService } from "../audit/audit.service";
 import type { OperatorRoundListQueryDto, RoundDraftDto, RoundTransitionDto } from "./dto/round.dto";
@@ -43,6 +46,8 @@ export type TransitionActor =
 
 /** A suspended school does not begin to take new money (§9.11). */
 const CLOSED_TO_SUSPENDED_SCHOOL: readonly RoundStatus[] = ["IN_REVIEW", "READY", "FUNDRAISING"];
+
+const PUBLIC_STATUSES = roundStatusSchema.options.filter(isPublicStatus);
 
 /** Not the account: the operator reads bank details only in the detail of the school. */
 const ROUND_RECIPIENT = { legalName: true, type: true, verifiedAt: true } as const;
@@ -85,6 +90,37 @@ export class RoundsService {
       disburser: disburser && withIsoTime(disburser),
       previousRoundNumber: previousRound?.number ?? null,
     }));
+  }
+
+  /** What everyone sees of a round. One that is not public yet looks as if it did not exist. */
+  async findPublic(id: string) {
+    const round = await this.prisma.round.findFirst({
+      where: { id, status: { in: PUBLIC_STATUSES } },
+      include: {
+        program: { include: { school: true } },
+        recipient: { select: { legalName: true, type: true } },
+        disburser: { select: { legalName: true, type: true } },
+      },
+    });
+    if (!round) throw new NotFoundException({ code: ROUND_NOT_FOUND });
+    const { program, termsLockedAt, ...terms } = round;
+    const { name, slug, status } = program.school;
+    return {
+      ...terms,
+      program: { title: program.title, description: program.description },
+      school: { name, slug, suspended: status === "SUSPENDED" },
+      pledgeAllowed: isPledgeAllowed(round, program.school, new Date()),
+      termsLocked: termsLockedAt !== null,
+    };
+  }
+
+  /** The public rounds of a school, the newest first. */
+  listPublic(schoolId: string) {
+    return this.prisma.round.findMany({
+      where: { program: { schoolId }, status: { in: PUBLIC_STATUSES } },
+      orderBy: { number: "desc" },
+      include: { program: { select: { title: true } } },
+    });
   }
 
   /** Adds a draft to the program of the school. */
@@ -202,6 +238,17 @@ export class RoundsService {
       after,
     });
   }
+}
+
+/** §8.3: only while the money is collected, inside its days, and not for a suspended school. */
+function isPledgeAllowed(
+  { status, fundraisingStartsAt, fundraisingEndsAt }: Round,
+  school: School,
+  now: Date,
+): boolean {
+  if (!isOperationAllowed("createPledge", status) || school.status !== "ACTIVE") return false;
+  if (!fundraisingStartsAt || !fundraisingEndsAt) return false;
+  return fundraisingStartsAt <= now && now <= fundraisingEndsAt;
 }
 
 function withIsoTime<Recipient extends { verifiedAt: Date | null }>(recipient: Recipient) {

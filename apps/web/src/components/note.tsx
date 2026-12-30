@@ -1,14 +1,17 @@
-import { TriangleAlert } from "lucide-react";
+import { type LucideIcon, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface NoteProps {
   variant?: "info" | "warning";
+  /** Decorative. A warning has its own. */
+  icon?: LucideIcon;
   children: ReactNode;
 }
 
-export function Note({ variant = "info", children }: NoteProps) {
+export function Note({ variant = "info", icon, children }: NoteProps) {
   const isWarning = variant === "warning";
+  const Icon = isWarning ? TriangleAlert : icon;
   return (
     <div
       className={cn(
@@ -16,8 +19,11 @@ export function Note({ variant = "info", children }: NoteProps) {
         isWarning ? "bg-warning-muted" : "bg-muted",
       )}
     >
-      {isWarning && (
-        <TriangleAlert aria-hidden="true" className="size-5.5 shrink-0 text-destructive" />
+      {Icon && (
+        <Icon
+          aria-hidden="true"
+          className={cn("size-5.5 shrink-0", isWarning && "text-destructive")}
+        />
       )}
       <div>{children}</div>
     </div>

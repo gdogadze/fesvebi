@@ -1,10 +1,13 @@
+import { firstDayCodec, lastDayCodec } from "@fesvebi/shared/day";
+import { roundStatusSchema } from "@fesvebi/shared/rounds/status";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
 import { createFile } from "../../../test/factories/file.factory";
 import { createMunicipality } from "../../../test/factories/municipality.factory";
+import { createProgram } from "../../../test/factories/program.factory";
+import { createRound } from "../../../test/factories/round.factory";
 import { createSchool } from "../../../test/factories/school.factory";
-import type { PublicSchoolDto } from "./dto/public-school.dto";
 import type { SchoolPageDto } from "./dto/school-search.dto";
 
 let test: TestApp;
@@ -15,6 +18,8 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await test.prisma.fileObject.deleteMany();
+  await test.prisma.round.deleteMany();
+  await test.prisma.scholarshipProgram.deleteMany();
   await test.prisma.schoolSlug.deleteMany();
   await test.prisma.school.deleteMany();
   await test.prisma.organization.deleteMany();
@@ -162,7 +167,8 @@ it("has a trigram index on the name of a school", async () => {
 describe("GET /api/v1/schools/:slug", () => {
   const getSchool = (slug: string) =>
     request(test.app.getHttpServer()).get(`/api/v1/schools/${slug}`);
-  const find = async (slug: string) => (await getSchool(slug).expect(200)).body as PublicSchoolDto;
+  const find = async (slug: string) =>
+    (await getSchool(slug).expect(200)).body as { rounds: { status: string }[] };
 
   it("shows everyone the public fields only", async () => {
     const municipality = await createMunicipality(test.prisma);
@@ -185,7 +191,48 @@ describe("GET /api/v1/schools/:slug", () => {
       description: "სატესტო აღწერა",
       logoUrl: `http://unused.invalid/${logo.key}`,
       suspended: false,
+      rounds: [],
     });
+  });
+
+  it("lists its public rounds, the newest first, and no rounds of another school", async () => {
+    const school = await createSchool(test.prisma);
+    const { id: programId } = await createProgram(test.prisma, { schoolId: school.id });
+    const other = await createSchool(test.prisma);
+    const otherProgram = await createProgram(test.prisma, { schoolId: other.id });
+    await createRound(test.prisma, { programId: otherProgram.id, status: "FUNDRAISING" });
+    for (const [index, status] of roundStatusSchema.options.entries()) {
+      await createRound(test.prisma, { programId, number: index + 1, status });
+    }
+    const { id } = await createRound(test.prisma, {
+      programId,
+      number: 9,
+      status: "FUNDRAISING",
+      goalTetri: 100000n,
+      fundraisingStartsAt: firstDayCodec.decode("2027-01-15"),
+      fundraisingEndsAt: lastDayCodec.decode("2027-02-15"),
+      reviewNote: "TEST-NOTE",
+    });
+
+    const { rounds } = await find(school.slug);
+
+    expect(rounds[0]).toEqual({
+      id,
+      number: 9,
+      status: "FUNDRAISING",
+      goalTetri: "100000",
+      fundraisingStartsAt: "2027-01-15",
+      fundraisingEndsAt: "2027-02-15",
+      program: { title: "სატესტო პროგრამა" },
+    });
+    expect(rounds.slice(1).map(({ status }) => status)).toEqual([
+      "CANCELLED",
+      "SUSPENDED",
+      "CLOSED",
+      "DISBURSING",
+      "FUNDRAISING",
+      "READY",
+    ]);
   });
 
   it("finds a school by an old slug and answers with the current one", async () => {
