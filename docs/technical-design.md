@@ -300,7 +300,9 @@ model RecipientEntity {
   accountHolder String; iban String; bankName String
   treasuryCode String?                               // სახაზინო ანგარიშისთვის
   paymentPurposeTemplate String                      // დანიშნულების ტექსტის შაბლონი, {code} ჩანაცვლებით
+  revision Int @default(1)                           // ყოველ ცვლილებაზე იზრდება; ოპერატორი კონკრეტულ ვერსიას ადასტურებს (§9.1)
   verifiedAt DateTime?; verifiedById String?         // ოპერატორი ამოწმებს
+  createdAt DateTime @default(now())
 }
 
 model ScholarshipProgram {
@@ -587,6 +589,13 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 - ლოგო მიიღება, თუ ატვირთვა დასრულებულია, purpose არის `SCHOOL_LOGO` და ფაილი ამავე სკოლისაა; სხვაგვარად 422 `SCHOOL_LOGO_UNUSABLE` (მიზეზი არ ზუსტდება).
 - `name`, `registryCode` და `municipalityId` უფლებამოსილების წერილით არის გადამოწმებული, ამიტომ მათ მხოლოდ ოპერატორი ასწორებს. `PATCH /operator/schools/:id` მხოლოდ გამოგზავნილ ველებს ცვლის; დაკავებული კოდი — 409 `SCHOOL_ALREADY_EXISTS`, უცნობი მუნიციპალიტეტი — 422 `MUNICIPALITY_NOT_FOUND`. ახალი სახელი organization-შიც იწერება, რადგან მოწვევის წერილი და სკოლის პანელი სახელს იქიდან იღებს.
 
+**რეკვიზიტები** (`RecipientEntity`):
+
+- SCHOOL_ADMIN ამატებს და ცვლის; ბუღალტერი მათ ვერ ხედავს. წაშლა MVP-ში არ არის. `PATCH /school/recipients/:id` მხოლოდ გამოგზავნილ ველებს ცვლის; `null` შლის სახაზინო კოდს.
+- `iban` ქართულია (`GE`, 22 სიმბოლო) და მისი საკონტროლო ციფრები მოწმდება; ინახება ჰარების გარეშე. `identificationCode` ორგანიზაციის 9-ნიშნა კოდია (პირადი ნომერი არ მიიღება), `paymentPurposeTemplate` კი `{code}`-ს აუცილებლად შეიცავს. წესი `packages/shared`-შია.
+- ნებისმიერი ველის ცვლილება `verifiedAt`-სა და `verifiedById`-ს აცარიელებს და `revision`-ს ზრდის. იმავე მონაცემების ხელახლა შენახვა ცვლილება არ არის: დადასტურება რჩება და აუდიტში არაფერი იწერება.
+- ოპერატორი იმას ადასტურებს, რასაც ეკრანზე ხედავდა: `POST /operator/recipients/:id/verify` იღებს `revision`-ს. თუ სკოლამ მონაცემები ამასობაში შეცვალა — 409 `RECIPIENT_CHANGED`, და რეკვიზიტი დაუდასტურებელი რჩება. დადასტურების გამეორება არაფერს ცვლის.
+
 **slug** (`/schools/[slug]`):
 
 - დამტკიცებისას იქმნება სახელის ლათინური ტრანსლიტერაციით (ეროვნული სისტემა, აპოსტროფების გარეშე); თუ დაკავებულია, ბოლოში ემატება რიცხვი (`-2`, `-3` …). სახელის გასწორება slug-ს არ ცვლის.
@@ -824,7 +833,7 @@ GET   /invitation?token=             # სკოლა და როლი, მ�
 GET/PATCH  /school
 GET   /school/members  ·  DELETE /school/members/:id
 POST  /school/invitations  ·  DELETE /school/invitations/:id
-GET/POST/PATCH /school/recipients
+GET/POST /school/recipients  ·  PATCH /school/recipients/:id
 GET/POST/PATCH /school/programs
 GET/POST/PATCH /school/rounds  ·  POST /school/rounds/:id/transitions {to, reason?}
 GET   /school/rounds/:id/pledges?status=
@@ -845,7 +854,7 @@ POST  /operator/applications/:id/approve  ·  POST /operator/applications/:id/re
 GET   /operator/schools?status=  ·  GET/PATCH /operator/schools/:id   # დეტალი: წევრები, მოწვევები, რეკვიზიტები
 POST  /operator/schools/:id/suspend|reactivate
 POST  /operator/schools/:id/invitations  ·  DELETE /operator/schools/:id/invitations/:invitationId
-POST  /operator/recipients/:id/verify
+POST  /operator/recipients/:id/verify {revision}
 GET   /operator/rounds?status=  ·  POST /operator/rounds/:id/transitions
 POST  /operator/ledger/:entryId/corrections
 GET   /operator/flags  ·  POST /operator/posts/:id/hide|unhide
@@ -982,6 +991,7 @@ GET   /health
   - `@Audited` მხოლოდ ქმედებას ასახელებს. კონტექსტს (`actorId`, `action`, `ip`) controller-ის მეთოდი `@CurrentAuditContext()`-ით იღებს და service-ს გადასცემს, რომელიც `record(tx, …)`-ს ცვლილების ტრანზაქციაში იძახებს. ორივე დეკორატორი `src/common/decorators/`-შია, რადგან მოდული სხვა მოდულიდან მხოლოდ service-სა და module-ს იღებს.
   - `before`/`after`-ში მხოლოდ `fields`-ში ცხადად ჩამოთვლილი ველები ინახება, დამატებით საერთო `redact`-ით გავლილი. `redact` ვერ ცნობს სახელს, ტელეფონის ნომერსა და პირად ნომერს, ამიტომ ასეთი ველი სიაში არასდროს შედის, ისევე როგორც თავისუფალი ტექსტი: `schoolInternalRef`, მიზეზი, პოსტის სათაური ან ტექსტი, სკოლის სახელი, მისამართი და აღწერა. `school.update`-ში ამიტომ სკოლის ცვლილებიდან მხოლოდ `slug` და `logoFileId` ჩანს, ოპერატორისგან კი — `registryCode` და `municipalityId`; `school.suspend` და `school.reactivate` სტატუსს ინახავს.
   - `member.invite` და `invitation.cancel` სკოლაზე იწერება (`entityType: school`) და მხოლოდ როლს ინახავს: მოწვევის `id` ბმულის ტოკენია, მისამართი კი ელფოსტაა. `member.remove` ინახავს წევრის `id`-ს, `userId`-ს, სკოლასა და როლს.
+  - `recipient.create`, `recipient.update` და `recipient.verify` ინახავს სკოლას, ტიპს, საიდენტიფიკაციო და სახაზინო კოდებს, `revision`-ს, `verifiedAt`-სა და IBAN-ის მხოლოდ ბოლო 4 ციფრს (`accountEnding`), რომ ანგარიშის შეცვლა ჩანდეს. სრული IBAN, სახელები, ბანკი და დანიშნულება არ ინახება.
   - `ip` არის `X-Forwarded-For`-ის პირველი მისამართი (`trust proxy`). მას Vercel ადგენს, მაგრამ ვინც API-ს პირდაპირ Render-ზე მიმართავს, შეუძლია გააყალბოს, ამიტომ მინიშნებაა და არა მტკიცებულება.
 - Request ID (`x-request-id`) ყოველ ლოგსა და Sentry event-ში.
 - `/health` — ბაზის შემოწმებით; GitHub Actions jobs tick ამავდროულად uptime-ის მარტივი შემოწმებაა (ვარდნისას workflow ვარდება → GitHub ელფოსტა).

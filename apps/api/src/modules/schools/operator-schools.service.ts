@@ -16,6 +16,7 @@ import type {
   OperatorSchoolUpdateDto,
 } from "./dto/operator-school.dto";
 import type { PendingInvitationDto } from "./dto/school-members.dto";
+import { RecipientsService } from "./recipients.service";
 import { SchoolMembersService } from "./school-members.service";
 
 /** What the operator does with a school, suspended or not. The operator is not a member of it. */
@@ -25,6 +26,7 @@ export class OperatorSchoolsService {
     private readonly prisma: PrismaService,
     private readonly transactions: TransactionService,
     private readonly members: SchoolMembersService,
+    private readonly recipients: RecipientsService,
     private readonly audit: AuditService,
   ) {}
 
@@ -32,9 +34,15 @@ export class OperatorSchoolsService {
     const rows = await this.prisma.school.findMany({
       ...newestFirst(page),
       where: { status },
-      include: { municipality: true },
+      include: {
+        municipality: true,
+        recipients: { where: { verifiedAt: null }, select: { id: true }, take: 1 },
+      },
     });
-    return toPage(rows, page.limit, summary);
+    return toPage(rows, page.limit, ({ recipients, ...school }) => ({
+      ...summary(school),
+      hasUnverifiedRecipient: recipients.length > 0,
+    }));
   }
 
   async detail(id: string, operatorId: string): Promise<OperatorSchoolDetailDto> {
@@ -44,8 +52,11 @@ export class OperatorSchoolsService {
     });
     if (!school) throw new NotFoundException();
     const { slug, registryCode } = school;
-    const people = await this.members.list(school, operatorId);
-    return { ...summary(school), slug, registryCode, ...people };
+    const [people, recipients] = await Promise.all([
+      this.members.list(school, operatorId),
+      this.recipients.list(id),
+    ]);
+    return { ...summary(school), slug, registryCode, ...people, recipients };
   }
 
   async update(

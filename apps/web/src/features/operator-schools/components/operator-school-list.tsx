@@ -25,9 +25,10 @@ export function OperatorSchoolList({ status, selectedId, onSelect }: OperatorSch
         failed: t("listFailed"),
         empty: t("empty"),
       }}
-      describe={({ name, municipality, createdAt }) => ({
+      describe={({ name, municipality, createdAt, hasUnverifiedRecipient }) => ({
         title: name,
         details: t("addedTo", { municipality: municipality.nameKa, day: formatDay(createdAt) }),
+        waiting: hasUnverifiedRecipient ? t("unverifiedRecipient") : undefined,
       })}
       selectedId={selectedId}
       onSelect={({ id }) => onSelect(id)}

@@ -253,6 +253,40 @@ export const OperatorSuggestionsListResponse = zod.object({
 })
 
 
+export const OperatorRecipientsVerifyParams = zod.object({
+  "id": zod.string()
+})
+
+export const operatorRecipientsVerifyBodyRevisionMin = -9007199254740991;
+export const operatorRecipientsVerifyBodyRevisionMax = 9007199254740991;
+
+
+
+export const OperatorRecipientsVerifyBody = zod.object({
+  "revision": zod.int().min(operatorRecipientsVerifyBodyRevisionMin).max(operatorRecipientsVerifyBodyRevisionMax)
+})
+
+export const operatorRecipientsVerifyResponseRevisionMin = -9007199254740991;
+export const operatorRecipientsVerifyResponseRevisionMax = 9007199254740991;
+
+export const operatorRecipientsVerifyResponseVerifiedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const OperatorRecipientsVerifyResponse = zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['SCHOOL', 'PARTNER']),
+  "legalName": zod.string(),
+  "identificationCode": zod.string(),
+  "accountHolder": zod.string(),
+  "iban": zod.string(),
+  "bankName": zod.string(),
+  "treasuryCode": zod.string().nullable(),
+  "paymentPurposeTemplate": zod.string(),
+  "revision": zod.int().min(operatorRecipientsVerifyResponseRevisionMin).max(operatorRecipientsVerifyResponseRevisionMax),
+  "verifiedAt": zod.iso.datetime({"offset":true}).regex(operatorRecipientsVerifyResponseVerifiedAtRegExp).nullable()
+})
+
+
 export const operatorSchoolsListQueryCursorMin = 1;
 
 export const operatorSchoolsListQueryLimitDefault = 20;
@@ -279,7 +313,8 @@ export const OperatorSchoolsListResponse = zod.object({
   "id": zod.string(),
   "nameKa": zod.string()
 }),
-  "createdAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsListResponseItemsItemCreatedAtRegExp)
+  "createdAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsListResponseItemsItemCreatedAtRegExp),
+  "hasUnverifiedRecipient": zod.boolean()
 })),
   "nextCursor": zod.string().nullable()
 })
@@ -291,6 +326,10 @@ export const OperatorSchoolsDetailParams = zod.object({
 
 export const operatorSchoolsDetailResponseCreatedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 export const operatorSchoolsDetailResponseInvitationsItemExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const operatorSchoolsDetailResponseRecipientsItemRevisionMin = -9007199254740991;
+export const operatorSchoolsDetailResponseRecipientsItemRevisionMax = 9007199254740991;
+
+export const operatorSchoolsDetailResponseRecipientsItemVerifiedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 
 
 export const OperatorSchoolsDetailResponse = zod.object({
@@ -316,6 +355,19 @@ export const OperatorSchoolsDetailResponse = zod.object({
   "email": zod.string(),
   "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
   "expiresAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsDetailResponseInvitationsItemExpiresAtRegExp)
+})),
+  "recipients": zod.array(zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['SCHOOL', 'PARTNER']),
+  "legalName": zod.string(),
+  "identificationCode": zod.string(),
+  "accountHolder": zod.string(),
+  "iban": zod.string(),
+  "bankName": zod.string(),
+  "treasuryCode": zod.string().nullable(),
+  "paymentPurposeTemplate": zod.string(),
+  "revision": zod.int().min(operatorSchoolsDetailResponseRecipientsItemRevisionMin).max(operatorSchoolsDetailResponseRecipientsItemRevisionMax),
+  "verifiedAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsDetailResponseRecipientsItemVerifiedAtRegExp).nullable()
 }))
 })
 
@@ -340,6 +392,10 @@ export const OperatorSchoolsUpdateBody = zod.object({
 
 export const operatorSchoolsUpdateResponseCreatedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 export const operatorSchoolsUpdateResponseInvitationsItemExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const operatorSchoolsUpdateResponseRecipientsItemRevisionMin = -9007199254740991;
+export const operatorSchoolsUpdateResponseRecipientsItemRevisionMax = 9007199254740991;
+
+export const operatorSchoolsUpdateResponseRecipientsItemVerifiedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 
 
 export const OperatorSchoolsUpdateResponse = zod.object({
@@ -365,6 +421,19 @@ export const OperatorSchoolsUpdateResponse = zod.object({
   "email": zod.string(),
   "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
   "expiresAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsUpdateResponseInvitationsItemExpiresAtRegExp)
+})),
+  "recipients": zod.array(zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['SCHOOL', 'PARTNER']),
+  "legalName": zod.string(),
+  "identificationCode": zod.string(),
+  "accountHolder": zod.string(),
+  "iban": zod.string(),
+  "bankName": zod.string(),
+  "treasuryCode": zod.string().nullable(),
+  "paymentPurposeTemplate": zod.string(),
+  "revision": zod.int().min(operatorSchoolsUpdateResponseRecipientsItemRevisionMin).max(operatorSchoolsUpdateResponseRecipientsItemRevisionMax),
+  "verifiedAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsUpdateResponseRecipientsItemVerifiedAtRegExp).nullable()
 }))
 })
 
@@ -375,6 +444,10 @@ export const OperatorSchoolsSuspendParams = zod.object({
 
 export const operatorSchoolsSuspendResponseCreatedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 export const operatorSchoolsSuspendResponseInvitationsItemExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const operatorSchoolsSuspendResponseRecipientsItemRevisionMin = -9007199254740991;
+export const operatorSchoolsSuspendResponseRecipientsItemRevisionMax = 9007199254740991;
+
+export const operatorSchoolsSuspendResponseRecipientsItemVerifiedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 
 
 export const OperatorSchoolsSuspendResponse = zod.object({
@@ -400,6 +473,19 @@ export const OperatorSchoolsSuspendResponse = zod.object({
   "email": zod.string(),
   "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
   "expiresAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsSuspendResponseInvitationsItemExpiresAtRegExp)
+})),
+  "recipients": zod.array(zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['SCHOOL', 'PARTNER']),
+  "legalName": zod.string(),
+  "identificationCode": zod.string(),
+  "accountHolder": zod.string(),
+  "iban": zod.string(),
+  "bankName": zod.string(),
+  "treasuryCode": zod.string().nullable(),
+  "paymentPurposeTemplate": zod.string(),
+  "revision": zod.int().min(operatorSchoolsSuspendResponseRecipientsItemRevisionMin).max(operatorSchoolsSuspendResponseRecipientsItemRevisionMax),
+  "verifiedAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsSuspendResponseRecipientsItemVerifiedAtRegExp).nullable()
 }))
 })
 
@@ -410,6 +496,10 @@ export const OperatorSchoolsReactivateParams = zod.object({
 
 export const operatorSchoolsReactivateResponseCreatedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 export const operatorSchoolsReactivateResponseInvitationsItemExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const operatorSchoolsReactivateResponseRecipientsItemRevisionMin = -9007199254740991;
+export const operatorSchoolsReactivateResponseRecipientsItemRevisionMax = 9007199254740991;
+
+export const operatorSchoolsReactivateResponseRecipientsItemVerifiedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 
 
 export const OperatorSchoolsReactivateResponse = zod.object({
@@ -435,6 +525,19 @@ export const OperatorSchoolsReactivateResponse = zod.object({
   "email": zod.string(),
   "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
   "expiresAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsReactivateResponseInvitationsItemExpiresAtRegExp)
+})),
+  "recipients": zod.array(zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['SCHOOL', 'PARTNER']),
+  "legalName": zod.string(),
+  "identificationCode": zod.string(),
+  "accountHolder": zod.string(),
+  "iban": zod.string(),
+  "bankName": zod.string(),
+  "treasuryCode": zod.string().nullable(),
+  "paymentPurposeTemplate": zod.string(),
+  "revision": zod.int().min(operatorSchoolsReactivateResponseRecipientsItemRevisionMin).max(operatorSchoolsReactivateResponseRecipientsItemRevisionMax),
+  "verifiedAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsReactivateResponseRecipientsItemVerifiedAtRegExp).nullable()
 }))
 })
 
@@ -566,4 +669,132 @@ export const SchoolProfileUpdateResponse = zod.object({
   "description": zod.string().nullable(),
   "logoUrl": zod.url().nullable(),
   "status": zod.enum(['ACTIVE', 'SUSPENDED'])
+})
+
+
+export const schoolRecipientsListResponseRevisionMin = -9007199254740991;
+export const schoolRecipientsListResponseRevisionMax = 9007199254740991;
+
+export const schoolRecipientsListResponseVerifiedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const SchoolRecipientsListResponseItem = zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['SCHOOL', 'PARTNER']),
+  "legalName": zod.string(),
+  "identificationCode": zod.string(),
+  "accountHolder": zod.string(),
+  "iban": zod.string(),
+  "bankName": zod.string(),
+  "treasuryCode": zod.string().nullable(),
+  "paymentPurposeTemplate": zod.string(),
+  "revision": zod.int().min(schoolRecipientsListResponseRevisionMin).max(schoolRecipientsListResponseRevisionMax),
+  "verifiedAt": zod.iso.datetime({"offset":true}).regex(schoolRecipientsListResponseVerifiedAtRegExp).nullable()
+})
+export const SchoolRecipientsListResponse = zod.array(SchoolRecipientsListResponseItem)
+
+
+export const schoolRecipientsCreateBodyLegalNameMin = 1;
+export const schoolRecipientsCreateBodyLegalNameMax = 200;
+
+export const schoolRecipientsCreateBodyIdentificationCodeRegExp = new RegExp('^\\d{9}$');
+export const schoolRecipientsCreateBodyAccountHolderMin = 1;
+export const schoolRecipientsCreateBodyAccountHolderMax = 200;
+
+export const schoolRecipientsCreateBodyIbanRegExp = new RegExp('^GE\\d{2}[A-Z]{2}\\d{16}$');
+export const schoolRecipientsCreateBodyBankNameMin = 1;
+export const schoolRecipientsCreateBodyBankNameMax = 100;
+
+export const schoolRecipientsCreateBodyTreasuryCodeRegExp = new RegExp('^\\d{6,20}$');
+export const schoolRecipientsCreateBodyPaymentPurposeTemplateRegExp = new RegExp('\\{code\\}');
+
+export const schoolRecipientsCreateBodyPaymentPurposeTemplateMin = 1;
+export const schoolRecipientsCreateBodyPaymentPurposeTemplateMax = 140;
+
+
+
+export const SchoolRecipientsCreateBody = zod.object({
+  "type": zod.enum(['SCHOOL', 'PARTNER']),
+  "legalName": zod.string().min(schoolRecipientsCreateBodyLegalNameMin).max(schoolRecipientsCreateBodyLegalNameMax),
+  "identificationCode": zod.string().regex(schoolRecipientsCreateBodyIdentificationCodeRegExp),
+  "accountHolder": zod.string().min(schoolRecipientsCreateBodyAccountHolderMin).max(schoolRecipientsCreateBodyAccountHolderMax),
+  "iban": zod.string().regex(schoolRecipientsCreateBodyIbanRegExp),
+  "bankName": zod.string().min(schoolRecipientsCreateBodyBankNameMin).max(schoolRecipientsCreateBodyBankNameMax),
+  "treasuryCode": zod.string().regex(schoolRecipientsCreateBodyTreasuryCodeRegExp).nullish(),
+  "paymentPurposeTemplate": zod.stringFormat('includes', schoolRecipientsCreateBodyPaymentPurposeTemplateRegExp).min(schoolRecipientsCreateBodyPaymentPurposeTemplateMin).max(schoolRecipientsCreateBodyPaymentPurposeTemplateMax)
+})
+
+export const schoolRecipientsCreateResponseRevisionMin = -9007199254740991;
+export const schoolRecipientsCreateResponseRevisionMax = 9007199254740991;
+
+export const schoolRecipientsCreateResponseVerifiedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const SchoolRecipientsCreateResponse = zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['SCHOOL', 'PARTNER']),
+  "legalName": zod.string(),
+  "identificationCode": zod.string(),
+  "accountHolder": zod.string(),
+  "iban": zod.string(),
+  "bankName": zod.string(),
+  "treasuryCode": zod.string().nullable(),
+  "paymentPurposeTemplate": zod.string(),
+  "revision": zod.int().min(schoolRecipientsCreateResponseRevisionMin).max(schoolRecipientsCreateResponseRevisionMax),
+  "verifiedAt": zod.iso.datetime({"offset":true}).regex(schoolRecipientsCreateResponseVerifiedAtRegExp).nullable()
+})
+
+
+export const SchoolRecipientsUpdateParams = zod.object({
+  "id": zod.string()
+})
+
+export const schoolRecipientsUpdateBodyLegalNameMin = 1;
+export const schoolRecipientsUpdateBodyLegalNameMax = 200;
+
+export const schoolRecipientsUpdateBodyIdentificationCodeRegExp = new RegExp('^\\d{9}$');
+export const schoolRecipientsUpdateBodyAccountHolderMin = 1;
+export const schoolRecipientsUpdateBodyAccountHolderMax = 200;
+
+export const schoolRecipientsUpdateBodyIbanRegExp = new RegExp('^GE\\d{2}[A-Z]{2}\\d{16}$');
+export const schoolRecipientsUpdateBodyBankNameMin = 1;
+export const schoolRecipientsUpdateBodyBankNameMax = 100;
+
+export const schoolRecipientsUpdateBodyTreasuryCodeRegExp = new RegExp('^\\d{6,20}$');
+export const schoolRecipientsUpdateBodyPaymentPurposeTemplateRegExp = new RegExp('\\{code\\}');
+
+export const schoolRecipientsUpdateBodyPaymentPurposeTemplateMin = 1;
+export const schoolRecipientsUpdateBodyPaymentPurposeTemplateMax = 140;
+
+
+
+export const SchoolRecipientsUpdateBody = zod.object({
+  "type": zod.enum(['SCHOOL', 'PARTNER']).optional(),
+  "legalName": zod.string().min(schoolRecipientsUpdateBodyLegalNameMin).max(schoolRecipientsUpdateBodyLegalNameMax).optional(),
+  "identificationCode": zod.string().regex(schoolRecipientsUpdateBodyIdentificationCodeRegExp).optional(),
+  "accountHolder": zod.string().min(schoolRecipientsUpdateBodyAccountHolderMin).max(schoolRecipientsUpdateBodyAccountHolderMax).optional(),
+  "iban": zod.string().regex(schoolRecipientsUpdateBodyIbanRegExp).optional(),
+  "bankName": zod.string().min(schoolRecipientsUpdateBodyBankNameMin).max(schoolRecipientsUpdateBodyBankNameMax).optional(),
+  "treasuryCode": zod.string().regex(schoolRecipientsUpdateBodyTreasuryCodeRegExp).nullish(),
+  "paymentPurposeTemplate": zod.stringFormat('includes', schoolRecipientsUpdateBodyPaymentPurposeTemplateRegExp).min(schoolRecipientsUpdateBodyPaymentPurposeTemplateMin).max(schoolRecipientsUpdateBodyPaymentPurposeTemplateMax).optional()
+})
+
+export const schoolRecipientsUpdateResponseRevisionMin = -9007199254740991;
+export const schoolRecipientsUpdateResponseRevisionMax = 9007199254740991;
+
+export const schoolRecipientsUpdateResponseVerifiedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const SchoolRecipientsUpdateResponse = zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['SCHOOL', 'PARTNER']),
+  "legalName": zod.string(),
+  "identificationCode": zod.string(),
+  "accountHolder": zod.string(),
+  "iban": zod.string(),
+  "bankName": zod.string(),
+  "treasuryCode": zod.string().nullable(),
+  "paymentPurposeTemplate": zod.string(),
+  "revision": zod.int().min(schoolRecipientsUpdateResponseRevisionMin).max(schoolRecipientsUpdateResponseRevisionMax),
+  "verifiedAt": zod.iso.datetime({"offset":true}).regex(schoolRecipientsUpdateResponseVerifiedAtRegExp).nullable()
 })

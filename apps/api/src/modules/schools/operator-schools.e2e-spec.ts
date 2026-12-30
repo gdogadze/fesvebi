@@ -172,6 +172,7 @@ describe("GET /operator/schools", () => {
         name: newest.name,
         municipality,
         createdAt: newest.createdAt.toISOString(),
+        hasUnverifiedRecipient: false,
       },
     ]);
     expect(ids(rest)).toEqual(older.map(({ id }) => id));

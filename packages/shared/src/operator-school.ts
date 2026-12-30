@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { municipalitySchema } from "./municipality.js";
 import { pageQuerySchema, pageSchema } from "./pagination.js";
+import { recipientEntityDetailSchema } from "./recipient.js";
 import { schoolStatusSchema } from "./school.js";
 import { schoolApplicationSchema } from "./school-application.js";
 import { schoolInvitationSchema, schoolMembersSchema } from "./school-members.js";
@@ -9,8 +10,7 @@ export const operatorSchoolListQuerySchema = pageQuerySchema.extend({
   status: schoolStatusSchema.optional(),
 });
 
-/** A school in the operator's list. */
-export const operatorSchoolSummarySchema = z.object({
+const operatorSchoolSchema = z.object({
   id: z.string(),
   status: schoolStatusSchema,
   name: z.string(),
@@ -18,12 +18,19 @@ export const operatorSchoolSummarySchema = z.object({
   createdAt: z.iso.datetime(),
 });
 
+/** A school in the operator's list. */
+export const operatorSchoolSummarySchema = operatorSchoolSchema.extend({
+  /** The operator has bank details to verify. */
+  hasUnverifiedRecipient: z.boolean(),
+});
+
 export const operatorSchoolPageSchema = pageSchema(operatorSchoolSummarySchema);
 
-export const operatorSchoolDetailSchema = operatorSchoolSummarySchema.extend({
+export const operatorSchoolDetailSchema = operatorSchoolSchema.extend({
   slug: z.string(),
   registryCode: z.string(),
   ...schoolMembersSchema.shape,
+  recipients: z.array(recipientEntityDetailSchema),
 });
 
 const { schoolName, registryCode, municipalityId } = schoolApplicationSchema.shape;

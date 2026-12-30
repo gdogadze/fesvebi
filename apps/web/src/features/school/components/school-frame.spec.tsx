@@ -5,7 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
 
-const { school: text, panel, schoolMembers, schoolProfile, schoolRoles } = messages;
+const { school: text, panel, recipients, schoolMembers, schoolProfile, schoolRoles } = messages;
 const FIRST = { id: "test-1", name: "სატესტო სკოლა 1", role: "SCHOOL_ADMIN" };
 const SECOND = { id: "test-2", name: "სატესტო სკოლა 2", role: "SCHOOL_ACCOUNTANT" };
 
@@ -108,16 +108,19 @@ describe("SchoolFrame", () => {
   it.each([
     ["shows", "SCHOOL_ADMIN", 1],
     ["hides", "SCHOOL_ACCOUNTANT", 0],
-  ])("%s the members and the settings in the menu of a %s", async (_name, role, count) => {
-    state.schools = [{ ...FIRST, role }];
-    await renderFrame();
+  ])(
+    "%s the members, the bank details and the settings in the menu of a %s",
+    async (_name, role, count) => {
+      state.schools = [{ ...FIRST, role }];
+      await renderFrame();
 
-    await screen.findByText("Page");
+      await screen.findByText("Page");
 
-    for (const { title: name } of [schoolMembers, schoolProfile]) {
-      expect(screen.queryAllByRole("link", { name })).toHaveLength(count);
-    }
-  });
+      for (const { title: name } of [schoolMembers, recipients, schoolProfile]) {
+        expect(screen.queryAllByRole("link", { name })).toHaveLength(count);
+      }
+    },
+  );
 
   it("tells the members of a suspended school that they can only read", async () => {
     state = { ...state, schools: [FIRST, SECOND], suspendedId: FIRST.id };

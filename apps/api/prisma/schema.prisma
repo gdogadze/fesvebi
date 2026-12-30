@@ -65,6 +65,7 @@ model User {
   invitations          Invitation[]
   files                FileObject[]
   reviewedApplications SchoolApplication[]
+  verifiedRecipients   RecipientEntity[]
 
   @@unique([email])
   @@map("user")
@@ -210,6 +211,7 @@ model School {
   files          FileObject[]
   applications   SchoolApplication[]
   slugs          SchoolSlug[]
+  recipients     RecipientEntity[]
 
   @@map("school")
 }
@@ -223,6 +225,39 @@ model SchoolSlug {
 
   @@index([schoolId])
   @@map("school_slug")
+}
+
+enum RecipientType {
+  SCHOOL
+  PARTNER
+}
+
+/// The bank details of an organization that receives or pays out the money of a school.
+model RecipientEntity {
+  id                     String        @id @default(cuid())
+  schoolId               String
+  school                 School        @relation(fields: [schoolId], references: [id])
+  type                   RecipientType
+  legalName              String
+  identificationCode     String
+  accountHolder          String
+  /// Without spaces.
+  iban                   String
+  bankName               String
+  /// Only for an account in the treasury.
+  treasuryCode           String?
+  /// `{code}` stands for the reference code of a donation.
+  paymentPurposeTemplate String
+  /// Grows with every change of the details. The operator verifies one revision, not the row.
+  revision               Int           @default(1)
+  /// Every change of the details empties it.
+  verifiedAt             DateTime?
+  verifiedById           String?
+  verifiedBy             User?         @relation(fields: [verifiedById], references: [id])
+  createdAt              DateTime      @default(now())
+
+  @@index([schoolId])
+  @@map("recipient_entity")
 }
 
 enum FileBucket {

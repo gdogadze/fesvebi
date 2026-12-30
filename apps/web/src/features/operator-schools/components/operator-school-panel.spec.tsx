@@ -12,7 +12,7 @@ import { OperatorSchoolPanel } from "./operator-school-panel";
 const router = { replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
-const { operatorSchools: text, schoolMembers, municipality, errors, panel } = messages;
+const { operatorSchools: text, recipients, schoolMembers, municipality, errors, panel } = messages;
 const API = `${location.origin}/api/v1`;
 const MUNICIPALITIES = [
   { id: "test-1", nameKa: "სატესტო მუნიციპალიტეტი 1" },
@@ -33,6 +33,22 @@ const INVITATION = {
   expiresAt: "2027-02-02T21:00:00.000Z",
 } as const;
 
+const RECIPIENT = {
+  id: "test-recipient",
+  type: "PARTNER",
+  legalName: "სატესტო პარტნიორი",
+  identificationCode: "000000001",
+  accountHolder: "სატესტო მფლობელი",
+  // Made up: no bank has the code XX.
+  iban: "GE57XX0000000000001234",
+  bankName: "სატესტო ბანკი",
+  treasuryCode: null,
+  paymentPurposeTemplate: "შემოწირულობა {code}",
+  revision: 3,
+  verifiedAt: null,
+} as const;
+const VERIFIED_AT = "2027-01-10T10:00:00.000Z";
+
 type School = OperatorSchoolDetailDtoOutput;
 let schools: School[];
 /** The changes that reached the API. */
@@ -49,7 +65,12 @@ const server = setupServer(
   http.get(`${API}/operator/schools`, ({ request }) => {
     const status = new URL(request.url).searchParams.get("status");
     return HttpResponse.json({
-      items: schools.filter((school) => school.status === status),
+      items: schools
+        .filter((school) => school.status === status)
+        .map(({ recipients: details, ...school }) => ({
+          ...school,
+          hasUnverifiedRecipient: details.some(({ verifiedAt }) => !verifiedAt),
+        })),
       nextCursor: null,
     });
   }),
@@ -79,6 +100,12 @@ const server = setupServer(
     change(params.id, { invitations: [] });
     return new HttpResponse(null, { status: 204 });
   }),
+  http.post(`${API}/operator/recipients/:id/verify`, async ({ request }) => {
+    sent.push({ path: "verify", body: await request.json() });
+    const verified = { ...RECIPIENT, verifiedAt: VERIFIED_AT };
+    change("test-1", { recipients: [verified] });
+    return HttpResponse.json(verified);
+  }),
 );
 
 const refuse = (method: "patch" | "post" | "delete", path: string, status: number, code: string) =>
@@ -102,6 +129,7 @@ beforeEach(() => {
     registryCode: "000000000",
     members: [MEMBER],
     invitations: [INVITATION],
+    recipients: [],
   }));
   sent = [];
   router.replace.mockClear();
@@ -250,6 +278,98 @@ describe("correcting the data", () => {
     fireEvent.click(button(text.save));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledOnce());
+  });
+});
+
+describe("the bank details", () => {
+  const { verification } = text;
+  const details = () => screen.getByRole("list", { name: text.recipients }).textContent;
+
+  async function askToVerify() {
+    const name = verification.actionOf.replace("{name}", RECIPIENT.legalName);
+    fireEvent.click(button(name));
+    const dialog = await screen.findByRole("alertdialog", { name: verification.title });
+    return {
+      dialog,
+      confirm: () =>
+        fireEvent.click(within(dialog).getByRole("button", { name: verification.action })),
+    };
+  }
+
+  it("say when there are none, and then nothing waits in the list", async () => {
+    renderPanel();
+    await open(1);
+
+    expect(screen.getByText(text.noRecipients)).toBeTruthy();
+    expect(screen.queryByText(text.unverifiedRecipient)).toBeNull();
+  });
+
+  it("show in full and are verified after a question", async () => {
+    change("test-1", { recipients: [RECIPIENT] });
+    renderPanel();
+    await open(1);
+    expect(listed()[0]).toContain(text.unverifiedRecipient);
+    expect(listed()[1]).not.toContain(text.unverifiedRecipient);
+    expect(details()).toContain("GE57 XX00 0000 0000 0012 34");
+    expect(details()).toContain(RECIPIENT.paymentPurposeTemplate);
+    expect(screen.getByText(recipients.unverified).className).not.toContain("confirmed");
+
+    const { dialog, confirm } = await askToVerify();
+    expect(dialog.textContent).toContain("GE57 XX00 0000 0000 0012 34");
+    expect(sent).toEqual([]);
+    confirm();
+
+    const note = await screen.findByText(verification.done.replace("{name}", RECIPIENT.legalName));
+    expect(sent).toEqual([{ path: "verify", body: { revision: RECIPIENT.revision } }]);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByText(recipients.verified).className).toContain("text-confirmed");
+    expect(screen.queryByText(recipients.unverified)).toBeNull();
+    // The dialog gives the focus back a moment after it closes.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.activeElement?.contains(note)).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+    await waitFor(() => expect(listed()[0]).not.toContain(text.unverifiedRecipient));
+  });
+
+  it("show again, unverified, when the school has changed them meanwhile", async () => {
+    server.use(
+      http.post(`${API}/operator/recipients/:id/verify`, () =>
+        HttpResponse.json({ code: "RECIPIENT_CHANGED" }, { status: 409 }),
+      ),
+    );
+    change("test-1", { recipients: [RECIPIENT] });
+    renderPanel();
+    await open(1);
+    const { confirm } = await askToVerify();
+    change("test-1", {
+      recipients: [{ ...RECIPIENT, iban: "GE58XX0000000000005678", revision: 4 }],
+    });
+
+    confirm();
+
+    expect(await screen.findByText(errors.RECIPIENT_CHANGED)).toBeTruthy();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(details()).toContain("GE58 XX00 0000 0000 0056 78");
+    expect(screen.getByText(recipients.unverified)).toBeTruthy();
+  });
+
+  it("stay unverified when the request fails, and the dialog says so", async () => {
+    server.use(
+      http.post(`${API}/operator/recipients/:id/verify`, () =>
+        HttpResponse.json({ code: "INTERNAL_SERVER_ERROR" }, { status: 500 }),
+      ),
+    );
+    change("test-1", { recipients: [RECIPIENT] });
+    renderPanel();
+    await open(1);
+    const { dialog, confirm } = await askToVerify();
+
+    confirm();
+
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert").textContent).toBe(verification.failed),
+    );
+    expect(screen.getByText(recipients.unverified)).toBeTruthy();
   });
 });
 

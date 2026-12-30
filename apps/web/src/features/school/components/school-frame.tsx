@@ -102,6 +102,7 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
         active?.role === "SCHOOL_ADMIN"
           ? [
               { href: "/school/members", label: t("schoolMembers.title") },
+              { href: "/school/recipients", label: t("recipients.title") },
               { href: "/school/settings", label: t("schoolProfile.title") },
             ]
           : []

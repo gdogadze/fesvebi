@@ -246,6 +246,45 @@ export interface SuggestionPageDtoOutput {
   nextCursor: string | null;
 }
 
+export interface RecipientVerificationDto {
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  revision: number;
+}
+
+export type RecipientDetailDtoOutputType = typeof RecipientDetailDtoOutputType[keyof typeof RecipientDetailDtoOutputType];
+
+
+export const RecipientDetailDtoOutputType = {
+  SCHOOL: 'SCHOOL',
+  PARTNER: 'PARTNER',
+} as const;
+
+export interface RecipientDetailDtoOutput {
+  id: string;
+  type: RecipientDetailDtoOutputType;
+  legalName: string;
+  identificationCode: string;
+  accountHolder: string;
+  iban: string;
+  bankName: string;
+  /** @nullable */
+  treasuryCode: string | null;
+  paymentPurposeTemplate: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  revision: number;
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+     */
+  verifiedAt: string | null;
+}
+
 export type OperatorSchoolPageDtoOutputItemsItemStatus = typeof OperatorSchoolPageDtoOutputItemsItemStatus[keyof typeof OperatorSchoolPageDtoOutputItemsItemStatus];
 
 
@@ -266,6 +305,7 @@ export type OperatorSchoolPageDtoOutputItemsItem = {
   municipality: OperatorSchoolPageDtoOutputItemsItemMunicipality;
   /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
   createdAt: string;
+  hasUnverifiedRecipient: boolean;
 };
 
 export interface OperatorSchoolPageDtoOutput {
@@ -319,6 +359,37 @@ export type OperatorSchoolDetailDtoOutputInvitationsItem = {
   expiresAt: string;
 };
 
+export type OperatorSchoolDetailDtoOutputRecipientsItemType = typeof OperatorSchoolDetailDtoOutputRecipientsItemType[keyof typeof OperatorSchoolDetailDtoOutputRecipientsItemType];
+
+
+export const OperatorSchoolDetailDtoOutputRecipientsItemType = {
+  SCHOOL: 'SCHOOL',
+  PARTNER: 'PARTNER',
+} as const;
+
+export type OperatorSchoolDetailDtoOutputRecipientsItem = {
+  id: string;
+  type: OperatorSchoolDetailDtoOutputRecipientsItemType;
+  legalName: string;
+  identificationCode: string;
+  accountHolder: string;
+  iban: string;
+  bankName: string;
+  /** @nullable */
+  treasuryCode: string | null;
+  paymentPurposeTemplate: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  revision: number;
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+     */
+  verifiedAt: string | null;
+};
+
 export interface OperatorSchoolDetailDtoOutput {
   id: string;
   status: OperatorSchoolDetailDtoOutputStatus;
@@ -330,6 +401,7 @@ export interface OperatorSchoolDetailDtoOutput {
   registryCode: string;
   members: OperatorSchoolDetailDtoOutputMembersItem[];
   invitations: OperatorSchoolDetailDtoOutputInvitationsItem[];
+  recipients: OperatorSchoolDetailDtoOutputRecipientsItem[];
 }
 
 export interface OperatorSchoolUpdateDto {
@@ -463,6 +535,90 @@ export interface SchoolProfileUpdateDto {
   description?: string | null;
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
   logoFileId?: string;
+}
+
+export type RecipientDtoType = typeof RecipientDtoType[keyof typeof RecipientDtoType];
+
+
+export const RecipientDtoType = {
+  SCHOOL: 'SCHOOL',
+  PARTNER: 'PARTNER',
+} as const;
+
+export interface RecipientDto {
+  type: RecipientDtoType;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  legalName: string;
+  /** @pattern ^\d{9}$ */
+  identificationCode: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  accountHolder: string;
+  /** @pattern ^GE\d{2}[A-Z]{2}\d{16}$ */
+  iban: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  bankName: string;
+  /**
+     * @nullable
+     * @pattern ^\d{6,20}$
+     */
+  treasuryCode?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 140
+     * @pattern \{code\}
+     */
+  paymentPurposeTemplate: string;
+}
+
+export type RecipientUpdateDtoType = typeof RecipientUpdateDtoType[keyof typeof RecipientUpdateDtoType];
+
+
+export const RecipientUpdateDtoType = {
+  SCHOOL: 'SCHOOL',
+  PARTNER: 'PARTNER',
+} as const;
+
+export interface RecipientUpdateDto {
+  type?: RecipientUpdateDtoType;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  legalName?: string;
+  /** @pattern ^\d{9}$ */
+  identificationCode?: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  accountHolder?: string;
+  /** @pattern ^GE\d{2}[A-Z]{2}\d{16}$ */
+  iban?: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  bankName?: string;
+  /**
+     * @nullable
+     * @pattern ^\d{6,20}$
+     */
+  treasuryCode?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 140
+     * @pattern \{code\}
+     */
+  paymentPurposeTemplate?: string;
 }
 
 export type InvitationsFindParams = {
@@ -1760,6 +1916,92 @@ export function useOperatorSuggestionsList<TData = Awaited<ReturnType<typeof ope
 
 
 
+export const getOperatorRecipientsVerifyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/operator/recipients/${id}/verify`
+}
+
+export const operatorRecipientsVerify = async (id: string,
+    recipientVerificationDto: RecipientVerificationDto, options?: RequestInit): Promise<RecipientDetailDtoOutput> => {
+
+  const res = await fetch(getOperatorRecipientsVerifyUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(recipientVerificationDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: RecipientDetailDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getOperatorRecipientsVerifyMutationKey = () => ['operatorRecipientsVerify'] as const;
+
+export const getOperatorRecipientsVerifyMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorRecipientsVerify>>, TError,OperatorRecipientsVerifyMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof operatorRecipientsVerify>>, TError,OperatorRecipientsVerifyMutationVariables, TContext> => {
+
+const mutationKey = getOperatorRecipientsVerifyMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof operatorRecipientsVerify>>, OperatorRecipientsVerifyMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  operatorRecipientsVerify(id,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OperatorRecipientsVerifyMutationResult = NonNullable<Awaited<ReturnType<typeof operatorRecipientsVerify>>>
+    export type OperatorRecipientsVerifyMutationBody = RecipientVerificationDto
+    export type OperatorRecipientsVerifyMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type OperatorRecipientsVerifyMutationVariables = {id: string;data: RecipientVerificationDto}
+
+    export const useOperatorRecipientsVerify = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorRecipientsVerify>>, TError,OperatorRecipientsVerifyMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof operatorRecipientsVerify>>,
+        TError,
+        OperatorRecipientsVerifyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOperatorRecipientsVerifyMutationOptions(options), queryClient);
+    }
+
 export const getOperatorSchoolsListUrl = (params?: OperatorSchoolsListParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -2982,4 +3224,287 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
         TContext
       > => {
       return useMutation(getSchoolProfileUpdateMutationOptions(options), queryClient);
+    }
+
+export const getSchoolRecipientsListUrl = () => {
+
+
+
+
+  return `/api/v1/school/recipients`
+}
+
+export const schoolRecipientsList = async ( options?: RequestInit): Promise<RecipientDetailDtoOutput[]> => {
+
+  const res = await fetch(getSchoolRecipientsListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: RecipientDetailDtoOutput[] = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolRecipientsListQueryKey = () => {
+    const queryKey = [
+    `/api/v1/school/recipients`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof schoolRecipientsList>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getSchoolRecipientsListQueryOptions = <TData = Awaited<ReturnType<typeof schoolRecipientsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolRecipientsList>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSchoolRecipientsListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof schoolRecipientsList>>> = ({ signal }) => schoolRecipientsList({ signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schoolRecipientsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolRecipientsList>>, TError> }
+}
+
+export type SchoolRecipientsListQueryResult = NonNullable<Awaited<ReturnType<typeof schoolRecipientsList>>>
+export type SchoolRecipientsListQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useSchoolRecipientsList<TData = Awaited<ReturnType<typeof schoolRecipientsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolRecipientsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof schoolRecipientsList>>,
+          TError,
+          Awaited<ReturnType<typeof schoolRecipientsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolRecipientsList>>, TError> }
+export function useSchoolRecipientsList<TData = Awaited<ReturnType<typeof schoolRecipientsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolRecipientsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof schoolRecipientsList>>,
+          TError,
+          Awaited<ReturnType<typeof schoolRecipientsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolRecipientsList>>, TError> }
+export function useSchoolRecipientsList<TData = Awaited<ReturnType<typeof schoolRecipientsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolRecipientsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolRecipientsList>>, TError> }
+export function useSchoolRecipientsList<TData = Awaited<ReturnType<typeof schoolRecipientsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolRecipientsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolRecipientsList>>, TError> } {
+
+  const queryOptions = getSchoolRecipientsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolRecipientsList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSchoolRecipientsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/school/recipients`
+}
+
+export const schoolRecipientsCreate = async (recipientDto: RecipientDto, options?: RequestInit): Promise<RecipientDetailDtoOutput> => {
+
+  const res = await fetch(getSchoolRecipientsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(recipientDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: RecipientDetailDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolRecipientsCreateMutationKey = () => ['schoolRecipientsCreate'] as const;
+
+export const getSchoolRecipientsCreateMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolRecipientsCreate>>, TError,SchoolRecipientsCreateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof schoolRecipientsCreate>>, TError,SchoolRecipientsCreateMutationVariables, TContext> => {
+
+const mutationKey = getSchoolRecipientsCreateMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schoolRecipientsCreate>>, SchoolRecipientsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  schoolRecipientsCreate(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SchoolRecipientsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof schoolRecipientsCreate>>>
+    export type SchoolRecipientsCreateMutationBody = RecipientDto
+    export type SchoolRecipientsCreateMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type SchoolRecipientsCreateMutationVariables = {data: RecipientDto}
+
+    export const useSchoolRecipientsCreate = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolRecipientsCreate>>, TError,SchoolRecipientsCreateMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof schoolRecipientsCreate>>,
+        TError,
+        SchoolRecipientsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSchoolRecipientsCreateMutationOptions(options), queryClient);
+    }
+
+export const getSchoolRecipientsUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/school/recipients/${id}`
+}
+
+export const schoolRecipientsUpdate = async (id: string,
+    recipientUpdateDto: RecipientUpdateDto, options?: RequestInit): Promise<RecipientDetailDtoOutput> => {
+
+  const res = await fetch(getSchoolRecipientsUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(recipientUpdateDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: RecipientDetailDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolRecipientsUpdateMutationKey = () => ['schoolRecipientsUpdate'] as const;
+
+export const getSchoolRecipientsUpdateMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolRecipientsUpdate>>, TError,SchoolRecipientsUpdateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof schoolRecipientsUpdate>>, TError,SchoolRecipientsUpdateMutationVariables, TContext> => {
+
+const mutationKey = getSchoolRecipientsUpdateMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schoolRecipientsUpdate>>, SchoolRecipientsUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  schoolRecipientsUpdate(id,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SchoolRecipientsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof schoolRecipientsUpdate>>>
+    export type SchoolRecipientsUpdateMutationBody = RecipientUpdateDto
+    export type SchoolRecipientsUpdateMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type SchoolRecipientsUpdateMutationVariables = {id: string;data: RecipientUpdateDto}
+
+    export const useSchoolRecipientsUpdate = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolRecipientsUpdate>>, TError,SchoolRecipientsUpdateMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof schoolRecipientsUpdate>>,
+        TError,
+        SchoolRecipientsUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSchoolRecipientsUpdateMutationOptions(options), queryClient);
     }

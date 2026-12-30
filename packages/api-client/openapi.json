@@ -427,6 +427,46 @@
         ]
       }
     },
+    "/api/v1/operator/recipients/{id}/verify": {
+      "post": {
+        "operationId": "OperatorRecipients_verify",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipientVerificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipientDetailDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OperatorRecipients"
+        ]
+      }
+    },
     "/api/v1/operator/schools": {
       "get": {
         "operationId": "OperatorSchools_list",
@@ -825,6 +865,99 @@
         },
         "tags": [
           "SchoolProfile"
+        ]
+      }
+    },
+    "/api/v1/school/recipients": {
+      "get": {
+        "operationId": "SchoolRecipients_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecipientDetailDto_Output"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SchoolRecipients"
+        ]
+      },
+      "post": {
+        "operationId": "SchoolRecipients_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipientDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipientDetailDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SchoolRecipients"
+        ]
+      }
+    },
+    "/api/v1/school/recipients/{id}": {
+      "patch": {
+        "operationId": "SchoolRecipients_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipientUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipientDetailDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SchoolRecipients"
         ]
       }
     }
@@ -1288,6 +1421,81 @@
         ],
         "additionalProperties": false
       },
+      "RecipientVerificationDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "revision"
+        ]
+      },
+      "RecipientDetailDto_Output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SCHOOL",
+              "PARTNER"
+            ]
+          },
+          "legalName": {
+            "type": "string"
+          },
+          "identificationCode": {
+            "type": "string"
+          },
+          "accountHolder": {
+            "type": "string"
+          },
+          "iban": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "treasuryCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "paymentPurposeTemplate": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "legalName",
+          "identificationCode",
+          "accountHolder",
+          "iban",
+          "bankName",
+          "treasuryCode",
+          "paymentPurposeTemplate",
+          "revision",
+          "verifiedAt"
+        ],
+        "additionalProperties": false
+      },
       "OperatorSchoolPageDto_Output": {
         "type": "object",
         "properties": {
@@ -1329,6 +1537,9 @@
                   "type": "string",
                   "format": "date-time",
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "hasUnverifiedRecipient": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -1336,7 +1547,8 @@
                 "status",
                 "name",
                 "municipality",
-                "createdAt"
+                "createdAt",
+                "hasUnverifiedRecipient"
               ],
               "additionalProperties": false
             }
@@ -1462,6 +1674,71 @@
               ],
               "additionalProperties": false
             }
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "SCHOOL",
+                    "PARTNER"
+                  ]
+                },
+                "legalName": {
+                  "type": "string"
+                },
+                "identificationCode": {
+                  "type": "string"
+                },
+                "accountHolder": {
+                  "type": "string"
+                },
+                "iban": {
+                  "type": "string"
+                },
+                "bankName": {
+                  "type": "string"
+                },
+                "treasuryCode": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "paymentPurposeTemplate": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "verifiedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "legalName",
+                "identificationCode",
+                "accountHolder",
+                "iban",
+                "bankName",
+                "treasuryCode",
+                "paymentPurposeTemplate",
+                "revision",
+                "verifiedAt"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -1473,7 +1750,8 @@
           "slug",
           "registryCode",
           "members",
-          "invitations"
+          "invitations",
+          "recipients"
         ],
         "additionalProperties": false
       },
@@ -1704,6 +1982,109 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      },
+      "RecipientDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "SCHOOL",
+              "PARTNER"
+            ]
+          },
+          "legalName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "identificationCode": {
+            "type": "string",
+            "pattern": "^\\d{9}$"
+          },
+          "accountHolder": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "iban": {
+            "type": "string",
+            "pattern": "^GE\\d{2}[A-Z]{2}\\d{16}$"
+          },
+          "bankName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "treasuryCode": {
+            "type": "string",
+            "pattern": "^\\d{6,20}$",
+            "nullable": true
+          },
+          "paymentPurposeTemplate": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 140,
+            "format": "includes",
+            "pattern": "\\{code\\}"
+          }
+        },
+        "required": [
+          "type",
+          "legalName",
+          "identificationCode",
+          "accountHolder",
+          "iban",
+          "bankName",
+          "paymentPurposeTemplate"
+        ]
+      },
+      "RecipientUpdateDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "SCHOOL",
+              "PARTNER"
+            ]
+          },
+          "legalName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "identificationCode": {
+            "type": "string",
+            "pattern": "^\\d{9}$"
+          },
+          "accountHolder": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "iban": {
+            "type": "string",
+            "pattern": "^GE\\d{2}[A-Z]{2}\\d{16}$"
+          },
+          "bankName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "treasuryCode": {
+            "type": "string",
+            "pattern": "^\\d{6,20}$",
+            "nullable": true
+          },
+          "paymentPurposeTemplate": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 140,
+            "format": "includes",
+            "pattern": "\\{code\\}"
           }
         }
       }
