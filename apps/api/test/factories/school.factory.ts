@@ -21,6 +21,7 @@ export async function createSchool(
       name,
       organizationId,
       municipalityId,
+      slugs: { create: { slug } },
     },
   });
 }

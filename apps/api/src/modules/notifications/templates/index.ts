@@ -1,5 +1,8 @@
 import type { ReactElement } from "react";
+import { applicationApprovedEmail } from "./application-approved";
+import { applicationRejectedEmail } from "./application-rejected";
 import { applicationSubmittedEmail } from "./application-submitted";
+import { invitationEmail } from "./invitation";
 import { magicLinkEmail } from "./magic-link";
 import { testEmail } from "./test-email";
 
@@ -10,7 +13,10 @@ export interface EmailTemplate<Props> {
 }
 
 const definitions = {
+  applicationApproved: applicationApprovedEmail,
+  applicationRejected: applicationRejectedEmail,
   applicationSubmitted: applicationSubmittedEmail,
+  invitation: invitationEmail,
   magicLink: magicLinkEmail,
   test: testEmail,
 };

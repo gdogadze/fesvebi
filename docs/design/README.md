@@ -76,11 +76,15 @@ See `screens/components.png` for all of them, with the texts for every round and
 
 - **Button** (`components/ui/button.tsx`): pill. `lg` 56 px for the main action of a public page, `default` 48 px, `sm` 44 px in panels. One filled button per view; the rest are `outline` or links. `destructive` is a Carrot outline.
 - **Input**: 54 px high, 12 px radius, label above, hint or error below and tied to the field with `aria-describedby`. An error has an icon and text.
+- **Textarea** (`components/ui/textarea.tsx`): the border, radius and text of the input, three rows high.
 - **Card**: white, 16 px radius, 1 px Rule outline, no shadow.
 - **Note** (`components/note.tsx`): Parsnip for information, Peach with an icon for warnings. The pages of a suspended school and its rounds open with a warning: „სკოლა დროებით შეჩერებულია და ახალ თანხას არ იღებს. უკვე მიღებული თანხის ანგარიში ისევ ჩანს.“
 - **Login states** (not drawn): the result of an action is a Note between the two buttons of `login`: Parsnip for the sent link, Peach for an expired link or a failed sign-in. A signed-in visitor sees the email and one outline button to sign out instead of the form.
 - **Operator 2FA** (not drawn): the column of `login`. Setup is one page with three steps: the QR code with its key, the backup codes on Parsnip, and the field for the first code. Later only the field, with an outline button to use a backup code instead. On `/login` an operator who still needs 2FA sees a filled button to this page above the sign-out button.
 - **File field** (`features/files/components/file-upload.tsx`): the dashed box of `school-application`. The upload starts as soon as a file is chosen. Below the box: the file name while it uploads, then the name with a Leaf check, or the error; the button becomes „სხვა ფაილის არჩევა“.
+- **Panel frame** (`components/panel-frame.tsx`): the sidebar of `operator-applications`. Below 1024 px it is the header of `school-pledge-confirm-phone`, and its button opens the sidebar as a menu under it.
+- **List and detail** (`operator-applications`): nothing is open until the operator chooses an item. Below 1024 px the detail opens under the list and takes the focus. A longer list ends with an outline button „მეტის ჩვენება“.
+- **Reviewed application** (not drawn): instead of the note field and the buttons, the decision with its day (Leaf check or Carrot cross) and the note of a rejection.
 - **Application sent** (not drawn): the form of `school-application` gives way to a page title, one sentence and a Note with the address where the answer will come.
 - **Turnstile** (`components/turnstile-widget.tsx`): right above the submit button (on `donate`, above the bank fee note). The dashed box of the screens shows until Cloudflare's widget replaces it at the same size, 65 px high and full width; below 300 px of width it is the compact 150 × 140 px one. The text inside the widget is Cloudflare's, which has no Georgian.
 - **Root steps**: a vertical list of steps joined by the line above. Used on home, transfer instructions, pledge status and round dates; horizontal in panels for the round status.

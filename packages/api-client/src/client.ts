@@ -99,19 +99,112 @@ export interface SchoolApplicationDto {
   authorizationLetterFileId: string;
 }
 
-export type SubmittedApplicationDtoOutputStatus = typeof SubmittedApplicationDtoOutputStatus[keyof typeof SubmittedApplicationDtoOutputStatus];
+export type ApplicationStateDtoOutputStatus = typeof ApplicationStateDtoOutputStatus[keyof typeof ApplicationStateDtoOutputStatus];
 
 
-export const SubmittedApplicationDtoOutputStatus = {
+export const ApplicationStateDtoOutputStatus = {
   SUBMITTED: 'SUBMITTED',
   APPROVED: 'APPROVED',
   REJECTED: 'REJECTED',
 } as const;
 
-export interface SubmittedApplicationDtoOutput {
+export interface ApplicationStateDtoOutput {
   id: string;
-  status: SubmittedApplicationDtoOutputStatus;
+  status: ApplicationStateDtoOutputStatus;
 }
+
+export type ApplicationPageDtoOutputItemsItemStatus = typeof ApplicationPageDtoOutputItemsItemStatus[keyof typeof ApplicationPageDtoOutputItemsItemStatus];
+
+
+export const ApplicationPageDtoOutputItemsItemStatus = {
+  SUBMITTED: 'SUBMITTED',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+} as const;
+
+export type ApplicationPageDtoOutputItemsItemMunicipality = {
+  id: string;
+  nameKa: string;
+};
+
+export type ApplicationPageDtoOutputItemsItem = {
+  id: string;
+  status: ApplicationPageDtoOutputItemsItemStatus;
+  schoolName: string;
+  municipality: ApplicationPageDtoOutputItemsItemMunicipality;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+};
+
+export interface ApplicationPageDtoOutput {
+  items: ApplicationPageDtoOutputItemsItem[];
+  /** @nullable */
+  nextCursor: string | null;
+}
+
+export type ApplicationDetailDtoOutputStatus = typeof ApplicationDetailDtoOutputStatus[keyof typeof ApplicationDetailDtoOutputStatus];
+
+
+export const ApplicationDetailDtoOutputStatus = {
+  SUBMITTED: 'SUBMITTED',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+} as const;
+
+export type ApplicationDetailDtoOutputMunicipality = {
+  id: string;
+  nameKa: string;
+};
+
+export interface ApplicationDetailDtoOutput {
+  id: string;
+  status: ApplicationDetailDtoOutputStatus;
+  schoolName: string;
+  municipality: ApplicationDetailDtoOutputMunicipality;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  registryCode: string;
+  contactName: string;
+  contactEmail: string;
+  /** @nullable */
+  contactPhone: string | null;
+  letterUrl: string;
+  /** @nullable */
+  reviewNote: string | null;
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+     */
+  reviewedAt: string | null;
+}
+
+export interface RejectApplicationDto {
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+  reviewNote: string;
+}
+
+export type OperatorApplicationsListParams = {
+  /** @minLength 1 */
+  cursor?: string;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  status?: OperatorApplicationsListStatus;
+};
+
+export type OperatorApplicationsListStatus = typeof OperatorApplicationsListStatus[keyof typeof OperatorApplicationsListStatus];
+
+
+export const OperatorApplicationsListStatus = {
+  SUBMITTED: 'SUBMITTED',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+} as const;
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
@@ -552,7 +645,7 @@ export const getSchoolApplicationsSubmitUrl = () => {
   return `/api/v1/school-applications`
 }
 
-export const schoolApplicationsSubmit = async (schoolApplicationDto: SchoolApplicationDto, options?: RequestInit): Promise<SubmittedApplicationDtoOutput> => {
+export const schoolApplicationsSubmit = async (schoolApplicationDto: SchoolApplicationDto, options?: RequestInit): Promise<ApplicationStateDtoOutput> => {
 
   const res = await fetch(getSchoolApplicationsSubmitUrl(),
   {
@@ -576,7 +669,7 @@ export const schoolApplicationsSubmit = async (schoolApplicationDto: SchoolAppli
     }
     throw err;
   }
-  const data: SubmittedApplicationDtoOutput = body ? JSON.parse(body) : {}
+  const data: ApplicationStateDtoOutput = body ? JSON.parse(body) : {}
   return data
 }
 
@@ -627,4 +720,406 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
         TContext
       > => {
       return useMutation(getSchoolApplicationsSubmitMutationOptions(options), queryClient);
+    }
+
+export const getOperatorApplicationsListUrl = (params?: OperatorApplicationsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/operator/applications?${stringifiedParams}` : `/api/v1/operator/applications`
+}
+
+export const operatorApplicationsList = async (params?: OperatorApplicationsListParams, options?: RequestInit): Promise<ApplicationPageDtoOutput> => {
+
+  const res = await fetch(getOperatorApplicationsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: ApplicationPageDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getOperatorApplicationsListQueryKey = (params?: OperatorApplicationsListParams,) => {
+    const queryKey = [
+    `/api/v1/operator/applications`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof operatorApplicationsList>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getOperatorApplicationsListQueryOptions = <TData = Awaited<ReturnType<typeof operatorApplicationsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(params?: OperatorApplicationsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorApplicationsList>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOperatorApplicationsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof operatorApplicationsList>>> = ({ signal }) => operatorApplicationsList(params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof operatorApplicationsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorApplicationsList>>, TError> }
+}
+
+export type OperatorApplicationsListQueryResult = NonNullable<Awaited<ReturnType<typeof operatorApplicationsList>>>
+export type OperatorApplicationsListQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useOperatorApplicationsList<TData = Awaited<ReturnType<typeof operatorApplicationsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params: undefined |  OperatorApplicationsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorApplicationsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof operatorApplicationsList>>,
+          TError,
+          Awaited<ReturnType<typeof operatorApplicationsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorApplicationsList>>, TError> }
+export function useOperatorApplicationsList<TData = Awaited<ReturnType<typeof operatorApplicationsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: OperatorApplicationsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorApplicationsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof operatorApplicationsList>>,
+          TError,
+          Awaited<ReturnType<typeof operatorApplicationsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorApplicationsList>>, TError> }
+export function useOperatorApplicationsList<TData = Awaited<ReturnType<typeof operatorApplicationsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: OperatorApplicationsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorApplicationsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorApplicationsList>>, TError> }
+export function useOperatorApplicationsList<TData = Awaited<ReturnType<typeof operatorApplicationsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: OperatorApplicationsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorApplicationsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorApplicationsList>>, TError> } {
+
+  const queryOptions = getOperatorApplicationsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorApplicationsList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getOperatorApplicationsDetailUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/operator/applications/${id}`
+}
+
+export const operatorApplicationsDetail = async (id: string, options?: RequestInit): Promise<ApplicationDetailDtoOutput> => {
+
+  const res = await fetch(getOperatorApplicationsDetailUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: ApplicationDetailDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getOperatorApplicationsDetailQueryKey = (id: string,) => {
+    const queryKey = [
+    `/api/v1/operator/applications/${id}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof operatorApplicationsDetail>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getOperatorApplicationsDetailQueryOptions = <TData = Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError = globalThis.Error & { info?: unknown; status?: number }>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOperatorApplicationsDetailQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof operatorApplicationsDetail>>> = ({ signal }) => operatorApplicationsDetail(id, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError> }
+}
+
+export type OperatorApplicationsDetailQueryResult = NonNullable<Awaited<ReturnType<typeof operatorApplicationsDetail>>>
+export type OperatorApplicationsDetailQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useOperatorApplicationsDetail<TData = Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof operatorApplicationsDetail>>,
+          TError,
+          Awaited<ReturnType<typeof operatorApplicationsDetail>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError> }
+export function useOperatorApplicationsDetail<TData = Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof operatorApplicationsDetail>>,
+          TError,
+          Awaited<ReturnType<typeof operatorApplicationsDetail>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError> }
+export function useOperatorApplicationsDetail<TData = Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError> }
+export function useOperatorApplicationsDetail<TData = Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError> } {
+
+  const queryOptions = getOperatorApplicationsDetailQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorApplicationsDetail>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getOperatorApplicationsApproveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/operator/applications/${id}/approve`
+}
+
+export const operatorApplicationsApprove = async (id: string, options?: RequestInit): Promise<ApplicationStateDtoOutput> => {
+
+  const res = await fetch(getOperatorApplicationsApproveUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: ApplicationStateDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getOperatorApplicationsApproveMutationKey = () => ['operatorApplicationsApprove'] as const;
+
+export const getOperatorApplicationsApproveMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorApplicationsApprove>>, TError,OperatorApplicationsApproveMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof operatorApplicationsApprove>>, TError,OperatorApplicationsApproveMutationVariables, TContext> => {
+
+const mutationKey = getOperatorApplicationsApproveMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof operatorApplicationsApprove>>, OperatorApplicationsApproveMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  operatorApplicationsApprove(id,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OperatorApplicationsApproveMutationResult = NonNullable<Awaited<ReturnType<typeof operatorApplicationsApprove>>>
+
+    export type OperatorApplicationsApproveMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type OperatorApplicationsApproveMutationVariables = {id: string}
+
+    export const useOperatorApplicationsApprove = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorApplicationsApprove>>, TError,OperatorApplicationsApproveMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof operatorApplicationsApprove>>,
+        TError,
+        OperatorApplicationsApproveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOperatorApplicationsApproveMutationOptions(options), queryClient);
+    }
+
+export const getOperatorApplicationsRejectUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/operator/applications/${id}/reject`
+}
+
+export const operatorApplicationsReject = async (id: string,
+    rejectApplicationDto: RejectApplicationDto, options?: RequestInit): Promise<ApplicationStateDtoOutput> => {
+
+  const res = await fetch(getOperatorApplicationsRejectUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(rejectApplicationDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: ApplicationStateDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getOperatorApplicationsRejectMutationKey = () => ['operatorApplicationsReject'] as const;
+
+export const getOperatorApplicationsRejectMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorApplicationsReject>>, TError,OperatorApplicationsRejectMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof operatorApplicationsReject>>, TError,OperatorApplicationsRejectMutationVariables, TContext> => {
+
+const mutationKey = getOperatorApplicationsRejectMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof operatorApplicationsReject>>, OperatorApplicationsRejectMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  operatorApplicationsReject(id,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OperatorApplicationsRejectMutationResult = NonNullable<Awaited<ReturnType<typeof operatorApplicationsReject>>>
+    export type OperatorApplicationsRejectMutationBody = RejectApplicationDto
+    export type OperatorApplicationsRejectMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type OperatorApplicationsRejectMutationVariables = {id: string;data: RejectApplicationDto}
+
+    export const useOperatorApplicationsReject = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorApplicationsReject>>, TError,OperatorApplicationsRejectMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof operatorApplicationsReject>>,
+        TError,
+        OperatorApplicationsRejectMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOperatorApplicationsRejectMutationOptions(options), queryClient);
     }

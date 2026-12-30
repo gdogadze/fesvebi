@@ -8,6 +8,7 @@ import type { Env } from "../../common/config/env";
 import { PlatformRole, SchoolRole } from "../../generated/prisma/enums";
 import type { PrismaClient } from "../../generated/prisma/client";
 import type { MailService } from "../notifications/mail.service";
+import { INVITATION_HOURS, invitationEmail } from "./invitation-email";
 import { DISABLED_TWO_FACTOR_PATHS, limitTwoFactorAttempts, verifySession } from "./two-factor";
 
 const SESSION_DAYS = 30;
@@ -88,6 +89,8 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService) {
         // invitation makes a member.
         allowUserToCreateOrganization: false,
         creatorRole: SchoolRole.SCHOOL_ADMIN,
+        invitationExpiresIn: INVITATION_HOURS * 60 * 60,
+        sendInvitationEmail: (invitation) => mail.send(invitationEmail(env, invitation)),
         // No permissions: members are managed only through our own audited endpoints, and Better
         // Auth's `/organization/*` endpoints would go around them.
         roles: {

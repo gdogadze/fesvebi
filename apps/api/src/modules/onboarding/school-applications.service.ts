@@ -1,9 +1,9 @@
 import { AUTHORIZATION_LETTER_UNUSABLE } from "@fesvebi/shared/school-application";
 import { Injectable, UnprocessableEntityException } from "@nestjs/common";
+import { isUniqueViolation } from "../../common/errors/is-unique-violation";
 import { type DomainEvent, TransactionService } from "../../common/transaction.service";
-import { Prisma } from "../../generated/prisma/client";
 import { FilesService } from "../files/files.service";
-import type { SchoolApplicationDto, SubmittedApplicationDto } from "./dto/school-application.dto";
+import type { ApplicationStateDto, SchoolApplicationDto } from "./dto/school-application.dto";
 
 interface ApplicationSubmitted extends DomainEvent {
   name: "application.submitted";
@@ -16,7 +16,7 @@ export class SchoolApplicationsService {
     private readonly files: FilesService,
   ) {}
 
-  async submit(application: SchoolApplicationDto): Promise<SubmittedApplicationDto> {
+  async submit(application: SchoolApplicationDto): Promise<ApplicationStateDto> {
     try {
       return await this.transactions.run(async (tx, emitAfterCommit) => {
         const { authorizationLetterFileId, municipalityId } = application;
@@ -39,10 +39,6 @@ export class SchoolApplicationsService {
       throw error;
     }
   }
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
 
 function unacceptable(code: string): UnprocessableEntityException {

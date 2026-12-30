@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { schoolApplicationSchema } from "./school-application.js";
+import {
+  applicationListQuerySchema,
+  rejectApplicationSchema,
+  schoolApplicationSchema,
+} from "./school-application.js";
 
 const application = {
   schoolName: "სატესტო სკოლა",
@@ -48,5 +52,28 @@ describe("schoolApplicationSchema", () => {
     const result = schoolApplicationSchema.safeParse({ ...application, [field]: value });
 
     expect(result.error?.issues.map(({ path }) => path)).toEqual([[field]]);
+  });
+});
+
+describe("applicationListQuerySchema", () => {
+  it("reads the text of a query string and has a default page size", () => {
+    expect(applicationListQuerySchema.parse({ status: "APPROVED", limit: "5" })).toEqual({
+      status: "APPROVED",
+      limit: 5,
+    });
+    expect(applicationListQuerySchema.parse({})).toEqual({ limit: 20 });
+  });
+
+  it.each([{ status: "OTHER" }, { limit: "0" }, { limit: "101" }, { limit: "x" }, { cursor: "" }])(
+    "refuses %j",
+    (query) => {
+      expect(applicationListQuerySchema.safeParse(query).success).toBe(false);
+    },
+  );
+});
+
+describe("rejectApplicationSchema", () => {
+  it.each(["", " \n ", "ა".repeat(1001)])("refuses the note %j", (reviewNote) => {
+    expect(rejectApplicationSchema.safeParse({ reviewNote }).success).toBe(false);
   });
 });

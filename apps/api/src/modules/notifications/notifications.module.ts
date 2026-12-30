@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { ENV } from "../../common/config/config.module";
+import { ApplicantEmailsListener } from "./applicant-emails.listener";
 import { createMailTransport, MAIL_TRANSPORT } from "./mail-transport";
 import { MailService } from "./mail.service";
 import { OperatorEmailsListener } from "./operator-emails.listener";
@@ -7,6 +8,7 @@ import { OperatorEmailsListener } from "./operator-emails.listener";
 @Module({
   providers: [
     MailService,
+    ApplicantEmailsListener,
     OperatorEmailsListener,
     { provide: MAIL_TRANSPORT, useFactory: createMailTransport, inject: [ENV] },
   ],
