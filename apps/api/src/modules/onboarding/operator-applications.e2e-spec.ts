@@ -423,7 +423,7 @@ describe("POST /operator/applications/:id/reject", () => {
 
     const emails = mailTo(contactEmail);
     expect(emails.map(({ subject }) => subject)).toEqual(["სკოლის განაცხადი არ დამტკიცდა"]);
-    expect(emails[0]?.html).toContain(NOTE);
+    expect(emails[0]?.html).toContain(NOTE.replaceAll("\n", "<br/>"));
   });
 
   it("records the rejection without the note", async () => {
