@@ -78,7 +78,11 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
           : undefined
       }
       // The ticket of each page adds its item.
-      items={[]}
+      items={
+        active?.role === "SCHOOL_ADMIN"
+          ? [{ href: "/school/settings", label: t("schoolProfile.title") }]
+          : []
+      }
       signOut={<PanelSignOut />}
     >
       <p role="status" className={isLoading ? undefined : "sr-only"}>

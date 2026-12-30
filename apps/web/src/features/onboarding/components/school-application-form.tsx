@@ -8,15 +8,13 @@ import {
 import { TURNSTILE_TOKEN_HEADER } from "@fesvebi/shared/turnstile";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { type ComponentProps, type ReactNode, useState } from "react";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
-import { FieldErrorText } from "@/components/field-error-text";
 import { Note } from "@/components/note";
+import { TextField } from "@/components/text-field";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { useTurnstile } from "@/components/use-turnstile";
 import { FileUpload } from "@/features/files/components/file-upload";
@@ -169,31 +167,5 @@ export function SchoolApplicationForm({ onSent }: SchoolApplicationFormProps) {
         </div>
       </div>
     </form>
-  );
-}
-
-interface TextFieldProps extends ComponentProps<typeof Input> {
-  id: string;
-  label: ReactNode;
-  hint?: string;
-  error?: string;
-}
-
-function TextField({ id, label, hint, error, ...input }: TextFieldProps) {
-  return (
-    <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input
-        id={id}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error || hint ? `${id}-description` : undefined}
-        {...input}
-      />
-      {error ? (
-        <FieldErrorText id={`${id}-description`}>{error}</FieldErrorText>
-      ) : (
-        hint && <FieldDescription id={`${id}-description`}>{hint}</FieldDescription>
-      )}
-    </Field>
   );
 }

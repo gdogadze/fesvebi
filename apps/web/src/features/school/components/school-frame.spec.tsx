@@ -5,7 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
 
-const { school: text, panel, schoolRoles } = messages;
+const { school: text, panel, schoolProfile, schoolRoles } = messages;
 const FIRST = { id: "test-1", name: "სატესტო სკოლა 1", role: "SCHOOL_ADMIN" };
 const SECOND = { id: "test-2", name: "სატესტო სკოლა 2", role: "SCHOOL_ACCOUNTANT" };
 
@@ -90,6 +90,18 @@ describe("SchoolFrame", () => {
     expect(screen.getByText(schoolRoles.SCHOOL_ADMIN)).toBeTruthy();
     expect(screen.getByRole("button", { name: panel.signOut })).toBeTruthy();
     expect(screen.queryByRole("button", { name: text.change })).toBeNull();
+  });
+
+  it.each([
+    ["shows", "SCHOOL_ADMIN", 1],
+    ["hides", "SCHOOL_ACCOUNTANT", 0],
+  ])("%s the settings in the menu of a %s", async (_name, role, count) => {
+    state.schools = [{ ...FIRST, role }];
+    await renderFrame();
+
+    await screen.findByText("Page");
+
+    expect(screen.queryAllByRole("link", { name: schoolProfile.title })).toHaveLength(count);
   });
 
   it("sends a visitor whose session has ended to the login page and back", async () => {

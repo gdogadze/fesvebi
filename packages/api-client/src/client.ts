@@ -199,6 +199,40 @@ export interface RejectApplicationDto {
   reviewNote: string;
 }
 
+export interface SchoolProfileDtoOutput {
+  name: string;
+  slug: string;
+  /** @nullable */
+  address: string | null;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  logoUrl: string | null;
+}
+
+export interface SchoolProfileUpdateDto {
+  /**
+     * @minLength 3
+     * @maxLength 60
+     * @pattern ^[a-z\d]+(-[a-z\d]+)*$
+     */
+  slug?: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @nullable
+     */
+  address?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  description?: string | null;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  logoFileId?: string;
+}
+
 export type InvitationsFindParams = {
   /** @minLength 1 */
   token: string;
@@ -1259,4 +1293,201 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
         TContext
       > => {
       return useMutation(getOperatorApplicationsRejectMutationOptions(options), queryClient);
+    }
+
+export const getSchoolProfileFindUrl = () => {
+
+
+
+
+  return `/api/v1/school`
+}
+
+export const schoolProfileFind = async ( options?: RequestInit): Promise<SchoolProfileDtoOutput> => {
+
+  const res = await fetch(getSchoolProfileFindUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: SchoolProfileDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolProfileFindQueryKey = () => {
+    const queryKey = [
+    `/api/v1/school`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof schoolProfileFind>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getSchoolProfileFindQueryOptions = <TData = Awaited<ReturnType<typeof schoolProfileFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolProfileFind>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSchoolProfileFindQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof schoolProfileFind>>> = ({ signal }) => schoolProfileFind({ signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schoolProfileFind>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolProfileFind>>, TError> }
+}
+
+export type SchoolProfileFindQueryResult = NonNullable<Awaited<ReturnType<typeof schoolProfileFind>>>
+export type SchoolProfileFindQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useSchoolProfileFind<TData = Awaited<ReturnType<typeof schoolProfileFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolProfileFind>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof schoolProfileFind>>,
+          TError,
+          Awaited<ReturnType<typeof schoolProfileFind>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolProfileFind>>, TError> }
+export function useSchoolProfileFind<TData = Awaited<ReturnType<typeof schoolProfileFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolProfileFind>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof schoolProfileFind>>,
+          TError,
+          Awaited<ReturnType<typeof schoolProfileFind>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolProfileFind>>, TError> }
+export function useSchoolProfileFind<TData = Awaited<ReturnType<typeof schoolProfileFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolProfileFind>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolProfileFind>>, TError> }
+export function useSchoolProfileFind<TData = Awaited<ReturnType<typeof schoolProfileFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolProfileFind>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolProfileFind>>, TError> } {
+
+  const queryOptions = getSchoolProfileFindQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolProfileFind>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSchoolProfileUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/school`
+}
+
+export const schoolProfileUpdate = async (schoolProfileUpdateDto: SchoolProfileUpdateDto, options?: RequestInit): Promise<SchoolProfileDtoOutput> => {
+
+  const res = await fetch(getSchoolProfileUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(schoolProfileUpdateDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: SchoolProfileDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolProfileUpdateMutationKey = () => ['schoolProfileUpdate'] as const;
+
+export const getSchoolProfileUpdateMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolProfileUpdate>>, TError,SchoolProfileUpdateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof schoolProfileUpdate>>, TError,SchoolProfileUpdateMutationVariables, TContext> => {
+
+const mutationKey = getSchoolProfileUpdateMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schoolProfileUpdate>>, SchoolProfileUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  schoolProfileUpdate(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SchoolProfileUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof schoolProfileUpdate>>>
+    export type SchoolProfileUpdateMutationBody = SchoolProfileUpdateDto
+    export type SchoolProfileUpdateMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type SchoolProfileUpdateMutationVariables = {data: SchoolProfileUpdateDto}
+
+    export const useSchoolProfileUpdate = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolProfileUpdate>>, TError,SchoolProfileUpdateMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof schoolProfileUpdate>>,
+        TError,
+        SchoolProfileUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSchoolProfileUpdateMutationOptions(options), queryClient);
     }
