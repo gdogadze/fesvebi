@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Param, Post } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from "@nestjs/common";
 import { ZodResponse } from "nestjs-zod";
 import {
   type AuditContext,
@@ -6,7 +6,12 @@ import {
   CurrentAuditContext,
 } from "../../common/decorators/audited.decorator";
 import { RequirePlatformRole } from "../../common/decorators/require-platform-role.decorator";
-import { RoundTransitionDto, SchoolRoundDto } from "./dto/round.dto";
+import {
+  OperatorRoundListQueryDto,
+  OperatorRoundPageDto,
+  RoundTransitionDto,
+  SchoolRoundDto,
+} from "./dto/round.dto";
 import { RoundsService } from "./rounds.service";
 
 /** The rounds of all schools. */
@@ -14,6 +19,12 @@ import { RoundsService } from "./rounds.service";
 @Controller("operator/rounds")
 export class OperatorRoundsController {
   constructor(private readonly rounds: RoundsService) {}
+
+  @Get()
+  @ZodResponse({ status: 200, type: OperatorRoundPageDto })
+  list(@Query() query: OperatorRoundListQueryDto) {
+    return this.rounds.listOfAllSchools(query);
+  }
 
   @Post(":id/transitions")
   @HttpCode(200)

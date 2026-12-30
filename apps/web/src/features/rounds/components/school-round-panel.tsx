@@ -11,7 +11,7 @@ import { Note } from "@/components/note";
 import { type Outcome, OutcomeNote } from "@/components/outcome-note";
 import { TextLink } from "@/components/text-link";
 import { RoundActions } from "@/features/rounds/components/round-actions";
-import { type RoundStage, RoundStages } from "@/features/rounds/components/round-stages";
+import { RoundProgress } from "@/features/rounds/components/round-progress";
 import { RoundStatusBadge } from "@/features/rounds/components/round-status-badge";
 import { RoundsPending } from "@/features/rounds/components/rounds-pending";
 import { useStoreRound } from "@/features/rounds/use-store-round";
@@ -52,8 +52,7 @@ export function SchoolRoundPanel({ id }: { id: string }) {
     );
   }
 
-  const { status, number, reviewNote } = round;
-  const stage = stageOf(round);
+  const { status, number } = round;
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -66,32 +65,8 @@ export function SchoolRoundPanel({ id }: { id: string }) {
         </div>
       </div>
       <OutcomeNote outcome={outcome} />
-      {stage && <RoundStages current={stage} />}
-      <StopReason round={round} />
-      {status === "DRAFT" && reviewNote && (
-        <Note variant="warning">
-          <p className="font-semibold">{t("reviewNote")}</p>
-          <p className="whitespace-pre-line">{reviewNote}</p>
-        </Note>
-      )}
+      <RoundProgress round={round} />
       <RoundActions key={status} round={round} onChanged={showChanged} />
     </>
   );
-}
-
-function StopReason({ round: { status, statusReason } }: { round: SchoolRoundDto }) {
-  const t = useTranslations("rounds");
-  if (status !== "SUSPENDED" && status !== "CANCELLED") return null;
-  return (
-    <Note variant="warning">
-      <p>{t(`stopped.${status}`)}</p>
-      <p className="whitespace-pre-line">{t("stopped.reason", { reason: statusReason ?? "" })}</p>
-    </Note>
-  );
-}
-
-/** A suspended round waits at the stage to which it returns. A cancelled one goes nowhere. */
-function stageOf({ status, statusBeforeSuspend }: SchoolRoundDto): RoundStage | null {
-  const stage = status === "SUSPENDED" ? statusBeforeSuspend : status;
-  return stage === "SUSPENDED" || stage === "CANCELLED" ? null : stage;
 }

@@ -27,12 +27,13 @@ import { ZodValidationException } from "nestjs-zod";
 import type { AuditContext } from "../../common/decorators/audited.decorator";
 import { refuseSuspended } from "../../common/guards/active-school";
 import { isUniqueViolation } from "../../common/errors/is-unique-violation";
+import { newestFirst, toPage } from "../../common/pagination";
 import { PrismaService } from "../../common/prisma.service";
 import { TransactionService } from "../../common/transaction.service";
 import { Prisma, type Round } from "../../generated/prisma/client";
 import type { SchoolRole } from "../../generated/prisma/enums";
 import { AuditService } from "../audit/audit.service";
-import type { RoundDraftDto, RoundTransitionDto } from "./dto/round.dto";
+import type { OperatorRoundListQueryDto, RoundDraftDto, RoundTransitionDto } from "./dto/round.dto";
 import { unmetConditions } from "./round-conditions";
 import type { RoundTransitioned } from "./round-transitioned";
 
@@ -42,6 +43,9 @@ export type TransitionActor =
 
 /** A suspended school does not begin to take new money (§9.11). */
 const CLOSED_TO_SUSPENDED_SCHOOL: readonly RoundStatus[] = ["IN_REVIEW", "READY", "FUNDRAISING"];
+
+/** Not the account: the operator reads bank details only in the detail of the school. */
+const ROUND_RECIPIENT = { legalName: true, type: true, verifiedAt: true } as const;
 
 /** The rounds of a school and their terms. */
 @Injectable()
@@ -58,6 +62,29 @@ export class RoundsService {
       where: { program: { schoolId } },
       orderBy: { number: "desc" },
     });
+  }
+
+  /** For the operator, who is not a member of any school. The newest round first. */
+  async listOfAllSchools({ status, ...page }: OperatorRoundListQueryDto) {
+    const rows = await this.prisma.round.findMany({
+      ...newestFirst(page),
+      // A round has no `createdAt`, but its ID starts with the time.
+      orderBy: { id: "desc" },
+      where: { status },
+      include: {
+        program: { select: { title: true, school: { select: { name: true, slug: true } } } },
+        recipient: { select: ROUND_RECIPIENT },
+        disburser: { select: ROUND_RECIPIENT },
+        previousRound: { select: { number: true } },
+      },
+    });
+    return toPage(rows, page.limit, ({ recipient, disburser, previousRound, ...round }) => ({
+      ...round,
+      school: round.program.school,
+      recipient: recipient && withIsoTime(recipient),
+      disburser: disburser && withIsoTime(disburser),
+      previousRoundNumber: previousRound?.number ?? null,
+    }));
   }
 
   /** Adds a draft to the program of the school. */
@@ -175,6 +202,10 @@ export class RoundsService {
       after,
     });
   }
+}
+
+function withIsoTime<Recipient extends { verifiedAt: Date | null }>(recipient: Recipient) {
+  return { ...recipient, verifiedAt: recipient.verifiedAt?.toISOString() ?? null };
 }
 
 /** Makes every other new round of the program wait, so that two never get the same number. */

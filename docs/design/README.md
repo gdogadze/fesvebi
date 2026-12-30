@@ -113,6 +113,8 @@ See `screens/components.png` for all of them, with the texts for every round and
 - **Round in the school panel** (`school-round`): under the line of stages come the notes and then the 44 px buttons for what the role may do now; a change of status is a Note above the line. Below 640 px the line is vertical. A suspended round stands at the stage to which it returns, a cancelled one has no line. A returned draft shows a Peach Note „ოპერატორის შენიშვნა:“ with the text.
 - **Sending a round for review** (`school-round-terms`): „შემოწმებაზე გაგზავნა“ saves the draft first. Empty terms are marked and nothing is sent. When the review refuses the round, the form stays open with a Peach Note that says what is missing.
 - **Closing a round early** (not drawn): „შეგროვების დახურვა“ on `school-round` opens the question dialog: „შეგროვება ახლავე დაიხურება და ხელახლა ვეღარ გაიხსნება. უკვე დაწყებული დონაციები ძალაში რჩება.“
+- **Rounds of all schools** (not drawn): `/operator/rounds` is the list of `operator-applications` with a status button for every round status, first the rounds to review. The page of `operator-round` takes the place of the list, and the link „რაუნდები“ closes it. Below 1280 px the card „გადაწყვეტილება“ is under the terms; it is gone when nothing can be decided. The terms also have the rows that the screen leaves out: „როგორ ნაწილდება“, „გადასახადი“, „დაბრუნება“, „საკომისიო“ and „წინა რაუნდი“. Bank details that are not verified have the clock of `/school/recipients`.
+- **Suspended round for the operator** (not drawn): the filled button is „რაუნდის აღდგენა“, with a hint that names the status to which the round returns.
 - **Approved round** in `operator-round` (not drawn): the note for the school and „სკოლისთვის დაბრუნება“ stay until fundraising starts.
 - **Suggestions** (not drawn): the list and detail without the status buttons. The detail has the day and what the visitor filled in; an empty field has no row.
 - **Application sent** (not drawn): the form of `school-application` gives way to a page title, one sentence and a Note with the address where the answer will come. A sent suggestion (`suggest-school`) shows only the title and the sentence, because nobody answers it.
@@ -157,6 +159,7 @@ See `screens/components.png` for all of them, with the texts for every round and
 | `/school/rounds`, the list | table of `school-pledges` | #44 |
 | `/school/members` | table of `school-pledges`, dialog of `school-pledge-confirm` | #33 |
 | `/operator/schools` | list and detail of `operator-applications` | #99; bank details #34 |
+| `/operator/rounds`, the list | list of `operator-applications` | #46 |
 | `/operator/suggestions`, reported posts | list and detail of `operator-applications` | #35, #68 |
 | Ledger correction | dialog of `school-pledge-confirm` | #54 |
 | `/school/audit`, `/operator/audit` | table of `school-pledges` | #70 |
