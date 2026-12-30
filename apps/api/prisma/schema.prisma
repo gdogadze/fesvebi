@@ -163,7 +163,8 @@ model Member {
   role           SchoolRole
   createdAt      DateTime
 
-  @@index([organizationId])
+  /// Better Auth does not check it when a member accepts another invitation.
+  @@unique([organizationId, userId])
   @@index([userId])
   @@map("member")
 }

@@ -102,6 +102,7 @@ describe("InvitationPanel", () => {
     ["unknown or cancelled", 404, "INVITATION_NOT_FOUND"],
     ["expired", 410, "INVITATION_EXPIRED"],
     ["accepted", 409, "INVITATION_ALREADY_ACCEPTED"],
+    ["for a member of the school", 409, "SCHOOL_MEMBER_EXISTS"],
     ["someone else's", 403, "INVITATION_EMAIL_MISMATCH"],
   ] as const)("explains an invitation that is %s, without retries", async (_name, status, code) => {
     signIn();
@@ -114,9 +115,12 @@ describe("InvitationPanel", () => {
     expect(requests.filter(({ path }) => path.startsWith(INVITATION))).toHaveLength(1);
   });
 
-  it("leads from an accepted invitation to the panel", async () => {
+  it.each([
+    ["an accepted invitation", "INVITATION_ALREADY_ACCEPTED"],
+    ["an invitation that a member does not need", "SCHOOL_MEMBER_EXISTS"],
+  ])("leads from %s to the panel", async (_name, code) => {
     signIn();
-    answers[INVITATION] = problem(409, "INVITATION_ALREADY_ACCEPTED");
+    answers[INVITATION] = problem(409, code);
     await renderPanel();
 
     const link = await screen.findByRole("link", { name: text.openPanel });

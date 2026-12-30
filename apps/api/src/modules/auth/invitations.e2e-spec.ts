@@ -309,6 +309,55 @@ describe("accepting an invitation", () => {
   });
 });
 
+describe("a member of the school", () => {
+  async function signInMember() {
+    const { organizationId } = await createSchool(test.prisma);
+    const user = await signInAs();
+    await createMember(test.prisma, { organizationId, userId: user.id, role: "SCHOOL_ACCOUNTANT" });
+    return { ...user, organizationId };
+  }
+
+  it("cannot accept another invitation to it", async () => {
+    const { id: userId, email, cookie, organizationId } = await signInMember();
+    const { id } = await createInvitation(test.prisma, { email, organizationId });
+
+    for (const response of [await view(id, cookie), await accept(id, cookie)]) {
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code: "SCHOOL_MEMBER_EXISTS" });
+    }
+
+    expect(await test.prisma.member.findMany({ where: { userId } })).toMatchObject([
+      { role: "SCHOOL_ACCOUNTANT" },
+    ]);
+    expect(await test.prisma.auditLog.count({ where: { actorId: userId } })).toBe(0);
+  });
+
+  it("joins once when two invitations are accepted at the same moment", async () => {
+    const { organizationId } = await createSchool(test.prisma);
+    const { id: userId, email, cookie } = await signInAs();
+    const invitations = [
+      await createInvitation(test.prisma, { email, organizationId }),
+      await createInvitation(test.prisma, { email, organizationId, role: "SCHOOL_ACCOUNTANT" }),
+    ];
+
+    const responses = await Promise.all(invitations.map(({ id }) => accept(id, cookie)));
+
+    expect(responses.filter(({ ok }) => ok)).toHaveLength(1);
+    expect(await test.prisma.member.count({ where: { userId } })).toBe(1);
+    expect(await test.prisma.auditLog.count({ where: { actorId: userId } })).toBe(1);
+  });
+
+  it("has one row, whoever writes it", async () => {
+    const { id: userId, organizationId } = await signInMember();
+
+    await expect(
+      test.prisma
+        .$executeRaw`INSERT INTO "member" ("id", "organizationId", "userId", "role", "createdAt")
+        VALUES ('test-second-row', ${organizationId}, ${userId}, 'SCHOOL_ADMIN', now())`,
+    ).rejects.toThrow("member_organizationId_userId_key");
+  });
+});
+
 describe("a new session", () => {
   const signInWithSchools = async (email: string, schools: number) => {
     const { id: userId } = await createUser(test.prisma, { email });

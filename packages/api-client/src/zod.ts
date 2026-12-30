@@ -193,6 +193,62 @@ export const OperatorApplicationsRejectResponse = zod.object({
 })
 
 
+export const schoolMembersListResponseInvitationsItemExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const SchoolMembersListResponse = zod.object({
+  "members": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
+  "isSelf": zod.boolean()
+})),
+  "invitations": zod.array(zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
+  "expiresAt": zod.iso.datetime({"offset":true}).regex(schoolMembersListResponseInvitationsItemExpiresAtRegExp)
+}))
+})
+
+
+export const SchoolMembersRemoveParams = zod.object({
+  "id": zod.string()
+})
+
+export const SchoolMembersRemoveResponse = zod.void()
+
+
+export const schoolMembersInviteBodyEmailMax = 254;
+
+
+export const schoolMembersInviteBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
+
+
+export const SchoolMembersInviteBody = zod.object({
+  "email": zod.email().max(schoolMembersInviteBodyEmailMax).regex(schoolMembersInviteBodyEmailRegExp),
+  "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT'])
+})
+
+export const schoolMembersInviteResponseExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const SchoolMembersInviteResponse = zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
+  "expiresAt": zod.iso.datetime({"offset":true}).regex(schoolMembersInviteResponseExpiresAtRegExp)
+})
+
+
+export const SchoolMembersCancelInvitationParams = zod.object({
+  "id": zod.string()
+})
+
+export const SchoolMembersCancelInvitationResponse = zod.void()
+
+
 export const SchoolProfileFindResponse = zod.object({
   "name": zod.string(),
   "slug": zod.string(),

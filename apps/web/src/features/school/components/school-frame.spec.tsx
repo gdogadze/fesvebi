@@ -5,7 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
 
-const { school: text, panel, schoolProfile, schoolRoles } = messages;
+const { school: text, panel, schoolMembers, schoolProfile, schoolRoles } = messages;
 const FIRST = { id: "test-1", name: "სატესტო სკოლა 1", role: "SCHOOL_ADMIN" };
 const SECOND = { id: "test-2", name: "სატესტო სკოლა 2", role: "SCHOOL_ACCOUNTANT" };
 
@@ -51,12 +51,18 @@ function answer({ pathname, searchParams }: URL, init?: RequestInit): Response {
 async function renderFrame() {
   // The auth client takes `fetch` when it is created, so every test gets a new one.
   const { SchoolFrame } = await import("./school-frame");
+  const { useLeaveSchool } = await import("@/features/school/leave-school");
+  function LeaveButton() {
+    const leave = useLeaveSchool();
+    return <button onClick={() => void leave()}>{"Leave"}</button>;
+  }
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <NextIntlClientProvider locale="ka" messages={messages}>
       <QueryClientProvider client={client}>
         <SchoolFrame>
           <p>{"Page"}</p>
+          <LeaveButton />
         </SchoolFrame>
       </QueryClientProvider>
     </NextIntlClientProvider>,
@@ -95,13 +101,15 @@ describe("SchoolFrame", () => {
   it.each([
     ["shows", "SCHOOL_ADMIN", 1],
     ["hides", "SCHOOL_ACCOUNTANT", 0],
-  ])("%s the settings in the menu of a %s", async (_name, role, count) => {
+  ])("%s the members and the settings in the menu of a %s", async (_name, role, count) => {
     state.schools = [{ ...FIRST, role }];
     await renderFrame();
 
     await screen.findByText("Page");
 
-    expect(screen.queryAllByRole("link", { name: schoolProfile.title })).toHaveLength(count);
+    for (const { title: name } of [schoolMembers, schoolProfile]) {
+      expect(screen.queryAllByRole("link", { name })).toHaveLength(count);
+    }
   });
 
   it("sends a visitor whose session has ended to the login page and back", async () => {
@@ -180,6 +188,23 @@ describe("SchoolFrame", () => {
     expect(await screen.findByText(text.changeFailed)).toBeTruthy();
     expect(screen.queryByRole("button", { name: SECOND.name })).toBeNull();
     expect(screen.queryByText("Page")).toBeNull();
+  });
+
+  it.each([
+    ["says so when it was the only one", [], text.notMember],
+    ["asks for another school", [SECOND], SECOND.name],
+  ])("closes a school that the user has left and %s", async (_name, schools, shown) => {
+    state.schools = [FIRST, ...schools];
+    await renderFrame();
+    const leave = await screen.findByRole("button", { name: "Leave" });
+    state.schools = schools;
+
+    fireEvent.click(leave);
+
+    expect(await screen.findByText(shown)).toBeTruthy();
+    expect(screen.queryByText("Page")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("main")));
+    expect(router.push).toHaveBeenCalledWith("/school");
   });
 
   it("offers to try again when the schools cannot be loaded", async () => {
