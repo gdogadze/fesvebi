@@ -4,29 +4,30 @@ import { redact } from "./redact.js";
 const FILE_ID = "39864497-596a-4fa4-9c06-6b88788ce910";
 
 const SHORT_LENGTH = 5_000;
-const LENGTH_RATIO = 4;
-/** Between the 4 of a linear pattern and the 16 of a quadratic one. */
-const MAX_TIME_RATIO = 8;
-/** What the clock and the garbage collector can add to a very short run. */
+const LENGTH_RATIO = 8;
+/** Halfway between a time that grows 8 times and one that grows 64 times, on a scale of ratios. */
+const MAX_TIME_RATIO = 22;
 const NOISE_MS = 5;
+const ATTEMPTS = 5;
 
 /**
- * Compares a text with one four times as long, so the speed of the machine does not matter. The
- * fastest of several runs is the one that nothing else on the machine disturbed.
+ * Compares a text with one eight times as long, so the speed of the machine does not matter. It
+ * measures the processor time of this thread, which does not run while other programs do. The
+ * processor can still change its speed between two runs, but not the same way in every attempt.
  */
 function staysLinear(work: (text: string) => unknown, part: string): boolean {
-  const fastest = (length: number) => {
+  const cpuTime = (length: number) => {
     const text = part.repeat(length / part.length);
-    const times = Array.from({ length: 6 }, () => {
-      const start = performance.now();
-      work(text);
-      return performance.now() - start;
-    });
-    return Math.min(...times);
+    const start = process.threadCpuUsage();
+    work(text);
+    const { user, system } = process.threadCpuUsage(start);
+    return (user + system) / 1_000;
   };
-  fastest(SHORT_LENGTH); // Warms up.
-  const short = fastest(SHORT_LENGTH);
-  return fastest(SHORT_LENGTH * LENGTH_RATIO) < short * MAX_TIME_RATIO + NOISE_MS;
+  cpuTime(SHORT_LENGTH); // Warms up.
+  return Array.from({ length: ATTEMPTS }).some(() => {
+    const short = Math.min(...Array.from({ length: 3 }, () => cpuTime(SHORT_LENGTH)));
+    return cpuTime(SHORT_LENGTH * LENGTH_RATIO) < short * MAX_TIME_RATIO + NOISE_MS;
+  });
 }
 
 describe("redact", () => {
