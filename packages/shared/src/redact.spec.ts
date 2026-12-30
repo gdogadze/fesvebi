@@ -1,6 +1,34 @@
 import { describe, expect, it } from "vitest";
 import { redact } from "./redact.js";
 
+const FILE_ID = "39864497-596a-4fa4-9c06-6b88788ce910";
+
+const SHORT_LENGTH = 5_000;
+const LENGTH_RATIO = 4;
+/** Between the 4 of a linear pattern and the 16 of a quadratic one. */
+const MAX_TIME_RATIO = 8;
+/** What the clock and the garbage collector can add to a very short run. */
+const NOISE_MS = 5;
+
+/**
+ * Compares a text with one four times as long, so the speed of the machine does not matter. The
+ * fastest of several runs is the one that nothing else on the machine disturbed.
+ */
+function staysLinear(work: (text: string) => unknown, part: string): boolean {
+  const fastest = (length: number) => {
+    const text = part.repeat(length / part.length);
+    const times = Array.from({ length: 6 }, () => {
+      const start = performance.now();
+      work(text);
+      return performance.now() - start;
+    });
+    return Math.min(...times);
+  };
+  fastest(SHORT_LENGTH); // Warms up.
+  const short = fastest(SHORT_LENGTH);
+  return fastest(SHORT_LENGTH * LENGTH_RATIO) < short * MAX_TIME_RATIO + NOISE_MS;
+}
+
 describe("redact", () => {
   it.each([
     "iban",
@@ -16,6 +44,7 @@ describe("redact", () => {
     "x-api-key",
     "totpURI",
     "backupCodes",
+    "invitationId",
   ])("hides %s at any depth", (key) => {
     expect(redact({ a: [{ [key]: "value" }] })).toEqual({ a: [{ [key]: "[REDACTED]" }] });
   });
@@ -63,6 +92,10 @@ describe("redact", () => {
     ["the token of an invitation", "at https://x.ge/invite/s3cret-A1", "s3cret"],
     ["the token of a cancelled invitation", "/api/v1/school/invitations/s3cret-A1", "s3cret"],
     ["the token of an encoded invitation path", "to %2Finvite%2Fs3cret", "s3cret"],
+    ["the ID of an uploaded file", `POST /api/v1/files/${FILE_ID}/complete`, FILE_ID],
+    ["the ID of an upload in the storage", `NoSuchKey: incoming/${FILE_ID}`, FILE_ID],
+    ["the ID of an encoded file path", `to %2Ffiles%2F${FILE_ID}`, FILE_ID],
+    ["the ID of an invitation", '{"invitationId":"s3cret"}', "s3cret"],
     ["the query of the home page", "GET /?t=s3cret", "s3cret"],
     ["a quoted value with a backslash", String.raw`{"password":"a\\s3cret"}`, "s3cret"],
     ["a quoted value with an escaped quote", String.raw`{"token":"a\"s3cret"}`, "s3cret"],
@@ -85,13 +118,14 @@ describe("redact", () => {
   });
 
   it.each(["a", "/a", "public-name", "a://", '"', 'token="', "\\\\"])(
-    "stays fast on a long run of %j",
-    (part) => {
-      const start = performance.now();
-      redact(part.repeat(60_000 / part.length));
-      expect(performance.now() - start).toBeLessThan(500);
-    },
+    "takes time in step with the length of a long run of %j",
+    (part) => expect(staysLinear(redact, part)).toBe(true),
+    60_000,
   );
+
+  it("would notice a pattern whose time grows with the square of the length", () => {
+    expect(staysLinear((text) => text.replace(/a+b/g, ""), "a")).toBe(false);
+  }, 60_000);
 
   it("keeps everything else", () => {
     const value = {
@@ -99,6 +133,7 @@ describe("redact", () => {
       ok: true,
       nothing: null,
       path: "/api/v1/schools",
+      presign: "/api/v1/files/presign",
       stack: "at log (/node_modules/.pnpm/pino-http@11.0.0/node_modules/pino-http/logger.js:1)",
       requestId: "39864497-596a-4fa4-9c06-6b88788ce910",
     };

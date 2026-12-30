@@ -4,7 +4,7 @@ const REDACTED = "[REDACTED]";
 type ReplaceEmail = (email: string) => string;
 
 const SENSITIVE_NAMES =
-  "iban|authorization|cookie|public[-_]?name|token|secret|password|api[-_]?key|signature|totp|backup[-_]?code|original[-_]?message";
+  "iban|authorization|cookie|public[-_]?name|token|secret|password|api[-_]?key|signature|totp|backup[-_]?code|original[-_]?message|invitation[-_]?id";
 const SENSITIVE_KEY = new RegExp(SENSITIVE_NAMES, "i");
 const EMAIL_KEY = /email/i;
 
@@ -22,6 +22,10 @@ const URL_QUERY =
 // The page of an invitation and the endpoints that cancel one have its token in the path. `%2F`
 // when it is a callback of the login.
 const INVITATION_PATH = /((?:\/|%2F)(?:invite|invitations)(?:\/|%2F))[\w-]{1,256}/gi;
+// The ID of a guest's upload is the only proof that it is theirs. It is always a UUID, so
+// `/files/presign` stays.
+const FILE_PATH =
+  /((?:files|incoming)(?:\/|%2F))[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}/gi;
 // `name: value`, `name=value`, JSON (also escaped) and Postgres' `Key ("name")=(value)`.
 const ASSIGNMENT = String.raw`\\?["']?\)?\s{0,8}[=:]\s{0,8}`;
 const QUOTED = String.raw`\\"[^"\\]{0,2048}\\"|"(?:[^"\\]|\\.){0,2048}"|'[^']{0,2048}'`;
@@ -47,6 +51,7 @@ function redactText(text: string, replaceEmail: ReplaceEmail): string {
     .replace(URL_PASSWORD, `$1${REDACTED}@`)
     .replace(URL_QUERY, `$1?${REDACTED}`)
     .replace(INVITATION_PATH, `$1${REDACTED}`)
+    .replace(FILE_PATH, `$1${REDACTED}`)
     .replace(COOKIE_HEADER, `$1: ${REDACTED}`)
     .replace(AUTH_SCHEME, `$1 ${REDACTED}`)
     .replace(PUBLIC_NAME, `$1=${REDACTED}`)
