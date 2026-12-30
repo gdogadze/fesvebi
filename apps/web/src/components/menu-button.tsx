@@ -1,8 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import type { Ref } from "react";
 
 interface MenuButtonProps {
+  ref?: Ref<HTMLButtonElement>;
   isOpen: boolean;
   /** The ID of the menu. */
   controls: string;
@@ -10,10 +12,11 @@ interface MenuButtonProps {
 }
 
 /** Opens the menu of the site or of a panel on a phone. The desktop shows the menu itself. */
-export function MenuButton({ isOpen, controls, onClick }: MenuButtonProps) {
+export function MenuButton({ ref, isOpen, controls, onClick }: MenuButtonProps) {
   const t = useTranslations("layout");
   return (
     <button
+      ref={ref}
       type="button"
       aria-label={t("menu")}
       aria-expanded={isOpen}

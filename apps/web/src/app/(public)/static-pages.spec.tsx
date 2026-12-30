@@ -19,20 +19,38 @@ afterEach(cleanup);
 const { about, privacy, terms, legal } = messages;
 
 describe.each([
-  { path: "/about", Page: AboutPage, metadata: aboutMetadata, text: about, isTemporary: false },
+  {
+    path: "/about",
+    Page: AboutPage,
+    metadata: aboutMetadata,
+    text: about,
+    heading: about.title,
+    isTemporary: false,
+    isAboutRounds: true,
+  },
   {
     path: "/privacy",
     Page: PrivacyPage,
     metadata: privacyMetadata,
     text: privacy,
+    heading: privacy.heading,
     isTemporary: true,
+    isAboutRounds: false,
   },
-  { path: "/terms", Page: TermsPage, metadata: termsMetadata, text: terms, isTemporary: true },
-])("$path", ({ Page, metadata, text, isTemporary }) => {
+  {
+    path: "/terms",
+    Page: TermsPage,
+    metadata: termsMetadata,
+    text: terms,
+    heading: terms.title,
+    isTemporary: true,
+    isAboutRounds: true,
+  },
+])("$path", ({ Page, metadata, text, heading, isTemporary, isAboutRounds }) => {
   it("shows every section of its text", async () => {
     render(await Page());
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(text.title);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(heading);
     const sections = Object.values(text.sections);
     expect(screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent)).toEqual(
       sections.map(({ title }) => title),
@@ -46,7 +64,18 @@ describe.each([
     expect(screen.queryAllByText(legal.temporary)).toHaveLength(isTemporary ? 1 : 0);
   });
 
+  it(isAboutRounds ? "says that no round is open yet" : "says nothing of rounds", async () => {
+    render(await Page());
+
+    expect(screen.queryAllByText(legal.noRound)).toHaveLength(isAboutRounds ? 1 : 0);
+  });
+
   it("has its own title and description", async () => {
     expect(await metadata()).toEqual({ title: text.title, description: text.description });
   });
+});
+
+it("lets only the heading of /privacy break, not the footer and the browser title", () => {
+  expect(privacy.heading).toContain("\u00ad");
+  expect(privacy.heading.replaceAll("\u00ad", "")).toBe(privacy.title);
 });

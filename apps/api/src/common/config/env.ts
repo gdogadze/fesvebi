@@ -35,7 +35,7 @@ const envSchema = z
     /** `/api/revalidate` of the web app, which refreshes its cached public pages. */
     WEB_REVALIDATE_URL: z.url({ protocol: /^https?$/ }),
     /** The same value as `REVALIDATE_SECRET` of the web app. */
-    WEB_REVALIDATE_SECRET: z.string().min(1),
+    WEB_REVALIDATE_SECRET: z.string().min(32),
     /** Empty or missing turns error reporting off. */
     SENTRY_DSN: optional(z.url()),
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),

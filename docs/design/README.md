@@ -75,9 +75,9 @@ Google Sans for everything, loaded with `next/font`. Emails load no font or othe
 See `screens/components.png` for all of them, with the texts for every round and donation status.
 
 - **Button** (`components/ui/button.tsx`): pill. While its action runs it is `components/action-button.tsx`: faded and without effect, but it keeps the keyboard focus, which `disabled` would drop. `lg` 56 px for the main action of a public page, `default` 48 px, `sm` 44 px in panels. One filled button per view; the rest are `outline` or links. `destructive` is a Carrot outline.
-- **Site header** (`components/site-header.tsx`): the links of `home-desktop`, the open page underlined in Beet. Below 1024 px the button of `home` opens the same links under the logo, in one column on Parsnip (not drawn).
+- **Site header** (`components/site-header.tsx`): the links of `home-desktop`, the open page underlined in Beet, „სკოლები“ also on the page of a school. Below 1024 px the button of `home` opens the same links under the logo, in one column on Parsnip (not drawn).
 - **Home between phone and desktop** (not drawn): below 1280 px it is the phone screen, at most 640 px wide. While there are no schools, the line ends at the last step and the link „ყველა სკოლის ნახვა“ is not there.
-- **Text pages** (not drawn): `/about`, `/privacy` and `/terms` are a page title and sections with 26 px titles, 32 px apart.
+- **Text pages** (not drawn): `/about`, `/privacy` and `/terms` are a page title and sections with 26 px titles, 32 px apart. Until the first round opens, `/about` and `/terms` say so above the sections.
 - **Input**: 54 px high, 12 px radius, label above, hint or error below and tied to the field with `aria-describedby`. An error has an icon and text.
 - **Textarea** (`components/ui/textarea.tsx`): the border, radius and text of the input, three rows high.
 - **Card**: white, 16 px radius, 1 px Rule outline, no shadow.

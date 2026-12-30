@@ -58,14 +58,16 @@ describe("/schools/[slug]", () => {
     expect(await generateMetadata(propsOf(school.slug))).toEqual({ title: school.name });
   });
 
-  it("is made on the first visit and kept under the tag of its address", async () => {
+  it("is made on the first visit and kept under the tag of its address, for an hour at most", async () => {
     answer(school);
     const request = vi.spyOn(globalThis, "fetch");
 
     await open();
 
     expect(generateStaticParams()).toEqual([]);
-    expect(request.mock.calls[0]?.[1]).toEqual({ next: { tags: ["school:test-school"] } });
+    expect(request.mock.calls[0]?.[1]).toEqual({
+      next: { revalidate: 3600, tags: ["school:test-school"] },
+    });
   });
 
   it("opens for a suspended school, with a note", async () => {
@@ -99,7 +101,7 @@ describe("/schools/[slug]", () => {
     answer({ code: "SCHOOL_NOT_FOUND" }, 404);
 
     await expect(open()).rejects.toMatchObject(NOT_FOUND);
-    expect(await generateMetadata(propsOf(school.slug))).toEqual({ title: undefined });
+    await expect(generateMetadata(propsOf(school.slug))).rejects.toMatchObject(NOT_FOUND);
   });
 
   it("is not found without asking the API when the address cannot be a slug", async () => {

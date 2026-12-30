@@ -10,16 +10,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AboutPage() {
-  const t = await getTranslations("about");
+  const t = await getTranslations();
   return (
     <TextPage
-      title={t("title")}
+      title={t("about.title")}
       sections={SECTIONS.map((section) => ({
-        title: t(`sections.${section}.title`),
-        text: t(`sections.${section}.text`),
+        title: t(`about.sections.${section}.title`),
+        text: t(`about.sections.${section}.text`),
       }))}
     >
-      <p>{t("intro")}</p>
+      <p>{t("about.intro")}</p>
+      <p>{t("legal.noRound")}</p>
     </TextPage>
   );
 }

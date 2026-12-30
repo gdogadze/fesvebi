@@ -6,7 +6,7 @@ const envSchema = z.object({
   NEXT_PUBLIC_SITE_URL: originSchema,
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1),
   /** The same value as `WEB_REVALIDATE_SECRET` of the API. */
-  REVALIDATE_SECRET: z.string().min(1),
+  REVALIDATE_SECRET: z.string().min(32),
   /** Empty or missing turns error reporting off. */
   NEXT_PUBLIC_SENTRY_DSN: z.preprocess((value) => value || undefined, z.url().optional()),
 });

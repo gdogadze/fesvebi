@@ -42,12 +42,33 @@ it("links to the pages of the site from the header and the footer", () => {
   ]);
 });
 
-it("marks the current page in the header", () => {
-  pathname = "/schools/test-school";
+it.each([
+  ["/schools", [[schools.title, "page"]]],
+  ["/schools/test-school", [[schools.title, "true"]]],
+  ["/schools/apply", []],
+  ["/about", [[about.title, "page"]]],
+])("marks the current page in the header at %s", (path, expected) => {
+  pathname = path;
   show(<SiteFrame>{null}</SiteFrame>);
 
-  const current = screen.getAllByRole("link", { current: "page" });
-  expect(current.map((link) => link.textContent)).toEqual([schools.title]);
+  const links = within(screen.getByRole("navigation", { name: layout.nav })).getAllByRole("link");
+  const marked = links.filter((link) => link.hasAttribute("aria-current"));
+  expect(marked.map((link) => [link.textContent, link.getAttribute("aria-current")])).toEqual(
+    expected,
+  );
+});
+
+it("closes the menu with Escape and gives the focus back to its button", () => {
+  show(<SiteFrame>{null}</SiteFrame>);
+  const button = screen.getByRole("button", { name: layout.menu });
+  fireEvent.click(button);
+  const link = screen.getByRole("link", { name: schools.title });
+  link.focus();
+
+  fireEvent.keyDown(link, { key: "Escape" });
+
+  expect(button.getAttribute("aria-expanded")).toBe("false");
+  expect(document.activeElement).toBe(button);
 });
 
 it("opens the menu with the button and closes it when a page is chosen", () => {

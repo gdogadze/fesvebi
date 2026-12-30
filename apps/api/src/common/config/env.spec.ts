@@ -16,7 +16,7 @@ const required = {
   EMAIL_FROM: "noreply@example.com",
   TURNSTILE_SECRET_KEY: "test-secret-key",
   WEB_REVALIDATE_URL: "http://localhost:3000/api/revalidate",
-  WEB_REVALIDATE_SECRET: "test-revalidate-secret",
+  WEB_REVALIDATE_SECRET: "test-revalidate-secret-of-32-or-more",
 };
 
 describe("parseEnv", () => {
@@ -50,11 +50,14 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ ...required, WEB_REVALIDATE_URL: url })).toThrow(/WEB_REVALIDATE_URL/);
   });
 
-  it.each([undefined, ""])("rejects WEB_REVALIDATE_SECRET %j", (secret) => {
-    expect(() => parseEnv({ ...required, WEB_REVALIDATE_SECRET: secret })).toThrow(
-      /WEB_REVALIDATE_SECRET/,
-    );
-  });
+  it.each([undefined, "", "shorter-than-32-characters"])(
+    "rejects WEB_REVALIDATE_SECRET %j",
+    (secret) => {
+      expect(() => parseEnv({ ...required, WEB_REVALIDATE_SECRET: secret })).toThrow(
+        /WEB_REVALIDATE_SECRET/,
+      );
+    },
+  );
 
   it.each([undefined, "", "shorter-than-32-characters"])("rejects BETTER_AUTH_SECRET %j", (key) => {
     expect(() => parseEnv({ ...required, BETTER_AUTH_SECRET: key })).toThrow(/BETTER_AUTH_SECRET/);
