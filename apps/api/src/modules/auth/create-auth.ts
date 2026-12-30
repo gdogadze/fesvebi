@@ -1,7 +1,8 @@
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@fesvebi/shared/auth";
 import { Logger } from "@nestjs/common";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { createAuthMiddleware } from "better-auth/api";
+import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { magicLink, organization, twoFactor } from "better-auth/plugins";
 import { defaultAc } from "better-auth/plugins/organization/access";
 import type { Env } from "../../common/config/env";
@@ -12,6 +13,8 @@ import type { MailService } from "../notifications/mail.service";
 import { auditAcceptance, exposeTransactions } from "./audit-acceptance";
 import { INVITATION_HOURS, invitationEmail } from "./invitation-email";
 import { DISABLED_MEMBERSHIP_PATHS, refuseSecondMembership } from "./membership";
+import { confirmEmailAfterReset, DISABLED_PASSWORD_PATHS, resetPasswordLink } from "./password";
+import { PasswordAttempts } from "./password-attempts";
 import { DISABLED_TWO_FACTOR_PATHS, limitTwoFactorAttempts, verifySession } from "./two-factor";
 
 const SESSION_DAYS = 30;
@@ -20,6 +23,8 @@ const STAFF_IDLE_HOURS = 12;
 /** A visit is written to `session.updatedAt` at most this often, so idle time can start early. */
 const VISIT_INTERVAL_MINUTES = 5;
 const MAGIC_LINK_MINUTES = 5;
+const CONFIRMATION_LINK_HOURS = 24;
+const RESET_LINK_MINUTES = 60;
 
 /**
  * Nothing here needs them: Google is linked by signing in with it, and nobody has a name. With them
@@ -34,6 +39,7 @@ export type Auth = ReturnType<typeof createAuth>;
 
 export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, audit: AuditService) {
   const logger = new Logger("BetterAuth");
+  const passwordAttempts = new PasswordAttempts();
   return betterAuth({
     secret: env.BETTER_AUTH_SECRET,
     // Also decides `Secure` on the cookies: https has it, http (local development) does not.
@@ -59,16 +65,22 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, au
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        passwordAttempts.count(ctx.path, ctx.body);
         const { authCookies, secret } = ctx.context;
         const token = await ctx.getSignedCookie(authCookies.sessionToken.name, secret);
         if (!token) return;
         await endIdleStaffSession(prisma, token);
         await limitTwoFactorAttempts(prisma, ctx.path, token);
       }),
-      after: verifySession(prisma),
+      after: createAuthMiddleware(async (ctx) => {
+        if (isAPIError(ctx.context.returned)) return;
+        passwordAttempts.reset(ctx.path, ctx.body);
+        await verifySession(prisma, ctx);
+      }),
     },
     disabledPaths: [
       ...DISABLED_ACCOUNT_PATHS,
+      ...DISABLED_PASSWORD_PATHS,
       ...DISABLED_TWO_FACTOR_PATHS,
       ...DISABLED_MEMBERSHIP_PATHS,
     ],
@@ -77,6 +89,58 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, au
         // `input: false`: no request can set it.
         platformRole: { type: Object.values(PlatformRole), required: false, input: false },
       },
+    },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: PASSWORD_MIN_LENGTH,
+      maxPasswordLength: PASSWORD_MAX_LENGTH,
+      // Anybody can register any address. It also hides from them whether it has an account.
+      requireEmailVerification: true,
+      // The answer for an address with an account. It has to look like a new user, whose name and
+      // picture are dropped below.
+      customSyntheticUser: ({ coreFields, additionalFields, id }) => ({
+        ...coreFields,
+        ...additionalFields,
+        name: "",
+        image: null,
+        twoFactorEnabled: false,
+        id,
+      }),
+      onExistingUserSignUp: ({ user }) =>
+        mail.send({
+          to: user.email,
+          template: "accountExists",
+          props: { link: `${env.BETTER_AUTH_URL}/forgot-password` },
+        }),
+      resetPasswordTokenExpiresIn: RESET_LINK_MINUTES * 60,
+      revokeSessionsOnPasswordReset: true,
+      // Not awaited: the time it takes would tell that the address has an account.
+      sendResetPassword: ({ user, url, token }) => {
+        void mail.send({
+          to: user.email,
+          template: "resetPassword",
+          props: { link: resetPasswordLink(env, url, token), validMinutes: RESET_LINK_MINUTES },
+        });
+        return Promise.resolve();
+      },
+      onPasswordReset: ({ user }) => confirmEmailAfterReset(prisma, user),
+    },
+    emailVerification: {
+      expiresIn: CONFIRMATION_LINK_HOURS * 60 * 60,
+      sendOnSignUp: true,
+      // Only after the right password, so a lost or expired link needs no form of its own.
+      sendOnSignIn: true,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: ({ user, url }) =>
+        mail.send({
+          to: user.email,
+          template: "confirmEmail",
+          props: { link: url, validHours: CONFIRMATION_LINK_HOURS },
+        }),
+    },
+    // The identifier of a password reset has the token of its link.
+    verification: {
+      storeIdentifier: { default: "plain", overrides: { "reset-password": "hashed" } },
     },
     socialProviders: googleProvider(env),
     account: { updateAccountOnSignIn: false },
@@ -139,7 +203,7 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, au
           [SchoolRole.SCHOOL_ACCOUNTANT]: defaultAc.newRole({}),
         },
       }),
-      // Nobody has a password here, so turning 2FA on needs only a session.
+      // Turning 2FA on needs the password only from a user who has one.
       twoFactor({ issuer: "Fesvebi", allowPasswordless: true }),
     ],
     advanced: {

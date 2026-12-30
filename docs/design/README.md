@@ -79,8 +79,10 @@ See `screens/components.png` for all of them, with the texts for every round and
 - **Textarea** (`components/ui/textarea.tsx`): the border, radius and text of the input, three rows high.
 - **Card**: white, 16 px radius, 1 px Rule outline, no shadow.
 - **Note** (`components/note.tsx`): Parsnip for information, Peach with an icon for warnings. The pages of a suspended school and its rounds open with a warning: „სკოლა დროებით შეჩერებულია და ახალ თანხას არ იღებს. უკვე მიღებული თანხის ანგარიში ისევ ჩანს.“
-- **Login states** (not drawn): the result of an action is a Note between the two buttons of `login`: Parsnip for the sent link, Peach for an expired link or a failed sign-in. A signed-in visitor sees the email and one outline button to sign out instead of the form. Above it an operator has a filled button: to the 2FA page until the session has passed it, and then to the panel.
-- **Operator 2FA** (not drawn): the column of `login`. Setup is one page with three steps: the QR code with its key, the backup codes on Parsnip, and the field for the first code. Later only the field, with an outline button to use a backup code instead. After the code the operator lands on the requested page, or else on `/operator/applications`.
+- **Signing in** (`login`): one filled button for the password; Google and the sign-in link are outline buttons. A user with 2FA gets the field for the code in place of the form, with a link to start again.
+- **Registration and new password** (`register`, `forgot-password`, `reset-password`): one filled button; the result is a Note under it (not drawn). After the password is saved, or when the link is used or expired, a Note and one button take the place of the form: to `/login`, or to ask for a new link.
+- **Login states** (not drawn): the result of an action is a Note under the filled button of `login`: Parsnip for the sent link, Peach for an expired link or a failed sign-in. A signed-in visitor sees the email and one outline button to sign out instead of the form. Above it an operator has a filled button: to the 2FA page until the session has passed it, and then to the panel.
+- **Operator 2FA** (not drawn): the column of `login`. Setup is one page with three steps: the QR code with its key, the backup codes on Parsnip, and the field for the first code. Before it, a user with a password enters it in a field above the button that starts the setup. Later only the field, with an outline button to use a backup code instead. After the code the operator lands on the requested page, or else on `/operator/applications`.
 - **File field** (`features/files/components/file-upload.tsx`): the dashed box of `school-application`. The upload starts as soon as a file is chosen. Below the box: the file name while it uploads, then the name with a Leaf check, or the error; the button becomes „სხვა ფაილის არჩევა“.
 - **School settings** (not drawn): the sections of `school-round-terms` in one column, at most 640 px wide. The current logo, or a new one that is not saved yet, shows above the file field: 120 px, Rule outline, never cropped. „შენახვა“ is the only button; the result is a Note under it.
 - **Table of people** (`features/school/components/people-table.tsx`): the table of `school-pledges`. Below 1024 px it is a list: the person in bold, then every value with the title of its column in front, then the action.
@@ -116,7 +118,9 @@ See `screens/components.png` for all of them, with the texts for every round and
 | [donate](screens/donate.png), [donate-instructions](screens/donate-instructions.png) | `/donate/[roundId]` | #50 |
 | [pledge-pending](screens/pledge-pending.png), [pledge-confirmed](screens/pledge-confirmed.png) | `/pledges/[code]` | #51 |
 | [my-donations](screens/my-donations.png) | `/donor/donations` | #51 |
-| [login](screens/login.png) | `/login` | #24 |
+| [login](screens/login.png) | `/login` | #24, #117 |
+| [register](screens/register.png) | `/register` | #117 |
+| [forgot-password](screens/forgot-password.png), [reset-password](screens/reset-password.png) | `/forgot-password`, `/reset-password` | #117 |
 | [suggest-school](screens/suggest-school.png) | `/suggest-school` | #35 |
 | [school-application](screens/school-application.png) | `/schools/apply` | #29 |
 | [not-found](screens/not-found.png) | 404 | #38 |

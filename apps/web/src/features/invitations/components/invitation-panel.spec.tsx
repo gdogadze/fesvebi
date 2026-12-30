@@ -2,8 +2,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
+import { sessionStoreClosed } from "@/features/auth/session-store-closed";
 
 const { invitation: text, errors, panel, schoolRoles } = messages;
 const TOKEN = "test-token";
@@ -68,6 +69,8 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+
+afterAll(sessionStoreClosed);
 
 describe("InvitationPanel", () => {
   it("sends a visitor without a session to the login page and back", async () => {

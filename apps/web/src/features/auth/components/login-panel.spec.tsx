@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
+import { sessionStoreClosed } from "@/features/auth/session-store-closed";
 
 const EMAIL = "donor@example.com";
-const { login, errors } = messages;
+const PASSWORD = "test-password";
+const { login, errors, twoFactor } = messages;
+
+const router = { replace: vi.fn() };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 interface AuthRequest {
   path: string;
@@ -34,9 +39,19 @@ async function renderPanel(props: { callbackPath?: string; initialError?: string
   );
 }
 
-function submitEmail(email: string) {
+function enterEmail(email: string) {
   fireEvent.change(screen.getByLabelText(login.email), { target: { value: email } });
+}
+
+function requestLink(email: string) {
+  enterEmail(email);
   fireEvent.click(screen.getByRole("button", { name: login.sendLink }));
+}
+
+function submitPassword(password = PASSWORD) {
+  enterEmail(EMAIL);
+  fireEvent.change(screen.getByLabelText(login.password), { target: { value: password } });
+  fireEvent.click(screen.getByRole("button", { name: login.submit }));
 }
 
 /** Lets the answers that already arrived reach the page. */
@@ -49,6 +64,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fakeFetch);
   answers = {};
   requests.length = 0;
+  router.replace.mockClear();
 });
 
 afterEach(() => {
@@ -56,12 +72,87 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+afterAll(sessionStoreClosed);
+
+describe("signing in with a password", () => {
+  it("sends the email and the password, and stays blocked while the next page opens", async () => {
+    answers["/sign-in/email"] = () => Response.json({ redirect: false, token: "t", user: {} });
+    await renderPanel({ callbackPath: "/donor/donations" });
+
+    submitPassword();
+
+    await waitFor(() => expect(requestsTo("/sign-in/email")).toHaveLength(1));
+    expect(requestsTo("/sign-in/email")[0]?.body).toEqual({
+      email: EMAIL,
+      password: PASSWORD,
+      callbackURL: "/donor/donations",
+    });
+    await settle();
+    const button = screen.getByRole("button", { name: login.submitting });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("asks for a missing password and sends nothing", async () => {
+    await renderPanel();
+
+    submitPassword("");
+
+    expect((await screen.findByRole("alert")).textContent).toBe(login.passwordMissing);
+    expect(document.activeElement).toBe(screen.getByLabelText(login.password));
+    expect(requestsTo("/sign-in/email")).toEqual([]);
+  });
+
+  it.each([
+    "INVALID_EMAIL_OR_PASSWORD",
+    "EMAIL_NOT_VERIFIED",
+    "TOO_MANY_PASSWORD_ATTEMPTS",
+  ] as const)("explains %s", async (code) => {
+    answers["/sign-in/email"] = () => Response.json({ code }, { status: 401 });
+    await renderPanel();
+
+    submitPassword();
+
+    await waitFor(() => expect(liveText()).toBe(errors[code]));
+    expect(
+      screen.getByRole("button", { name: login.submit }).getAttribute("aria-disabled"),
+    ).toBeNull();
+  });
+
+  it("asks a user with 2FA for a code before it goes on", async () => {
+    answers["/sign-in/email"] = () =>
+      Response.json({ twoFactorRedirect: true, twoFactorMethods: ["totp"] });
+    answers["/two-factor/verify-totp"] = () => Response.json({ token: "t", user: {} });
+    await renderPanel({ callbackPath: "/operator/schools" });
+
+    submitPassword();
+
+    const code = await screen.findByLabelText(twoFactor.totpLabel);
+    expect(router.replace).not.toHaveBeenCalled();
+    fireEvent.change(code, { target: { value: "012345" } });
+    fireEvent.click(screen.getByRole("button", { name: twoFactor.confirm }));
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/operator/schools"));
+  });
+
+  it("can start again instead of entering the code", async () => {
+    answers["/sign-in/email"] = () => Response.json({ twoFactorRedirect: true });
+    await renderPanel();
+    submitPassword();
+
+    fireEvent.click(await screen.findByRole("button", { name: login.twoFactorBack }));
+
+    const field = screen.getByLabelText<HTMLInputElement>(login.password);
+    expect(field.value).toBe("");
+    expect(document.activeElement).toBe(field.form);
+  });
+});
+
 describe("LoginPanel", () => {
   it("asks for a link that returns to the requested page and announces that it was sent", async () => {
     answers["/sign-in/magic-link"] = () => Response.json({ status: true });
     await renderPanel({ callbackPath: "/donor/donations" });
 
-    submitEmail(EMAIL);
+    requestLink(EMAIL);
 
     await waitFor(() => expect(liveText()).toBe(login.sent.replace("{email}", EMAIL)));
     expect(requestsTo("/sign-in/magic-link")).toEqual([
@@ -79,7 +170,7 @@ describe("LoginPanel", () => {
   it("ties the error of a wrong email to the field and sends nothing", async () => {
     await renderPanel();
 
-    submitEmail("not-an-email");
+    requestLink("not-an-email");
 
     const error = await screen.findByRole("alert");
     expect(error.textContent).toBe(login.emailInvalid);
@@ -96,7 +187,7 @@ describe("LoginPanel", () => {
     await renderPanel();
 
     screen.getByRole("button", { name: login.sendLink }).focus();
-    submitEmail(EMAIL);
+    requestLink(EMAIL);
 
     const button = await screen.findByRole("button", { name: login.sending });
     expect(button.getAttribute("aria-disabled")).toBe("true");
@@ -117,7 +208,7 @@ describe("LoginPanel", () => {
     answers["/sign-in/magic-link"] = answer;
     await renderPanel();
 
-    submitEmail(EMAIL);
+    requestLink(EMAIL);
 
     await waitFor(() => expect(liveText()).toBe(login.failed));
   });
@@ -139,6 +230,8 @@ describe("LoginPanel", () => {
 
   it.each([
     ["INVALID_TOKEN", errors.INVALID_TOKEN],
+    ["TOKEN_EXPIRED", errors.TOKEN_EXPIRED],
+    ["account_not_linked", errors.account_not_linked],
     ["access_denied", login.failed],
   ])("explains why the visitor was sent back with %s", async (initialError, text) => {
     await renderPanel({ initialError });

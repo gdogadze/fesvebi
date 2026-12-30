@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
+import { sessionStoreClosed } from "@/features/auth/session-store-closed";
 
 const { twoFactor, errors, panel } = messages;
 const TOTP_URI = "otpauth://totp/Fesvebi:operator%40example.com?secret=TESTKEY234&issuer=Fesvebi";
@@ -76,6 +77,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+afterAll(sessionStoreClosed);
+
 describe("an operator without 2FA", () => {
   it("scans the code, sees the key and the backup codes, and confirms with a code", async () => {
     await renderPanel();
@@ -92,6 +95,32 @@ describe("an operator without 2FA", () => {
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/operator/applications"));
     expect(sentTo("/two-factor/verify-totp")).toEqual([{ code: "012345" }]);
+  });
+
+  it("enters the password first when the account has one", async () => {
+    const codes = answers["/two-factor/enable"] as () => Response;
+    answers["/two-factor/enable"] = () =>
+      Response.json({ code: "INVALID_PASSWORD" }, { status: 400 });
+    await renderPanel();
+    fireEvent.click(await screen.findByRole("button", { name: twoFactor.start }));
+
+    const field = await screen.findByLabelText(twoFactor.password);
+    expect(document.activeElement).toBe(field);
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.change(field, { target: { value: "wrong" } });
+    fireEvent.click(screen.getByRole("button", { name: twoFactor.start }));
+    expect((await screen.findByRole("alert")).textContent).toBe(twoFactor.passwordWrong);
+
+    answers["/two-factor/enable"] = codes;
+    fireEvent.change(field, { target: { value: "test-password" } });
+    fireEvent.click(screen.getByRole("button", { name: twoFactor.start }));
+
+    expect(await screen.findByRole("img", { name: twoFactor.qrTitle })).toBeTruthy();
+    expect(sentTo("/two-factor/enable")).toEqual([
+      {},
+      { password: "wrong" },
+      { password: "test-password" },
+    ]);
   });
 
   it("can try again when the setup does not start", async () => {
@@ -152,6 +181,12 @@ describe("an operator with 2FA", () => {
     ["a wrong code", 401, "INVALID_CODE", errors.INVALID_CODE],
     ["too many codes", 429, "ACCOUNT_TEMPORARILY_LOCKED", errors.ACCOUNT_TEMPORARILY_LOCKED],
     ["an ended session", 401, "INVALID_TWO_FACTOR_COOKIE", errors.UNAUTHORIZED],
+    [
+      "too many codes after a password",
+      400,
+      "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE",
+      errors.TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE,
+    ],
     ["an unknown error", 500, "SOMETHING_NEW", twoFactor.failed],
   ])("explains %s and stays on the page", async (_name, status, code, text) => {
     answers["/two-factor/verify-totp"] = () => Response.json({ code }, { status });

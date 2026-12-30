@@ -5,9 +5,8 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { LoadFailure } from "@/components/load-failure";
 import { Note } from "@/components/note";
-import { Button } from "@/components/ui/button";
 import { LOGIN_PATH, TWO_FACTOR_PATH, withCallback } from "@/features/auth/callback-path";
-import { TwoFactorCodeForm } from "@/features/auth/components/two-factor-code-form";
+import { TwoFactorCheck } from "@/features/auth/components/two-factor-check";
 import { TwoFactorSetup } from "@/features/auth/components/two-factor-setup";
 import { isTwoFactorVerified } from "@/features/auth/is-two-factor-verified";
 import { authClient } from "@/lib/auth-client";
@@ -53,20 +52,5 @@ export function TwoFactorPanel({ callbackPath }: TwoFactorPanelProps) {
     <TwoFactorCheck onPassed={onPassed} />
   ) : (
     <TwoFactorSetup onPassed={onPassed} />
-  );
-}
-
-function TwoFactorCheck({ onPassed }: { onPassed: () => void }) {
-  const t = useTranslations("twoFactor");
-  const [kind, setKind] = useState<"totp" | "backup">("totp");
-  const isTotp = kind === "totp";
-  return (
-    <>
-      <p>{t(isTotp ? "totpIntro" : "backupIntro")}</p>
-      <TwoFactorCodeForm key={kind} kind={kind} onPassed={onPassed} />
-      <Button variant="outline" size="lg" onClick={() => setKind(isTotp ? "backup" : "totp")}>
-        {t(isTotp ? "useBackup" : "useTotp")}
-      </Button>
-    </>
   );
 }

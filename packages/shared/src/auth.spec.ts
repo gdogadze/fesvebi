@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { backupCodeSchema, totpCodeSchema } from "./auth.js";
+import {
+  backupCodeSchema,
+  newPasswordSchema,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  totpCodeSchema,
+} from "./auth.js";
+
+describe("newPasswordSchema", () => {
+  it.each([
+    [PASSWORD_MIN_LENGTH - 1, false],
+    [PASSWORD_MIN_LENGTH, true],
+    [PASSWORD_MAX_LENGTH, true],
+    [PASSWORD_MAX_LENGTH + 1, false],
+  ])("decides by the length alone: %i", (length, isAccepted) => {
+    expect(newPasswordSchema.safeParse({ password: "a".repeat(length) }).success).toBe(isAccepted);
+  });
+});
 
 describe("totpCodeSchema", () => {
   it.each(["012345", "012 345", " 012345\n"])("reads %j as the app shows it", (code) => {
