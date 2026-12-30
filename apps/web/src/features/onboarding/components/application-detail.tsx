@@ -17,9 +17,9 @@ import { ActionButton } from "@/components/action-button";
 import { DetailRow, ItemDetail } from "@/components/item-detail";
 import { LoadFailure } from "@/components/load-failure";
 import { Note } from "@/components/note";
+import { useSwappedFocus } from "@/components/use-swapped-focus";
 import { ApplicationReviewForm } from "@/features/onboarding/components/application-review-form";
 import { apiErrorCode, useApiErrorText } from "@/lib/api-error";
-import { useSwappedFocus } from "@/lib/focus-on-mount";
 import { useFormatDay } from "@/lib/format-day";
 
 /** The link to the letter works for 5 minutes, so an open application gets a new one before that. */
