@@ -377,7 +377,10 @@ export const SchoolRoundsListResponseItem = zod.object({
   "previousRoundId": zod.string().min(schoolRoundsListResponsePreviousRoundIdMin).nullable(),
   "id": zod.string(),
   "number": zod.int().min(schoolRoundsListResponseNumberMin).max(schoolRoundsListResponseNumberMax),
-  "status": zod.enum(['DRAFT', 'IN_REVIEW', 'READY', 'FUNDRAISING', 'DISBURSING', 'CLOSED', 'SUSPENDED', 'CANCELLED'])
+  "status": zod.enum(['DRAFT', 'IN_REVIEW', 'READY', 'FUNDRAISING', 'DISBURSING', 'CLOSED', 'SUSPENDED', 'CANCELLED']),
+  "statusBeforeSuspend": zod.union([zod.literal('DRAFT'),zod.literal('IN_REVIEW'),zod.literal('READY'),zod.literal('FUNDRAISING'),zod.literal('DISBURSING'),zod.literal('CLOSED'),zod.literal('SUSPENDED'),zod.literal('CANCELLED'),zod.literal(null)]).nullable(),
+  "statusReason": zod.string().nullable(),
+  "reviewNote": zod.string().nullable()
 })
 export const SchoolRoundsListResponse = zod.array(SchoolRoundsListResponseItem)
 
@@ -493,7 +496,10 @@ export const SchoolRoundsCreateResponse = zod.object({
   "previousRoundId": zod.string().min(schoolRoundsCreateResponsePreviousRoundIdMin).nullable(),
   "id": zod.string(),
   "number": zod.int().min(schoolRoundsCreateResponseNumberMin).max(schoolRoundsCreateResponseNumberMax),
-  "status": zod.enum(['DRAFT', 'IN_REVIEW', 'READY', 'FUNDRAISING', 'DISBURSING', 'CLOSED', 'SUSPENDED', 'CANCELLED'])
+  "status": zod.enum(['DRAFT', 'IN_REVIEW', 'READY', 'FUNDRAISING', 'DISBURSING', 'CLOSED', 'SUSPENDED', 'CANCELLED']),
+  "statusBeforeSuspend": zod.union([zod.literal('DRAFT'),zod.literal('IN_REVIEW'),zod.literal('READY'),zod.literal('FUNDRAISING'),zod.literal('DISBURSING'),zod.literal('CLOSED'),zod.literal('SUSPENDED'),zod.literal('CANCELLED'),zod.literal(null)]).nullable(),
+  "statusReason": zod.string().nullable(),
+  "reviewNote": zod.string().nullable()
 })
 
 
@@ -612,7 +618,164 @@ export const SchoolRoundsUpdateResponse = zod.object({
   "previousRoundId": zod.string().min(schoolRoundsUpdateResponsePreviousRoundIdMin).nullable(),
   "id": zod.string(),
   "number": zod.int().min(schoolRoundsUpdateResponseNumberMin).max(schoolRoundsUpdateResponseNumberMax),
-  "status": zod.enum(['DRAFT', 'IN_REVIEW', 'READY', 'FUNDRAISING', 'DISBURSING', 'CLOSED', 'SUSPENDED', 'CANCELLED'])
+  "status": zod.enum(['DRAFT', 'IN_REVIEW', 'READY', 'FUNDRAISING', 'DISBURSING', 'CLOSED', 'SUSPENDED', 'CANCELLED']),
+  "statusBeforeSuspend": zod.union([zod.literal('DRAFT'),zod.literal('IN_REVIEW'),zod.literal('READY'),zod.literal('FUNDRAISING'),zod.literal('DISBURSING'),zod.literal('CLOSED'),zod.literal('SUSPENDED'),zod.literal('CANCELLED'),zod.literal(null)]).nullable(),
+  "statusReason": zod.string().nullable(),
+  "reviewNote": zod.string().nullable()
+})
+
+
+export const SchoolRoundsTransitionParams = zod.object({
+  "id": zod.string()
+})
+
+export const schoolRoundsTransitionBodyReasonMax = 1000;
+
+
+
+export const SchoolRoundsTransitionBody = zod.object({
+  "to": zod.enum(['DRAFT', 'IN_REVIEW', 'READY', 'FUNDRAISING', 'DISBURSING', 'CLOSED', 'SUSPENDED', 'CANCELLED']),
+  "reason": zod.string().max(schoolRoundsTransitionBodyReasonMax).optional()
+})
+
+export const schoolRoundsTransitionResponseGoalTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolRoundsTransitionResponseMinScholarshipNetTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolRoundsTransitionResponseSelectionCriteriaMin = 1;
+export const schoolRoundsTransitionResponseSelectionCriteriaMax = 2000;
+
+export const schoolRoundsTransitionResponseEligibleGroupMin = 1;
+export const schoolRoundsTransitionResponseEligibleGroupMax = 500;
+
+export const schoolRoundsTransitionResponseAllocationRuleMin = 1;
+export const schoolRoundsTransitionResponseAllocationRuleMax = 500;
+
+export const schoolRoundsTransitionResponseTaxNoteMin = 1;
+export const schoolRoundsTransitionResponseTaxNoteMax = 2000;
+
+export const schoolRoundsTransitionResponseRefundPolicyMin = 1;
+export const schoolRoundsTransitionResponseRefundPolicyMax = 2000;
+
+export const schoolRoundsTransitionResponseFeePolicyMin = 1;
+export const schoolRoundsTransitionResponseFeePolicyMax = 2000;
+
+export const schoolRoundsTransitionResponseFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsTransitionResponseFundraisingStartsAtTwoRegExp = new RegExp('^2');
+export const schoolRoundsTransitionResponseFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsTransitionResponseFundraisingEndsAtTwoRegExp = new RegExp('^2');
+export const schoolRoundsTransitionResponseDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsTransitionResponseDisbursementDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsTransitionResponseCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsTransitionResponseCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsTransitionResponseRecipientIdMin = 1;
+
+export const schoolRoundsTransitionResponseDisburserIdMin = 1;
+
+export const schoolRoundsTransitionResponsePreviousRoundIdMin = 1;
+
+export const schoolRoundsTransitionResponseNumberMin = -9007199254740991;
+export const schoolRoundsTransitionResponseNumberMax = 9007199254740991;
+
+
+
+export const SchoolRoundsTransitionResponse = zod.object({
+  "goalTetri": zod.string().regex(schoolRoundsTransitionResponseGoalTetriRegExp).nullable(),
+  "minScholarshipNetTetri": zod.string().regex(schoolRoundsTransitionResponseMinScholarshipNetTetriRegExp).nullable(),
+  "selectionCriteria": zod.string().min(schoolRoundsTransitionResponseSelectionCriteriaMin).max(schoolRoundsTransitionResponseSelectionCriteriaMax).nullable(),
+  "eligibleGroup": zod.string().min(schoolRoundsTransitionResponseEligibleGroupMin).max(schoolRoundsTransitionResponseEligibleGroupMax).nullable(),
+  "allocationRule": zod.string().min(schoolRoundsTransitionResponseAllocationRuleMin).max(schoolRoundsTransitionResponseAllocationRuleMax).nullable(),
+  "taxNote": zod.string().min(schoolRoundsTransitionResponseTaxNoteMin).max(schoolRoundsTransitionResponseTaxNoteMax).nullable(),
+  "refundPolicy": zod.string().min(schoolRoundsTransitionResponseRefundPolicyMin).max(schoolRoundsTransitionResponseRefundPolicyMax).nullable(),
+  "feePolicy": zod.string().min(schoolRoundsTransitionResponseFeePolicyMin).max(schoolRoundsTransitionResponseFeePolicyMax).nullable(),
+  "fundraisingStartsAt": zod.string().regex(schoolRoundsTransitionResponseFundraisingStartsAtOneRegExp).and(zod.string().regex(schoolRoundsTransitionResponseFundraisingStartsAtTwoRegExp)).nullable(),
+  "fundraisingEndsAt": zod.string().regex(schoolRoundsTransitionResponseFundraisingEndsAtOneRegExp).and(zod.string().regex(schoolRoundsTransitionResponseFundraisingEndsAtTwoRegExp)).nullable(),
+  "disbursementDeadline": zod.string().regex(schoolRoundsTransitionResponseDisbursementDeadlineOneRegExp).and(zod.string().regex(schoolRoundsTransitionResponseDisbursementDeadlineTwoRegExp)).nullable(),
+  "carryoverDeadline": zod.string().regex(schoolRoundsTransitionResponseCarryoverDeadlineOneRegExp).and(zod.string().regex(schoolRoundsTransitionResponseCarryoverDeadlineTwoRegExp)).nullable(),
+  "recipientId": zod.string().min(schoolRoundsTransitionResponseRecipientIdMin).nullable(),
+  "disburserId": zod.string().min(schoolRoundsTransitionResponseDisburserIdMin).nullable(),
+  "previousRoundId": zod.string().min(schoolRoundsTransitionResponsePreviousRoundIdMin).nullable(),
+  "id": zod.string(),
+  "number": zod.int().min(schoolRoundsTransitionResponseNumberMin).max(schoolRoundsTransitionResponseNumberMax),
+  "status": zod.enum(['DRAFT', 'IN_REVIEW', 'READY', 'FUNDRAISING', 'DISBURSING', 'CLOSED', 'SUSPENDED', 'CANCELLED']),
+  "statusBeforeSuspend": zod.union([zod.literal('DRAFT'),zod.literal('IN_REVIEW'),zod.literal('READY'),zod.literal('FUNDRAISING'),zod.literal('DISBURSING'),zod.literal('CLOSED'),zod.literal('SUSPENDED'),zod.literal('CANCELLED'),zod.literal(null)]).nullable(),
+  "statusReason": zod.string().nullable(),
+  "reviewNote": zod.string().nullable()
+})
+
+
+export const OperatorRoundsTransitionParams = zod.object({
+  "id": zod.string()
+})
+
+export const operatorRoundsTransitionBodyReasonMax = 1000;
+
+
+
+export const OperatorRoundsTransitionBody = zod.object({
+  "to": zod.enum(['DRAFT', 'IN_REVIEW', 'READY', 'FUNDRAISING', 'DISBURSING', 'CLOSED', 'SUSPENDED', 'CANCELLED']),
+  "reason": zod.string().max(operatorRoundsTransitionBodyReasonMax).optional()
+})
+
+export const operatorRoundsTransitionResponseGoalTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const operatorRoundsTransitionResponseMinScholarshipNetTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const operatorRoundsTransitionResponseSelectionCriteriaMin = 1;
+export const operatorRoundsTransitionResponseSelectionCriteriaMax = 2000;
+
+export const operatorRoundsTransitionResponseEligibleGroupMin = 1;
+export const operatorRoundsTransitionResponseEligibleGroupMax = 500;
+
+export const operatorRoundsTransitionResponseAllocationRuleMin = 1;
+export const operatorRoundsTransitionResponseAllocationRuleMax = 500;
+
+export const operatorRoundsTransitionResponseTaxNoteMin = 1;
+export const operatorRoundsTransitionResponseTaxNoteMax = 2000;
+
+export const operatorRoundsTransitionResponseRefundPolicyMin = 1;
+export const operatorRoundsTransitionResponseRefundPolicyMax = 2000;
+
+export const operatorRoundsTransitionResponseFeePolicyMin = 1;
+export const operatorRoundsTransitionResponseFeePolicyMax = 2000;
+
+export const operatorRoundsTransitionResponseFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const operatorRoundsTransitionResponseFundraisingStartsAtTwoRegExp = new RegExp('^2');
+export const operatorRoundsTransitionResponseFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const operatorRoundsTransitionResponseFundraisingEndsAtTwoRegExp = new RegExp('^2');
+export const operatorRoundsTransitionResponseDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const operatorRoundsTransitionResponseDisbursementDeadlineTwoRegExp = new RegExp('^2');
+export const operatorRoundsTransitionResponseCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const operatorRoundsTransitionResponseCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const operatorRoundsTransitionResponseRecipientIdMin = 1;
+
+export const operatorRoundsTransitionResponseDisburserIdMin = 1;
+
+export const operatorRoundsTransitionResponsePreviousRoundIdMin = 1;
+
+export const operatorRoundsTransitionResponseNumberMin = -9007199254740991;
+export const operatorRoundsTransitionResponseNumberMax = 9007199254740991;
+
+
+
+export const OperatorRoundsTransitionResponse = zod.object({
+  "goalTetri": zod.string().regex(operatorRoundsTransitionResponseGoalTetriRegExp).nullable(),
+  "minScholarshipNetTetri": zod.string().regex(operatorRoundsTransitionResponseMinScholarshipNetTetriRegExp).nullable(),
+  "selectionCriteria": zod.string().min(operatorRoundsTransitionResponseSelectionCriteriaMin).max(operatorRoundsTransitionResponseSelectionCriteriaMax).nullable(),
+  "eligibleGroup": zod.string().min(operatorRoundsTransitionResponseEligibleGroupMin).max(operatorRoundsTransitionResponseEligibleGroupMax).nullable(),
+  "allocationRule": zod.string().min(operatorRoundsTransitionResponseAllocationRuleMin).max(operatorRoundsTransitionResponseAllocationRuleMax).nullable(),
+  "taxNote": zod.string().min(operatorRoundsTransitionResponseTaxNoteMin).max(operatorRoundsTransitionResponseTaxNoteMax).nullable(),
+  "refundPolicy": zod.string().min(operatorRoundsTransitionResponseRefundPolicyMin).max(operatorRoundsTransitionResponseRefundPolicyMax).nullable(),
+  "feePolicy": zod.string().min(operatorRoundsTransitionResponseFeePolicyMin).max(operatorRoundsTransitionResponseFeePolicyMax).nullable(),
+  "fundraisingStartsAt": zod.string().regex(operatorRoundsTransitionResponseFundraisingStartsAtOneRegExp).and(zod.string().regex(operatorRoundsTransitionResponseFundraisingStartsAtTwoRegExp)).nullable(),
+  "fundraisingEndsAt": zod.string().regex(operatorRoundsTransitionResponseFundraisingEndsAtOneRegExp).and(zod.string().regex(operatorRoundsTransitionResponseFundraisingEndsAtTwoRegExp)).nullable(),
+  "disbursementDeadline": zod.string().regex(operatorRoundsTransitionResponseDisbursementDeadlineOneRegExp).and(zod.string().regex(operatorRoundsTransitionResponseDisbursementDeadlineTwoRegExp)).nullable(),
+  "carryoverDeadline": zod.string().regex(operatorRoundsTransitionResponseCarryoverDeadlineOneRegExp).and(zod.string().regex(operatorRoundsTransitionResponseCarryoverDeadlineTwoRegExp)).nullable(),
+  "recipientId": zod.string().min(operatorRoundsTransitionResponseRecipientIdMin).nullable(),
+  "disburserId": zod.string().min(operatorRoundsTransitionResponseDisburserIdMin).nullable(),
+  "previousRoundId": zod.string().min(operatorRoundsTransitionResponsePreviousRoundIdMin).nullable(),
+  "id": zod.string(),
+  "number": zod.int().min(operatorRoundsTransitionResponseNumberMin).max(operatorRoundsTransitionResponseNumberMax),
+  "status": zod.enum(['DRAFT', 'IN_REVIEW', 'READY', 'FUNDRAISING', 'DISBURSING', 'CLOSED', 'SUSPENDED', 'CANCELLED']),
+  "statusBeforeSuspend": zod.union([zod.literal('DRAFT'),zod.literal('IN_REVIEW'),zod.literal('READY'),zod.literal('FUNDRAISING'),zod.literal('DISBURSING'),zod.literal('CLOSED'),zod.literal('SUSPENDED'),zod.literal('CANCELLED'),zod.literal(null)]).nullable(),
+  "statusReason": zod.string().nullable(),
+  "reviewNote": zod.string().nullable()
 })
 
 

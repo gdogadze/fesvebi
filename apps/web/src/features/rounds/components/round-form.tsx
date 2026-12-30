@@ -4,9 +4,10 @@ import {
   type RecipientDetailDtoOutput,
   type SchoolRoundDto,
   schoolRoundsCreate,
+  schoolRoundsTransition,
   schoolRoundsUpdate,
 } from "@fesvebi/api-client";
-import { roundDraftSchema } from "@fesvebi/shared/rounds/terms";
+import { roundDraftSchema, roundTermsSchema } from "@fesvebi/shared/rounds/terms";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
@@ -20,6 +21,7 @@ import { TextareaField } from "@/components/textarea-field";
 import { NativeSelectOption } from "@/components/ui/native-select";
 import { AmountField } from "@/features/rounds/components/amount-field";
 import { SelectField } from "@/features/rounds/components/select-field";
+import { useTransitionErrorText } from "@/features/rounds/transition-error";
 import { useApiErrorText } from "@/lib/api-error";
 
 type TermsInput = z.input<typeof roundDraftSchema>;
@@ -43,8 +45,25 @@ const DATES = [
   "carryoverDeadline",
 ] as const;
 
+/** The terms that the review needs, in the order of the form. */
+const FIELD_ORDER = [
+  "goalTetri",
+  "minScholarshipNetTetri",
+  "selectionCriteria",
+  "eligibleGroup",
+  "allocationRule",
+  ...DATES,
+  "recipientId",
+  "disburserId",
+  "taxNote",
+  "refundPolicy",
+  "feePolicy",
+] as const satisfies TermName[];
+
 /** The code of Zod for a rule between two terms. */
 const BROKEN_RULE = "custom";
+/** The error of a term without which the round cannot be reviewed. */
+const MISSING = "missing";
 
 /** An empty term of a draft is `null`. */
 const asTerm = { setValueAs: (value: string | null) => value?.trim() || null };
@@ -55,17 +74,31 @@ interface RoundFormProps {
   /** All rounds of the program. */
   rounds: SchoolRoundDto[];
   recipients: RecipientDetailDtoOutput[];
+  /** The draft was saved but not sent for review, so the form stays open. */
+  onStored: (round: SchoolRoundDto) => void;
+  /** The draft was saved, or also sent for review. */
   onSaved: (round: SchoolRoundDto) => void;
 }
 
-/** The terms of a round. A draft can be saved half-filled. */
-export function RoundForm({ round, rounds, recipients, onSaved }: RoundFormProps) {
+/** The terms of a round. A draft can be saved half-filled, but the review needs all of them. */
+export function RoundForm({
+  round: opened,
+  rounds,
+  recipients,
+  onStored,
+  onSaved,
+}: RoundFormProps) {
   const t = useTranslations("rounds.terms");
   const tRounds = useTranslations("rounds");
   const tTypes = useTranslations("recipients.types");
+  const tReview = useTranslations("rounds.transitions.IN_REVIEW");
   const apiErrorText = useApiErrorText();
+  const transitionErrorText = useTransitionErrorText();
+  // A new round exists as soon as it is saved, also when the review then refuses it.
+  const [round, setRound] = useState(opened);
+  const [isForReview, setIsForReview] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const { register, control, handleSubmit, trigger, formState } = useForm({
+  const { register, control, handleSubmit, trigger, setError, reset, formState } = useForm({
     resolver: zodResolver(roundDraftSchema),
     defaultValues: formValues(round),
   });
@@ -73,18 +106,49 @@ export function RoundForm({ round, rounds, recipients, onSaved }: RoundFormProps
   const chosenIds = useWatch({ control, name: ["recipientId", "disburserId"] });
   const previousRounds = possiblePreviousRounds(rounds, round);
 
-  async function submit(terms: z.output<typeof roundDraftSchema>) {
+  function save(draft: TermsInput): Promise<SchoolRoundDto> {
+    return round ? schoolRoundsUpdate(round.id, onlyChanged(draft)) : schoolRoundsCreate(draft);
+  }
+
+  async function saveDraft(terms: z.output<typeof roundDraftSchema>) {
+    setIsForReview(false);
     setFailure(null);
-    const draft = roundDraftSchema.encode(terms);
     try {
-      onSaved(
-        await (round
-          ? schoolRoundsUpdate(round.id, onlyChanged(draft))
-          : schoolRoundsCreate(draft)),
-      );
+      onSaved(await save(roundDraftSchema.encode(terms)));
     } catch (error) {
       setFailure(apiErrorText(error, t("saveFailed")));
     }
+  }
+
+  async function sendForReview(terms: z.output<typeof roundDraftSchema>) {
+    setIsForReview(true);
+    setFailure(null);
+    const draft = roundDraftSchema.encode(terms);
+    if (showMissing(draft)) return;
+    let saved: SchoolRoundDto;
+    try {
+      saved = await save(draft);
+    } catch (error) {
+      setFailure(apiErrorText(error, t("saveFailed")));
+      return;
+    }
+    try {
+      onSaved(await schoolRoundsTransition(saved.id, { to: "IN_REVIEW" }));
+    } catch (error) {
+      setRound(saved);
+      reset(formValues(saved));
+      onStored(saved);
+      setFailure(transitionErrorText(error, tReview("failed")));
+    }
+  }
+
+  /** Marks the empty terms and moves the focus to the first. Tells whether there are any. */
+  function showMissing(draft: TermsInput): boolean {
+    const { error } = roundTermsSchema.safeParse(draft);
+    const missing = new Set(error?.issues.map(({ path }) => path[0]));
+    const names = FIELD_ORDER.filter((name) => missing.has(name));
+    names.forEach((name, index) => setError(name, { type: MISSING }, { shouldFocus: index === 0 }));
+    return names.length > 0;
   }
 
   /** The other terms may have newer values from another administrator. */
@@ -139,6 +203,7 @@ export function RoundForm({ round, rounds, recipients, onSaved }: RoundFormProps
       id: name,
       label: t(name),
       autoComplete: "off",
+      error: errors[name] && t("invalid.text"),
       maxLength: roundDraftSchema.shape[name].unwrap().unwrap().maxLength ?? undefined,
       ...register(name, asTerm),
     };
@@ -152,6 +217,7 @@ export function RoundForm({ round, rounds, recipients, onSaved }: RoundFormProps
         id={name}
         label={t(name)}
         hint={recipients.length === 0 ? t("noRecipients") : hint}
+        error={errors[name] && t(recipients.length === 0 ? "noRecipients" : "invalid.recipient")}
         {...register(name, asTerm)}
       >
         <NativeSelectOption value="">{t("chooseRecipient")}</NativeSelectOption>
@@ -169,7 +235,7 @@ export function RoundForm({ round, rounds, recipients, onSaved }: RoundFormProps
       noValidate
       aria-labelledby="round-form-title"
       className="flex min-w-0 flex-col gap-8"
-      onSubmit={(event) => void handleSubmit(submit)(event)}
+      onSubmit={(event) => void handleSubmit(saveDraft)(event)}
     >
       <FormSection title={t("sections.money")}>
         <Pair>
@@ -214,9 +280,15 @@ export function RoundForm({ round, rounds, recipients, onSaved }: RoundFormProps
         <TextareaField {...text("feePolicy")} />
       </FormSection>
       <div>
-        <ActionButton type="submit" isBlocked={isSubmitting}>
-          {t(isSubmitting ? "saving" : "save")}
-        </ActionButton>
+        <div className="flex flex-wrap gap-3.5">
+          {/* Not a submit button: Enter in a field must not send what cannot be taken back. */}
+          <ActionButton isBlocked={isSubmitting} onClick={() => void handleSubmit(sendForReview)()}>
+            {tReview(isSubmitting && isForReview ? "pending" : "action")}
+          </ActionButton>
+          <ActionButton type="submit" variant="outline" isBlocked={isSubmitting}>
+            {t(isSubmitting && !isForReview ? "saving" : "save")}
+          </ActionButton>
+        </div>
         <div aria-live="polite">
           {failure && (
             <div className="pt-5">

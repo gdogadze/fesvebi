@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstDayCodec, lastDayCodec } from "./day.js";
+import { firstDayCodec, lastDayCodec, startOfDay } from "./day.js";
 
 describe("a day in Tbilisi", () => {
   it("starts at midnight there, not in UTC", () => {
@@ -8,6 +8,12 @@ describe("a day in Tbilisi", () => {
 
   it("is included in a deadline to its last moment", () => {
     expect(lastDayCodec.decode("2027-01-15")).toEqual(new Date("2027-01-15T19:59:59.999Z"));
+  });
+
+  it("begins before the UTC day of the same moment", () => {
+    const midnight = new Date("2027-01-14T20:00:00.000Z");
+    expect(startOfDay(midnight)).toEqual(midnight);
+    expect(startOfDay(new Date("2027-01-15T19:59:59.999Z"))).toEqual(midnight);
   });
 
   it.each(["2027-01-01", "2028-02-29", "2027-07-15", "2027-12-31"])("%s survives JSON", (day) => {

@@ -613,6 +613,86 @@
         ]
       }
     },
+    "/api/v1/school/rounds/{id}/transitions": {
+      "post": {
+        "operationId": "SchoolRounds_transition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoundTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolRoundDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SchoolRounds"
+        ]
+      }
+    },
+    "/api/v1/operator/rounds/{id}/transitions": {
+      "post": {
+        "operationId": "OperatorRounds_transition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoundTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolRoundDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OperatorRounds"
+        ]
+      }
+    },
     "/api/v1/operator/recipients/{id}/verify": {
       "post": {
         "operationId": "OperatorRecipients_verify",
@@ -1899,6 +1979,29 @@
               "SUSPENDED",
               "CANCELLED"
             ]
+          },
+          "statusBeforeSuspend": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "IN_REVIEW",
+              "READY",
+              "FUNDRAISING",
+              "DISBURSING",
+              "CLOSED",
+              "SUSPENDED",
+              "CANCELLED",
+              null
+            ],
+            "nullable": true
+          },
+          "statusReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "reviewNote": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -1919,7 +2022,10 @@
           "previousRoundId",
           "id",
           "number",
-          "status"
+          "status",
+          "statusBeforeSuspend",
+          "statusReason",
+          "reviewNote"
         ]
       },
       "RoundDraftDto": {
@@ -2035,6 +2141,31 @@
             "nullable": true
           }
         }
+      },
+      "RoundTransitionDto": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "IN_REVIEW",
+              "READY",
+              "FUNDRAISING",
+              "DISBURSING",
+              "CLOSED",
+              "SUSPENDED",
+              "CANCELLED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "to"
+        ]
       },
       "RecipientVerificationDto": {
         "type": "object",

@@ -555,6 +555,14 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 
 ყოველი გადასვლა → `AuditLog` + მოვლენა `round.transitioned` → revalidate + ელფოსტა (საჭიროებისას).
 
+უარყოფილი გადასვლის კოდები:
+
+- `ROUND_TRANSITION_NOT_ALLOWED` (409): ცხრილში ასეთი გადასვლა არ არის ან როლი არ ემთხვევა.
+- `ROUND_TRANSITION_REASON_REQUIRED` (400): აკლია მიზეზი ან შენიშვნა.
+- `ROUND_TRANSITION_CONDITION_NOT_MET` (409): პირობა არ სრულდება. `errors`-ში ყოველი დაუკმაყოფილებელი პირობაა: ველი (`path`) და კოდი (`roundConditionSchema`), რომელსაც web თარგმნის.
+- `SCHOOL_SUSPENDED` (403): სკოლა შეჩერებულია; ეხება ოპერატორსაც, შეჩერებიდან დაბრუნების დროსაც.
+- `ROUND_TRANSITION_NOT_AVAILABLE` (409): `→ CLOSED`, სანამ დახურვა P-05-ში დაემატება.
+
 ### 8.3 დაშვებული ფინანსური ოპერაციები მდგომარეობის მიხედვით
 
 | ოპერაცია                   | დაშვებულია                                                                        |
@@ -935,6 +943,7 @@ GET   /health
 
 - Server Components საჯაროდ; მონაცემი `fetch`-ით API-დან `next: { tags: [...] }`-ით.
 - **revalidate:** ISR გვერდი ინახება მანამ, სანამ მის tag-ს API არ გააუქმებს. commit-ის შემდეგ დომენის მოვლენაზე `RevalidationService` (`apps/api/src/common/revalidation/`) აგზავნის `POST /api/revalidate {tags}`-ს, `Authorization: Bearer <WEB_REVALIDATE_SECRET>`-ით. Tag უქმდება მაშინვე (`{ expire: 0 }`): შემდეგი ვიზიტორი ძველ გვერდს აღარ ხედავს. შეცდომა მხოლოდ ილოგება და არ მეორდება, ამიტომ სკოლის გვერდს დროის ზღვარიც აქვს, 3600 წამი: ამის შემდეგ პირველი ვიზიტი გვერდს ფონურად აახლებს და წაშლილი ტექსტი საჯაროდ სამუდამოდ არ რჩება. Tag-ის სახელები `packages/shared`-შია (`cacheTags`).
+- რაუნდის ყოველი გადასვლა (`round.transitioned`) აახლებს რაუნდისა და მისი სკოლის გვერდებს, სკოლისას — ყველა მისამართზე.
 - სკოლის გვერდს აახლებს `school.updated` (პროფილის შეცვლა, ოპერატორის გასწორება, შეჩერება და აღდგენა) და `application.approved`: ახალი სკოლის მისამართი შეიძლება უკვე შენახული იყოს 404-ად.
 - მთავარი გვერდი სკოლების სიას ყოველ 60 წამში ერთხელ აახლებს. build-ს გაშვებული API არ სჭირდება: თუ ის მიუწვდომელია, სკოლების განყოფილება პირველ განახლებამდე არ ჩანს.
 - პანელები: orval hooks + TanStack Query; ფორმები: shadcn `<Field>` (`<Form>` ამ სტილში აღარ არის) + react-hook-form + `zodResolver(sharedSchema)`.
@@ -1037,7 +1046,7 @@ GET   /health
   - `before`/`after`-ში მხოლოდ `fields`-ში ცხადად ჩამოთვლილი ველები ინახება, დამატებით საერთო `redact`-ით გავლილი. `redact` ვერ ცნობს სახელს, ტელეფონის ნომერსა და პირად ნომერს, ამიტომ ასეთი ველი სიაში არასდროს შედის, ისევე როგორც თავისუფალი ტექსტი: `schoolInternalRef`, მიზეზი, პოსტის სათაური ან ტექსტი, სკოლის სახელი, მისამართი და აღწერა. `school.update`-ში ამიტომ სკოლის ცვლილებიდან მხოლოდ `slug` და `logoFileId` ჩანს, ოპერატორისგან კი — `registryCode` და `municipalityId`; `school.suspend` და `school.reactivate` სტატუსს ინახავს.
   - `member.invite` და `invitation.cancel` სკოლაზე იწერება (`entityType: school`) და მხოლოდ როლს ინახავს: მოწვევის `id` ბმულის ტოკენია, მისამართი კი ელფოსტაა. `member.remove` ინახავს წევრის `id`-ს, `userId`-ს, სკოლასა და როლს.
   - `recipient.create`, `recipient.update` და `recipient.verify` ინახავს სკოლას, ტიპს, საიდენტიფიკაციო და სახაზინო კოდებს, `revision`-ს, `verifiedAt`-სა და IBAN-ის მხოლოდ ბოლო 4 ციფრს (`accountEnding`), რომ ანგარიშის შეცვლა ჩანდეს. სრული IBAN, სახელები, ბანკი და დანიშნულება არ ინახება.
-  - `program.create` და `program.update` ინახავს სკოლასა და `slug`-ს, `round.create` და `round.update` კი — პროგრამას, ნომერს, სტატუსს, თანხებს, თარიღებს, მიმღებს, გამცემსა და წინა რაუნდს. სახელი, აღწერა და პირობების ტექსტები თავისუფალი ტექსტია და არ ინახება.
+  - `program.create` და `program.update` ინახავს სკოლასა და `slug`-ს, `round.create` და `round.update` კი — პროგრამას, ნომერს, სტატუსს, თანხებს, თარიღებს, მიმღებს, გამცემსა და წინა რაუნდს. სახელი, აღწერა და პირობების ტექსტები თავისუფალი ტექსტია და არ ინახება. `round.transition` მხოლოდ `status`-სა და `statusBeforeSuspend`-ს ინახავს, მიზეზისა და შენიშვნის გარეშე.
   - `ip` არის `X-Forwarded-For`-ის პირველი მისამართი (`trust proxy`). მას Vercel ადგენს, მაგრამ ვინც API-ს პირდაპირ Render-ზე მიმართავს, შეუძლია გააყალბოს, ამიტომ მინიშნებაა და არა მტკიცებულება.
   - `operator.grant` ერთადერთი ჩანაწერია CLI-დან: `actorId` ცარიელია, რადგან ბრძანებამ გამშვები არ იცის, და ინახება მხოლოდ `platformRole`.
 - Request ID (`x-request-id`) ყოველ ლოგსა და Sentry event-ში.

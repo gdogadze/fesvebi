@@ -163,6 +163,9 @@ describe("POST /school/rounds", () => {
       id: round?.id,
       number: 1,
       status: "DRAFT",
+      statusBeforeSuspend: null,
+      statusReason: null,
+      reviewNote: null,
       previousRoundId: null,
     });
     expect(round).toMatchObject({

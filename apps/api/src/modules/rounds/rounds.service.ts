@@ -1,3 +1,4 @@
+import type { RoundStatus } from "@fesvebi/shared/rounds/status";
 import {
   PREVIOUS_ROUND_INVALID,
   PREVIOUS_ROUND_TAKEN,
@@ -8,6 +9,14 @@ import {
   roundDraftSchema,
 } from "@fesvebi/shared/rounds/terms";
 import {
+  allowedTransitions,
+  canResume,
+  ROUND_TRANSITION_CONDITION_NOT_MET,
+  ROUND_TRANSITION_NOT_ALLOWED,
+  ROUND_TRANSITION_NOT_AVAILABLE,
+  ROUND_TRANSITION_REASON_REQUIRED,
+} from "@fesvebi/shared/rounds/transitions";
+import {
   BadRequestException,
   ConflictException,
   Injectable,
@@ -16,12 +25,23 @@ import {
 } from "@nestjs/common";
 import { ZodValidationException } from "nestjs-zod";
 import type { AuditContext } from "../../common/decorators/audited.decorator";
+import { refuseSuspended } from "../../common/guards/active-school";
 import { isUniqueViolation } from "../../common/errors/is-unique-violation";
 import { PrismaService } from "../../common/prisma.service";
 import { TransactionService } from "../../common/transaction.service";
-import type { Prisma, Round } from "../../generated/prisma/client";
+import { Prisma, type Round } from "../../generated/prisma/client";
+import type { SchoolRole } from "../../generated/prisma/enums";
 import { AuditService } from "../audit/audit.service";
-import type { RoundDraftDto } from "./dto/round.dto";
+import type { RoundDraftDto, RoundTransitionDto } from "./dto/round.dto";
+import { unmetConditions } from "./round-conditions";
+import type { RoundTransitioned } from "./round-transitioned";
+
+/** Members of a school reach only its own rounds. */
+export type TransitionActor =
+  { role: SchoolRole; schoolId: string } | { role: "OPERATOR" | "SYSTEM"; schoolId?: undefined };
+
+/** A suspended school does not begin to take new money (§9.11). */
+const CLOSED_TO_SUSPENDED_SCHOOL: readonly RoundStatus[] = ["IN_REVIEW", "READY", "FUNDRAISING"];
 
 /** The rounds of a school and their terms. */
 @Injectable()
@@ -81,6 +101,51 @@ export class RoundsService {
     });
   }
 
+  /**
+   * Moves the round to another status (§8.2). The lock makes a second request wait, and it then
+   * finds the new status.
+   */
+  transition(
+    id: string,
+    { to, reason }: RoundTransitionDto,
+    { role, schoolId }: TransitionActor,
+    context: AuditContext,
+  ): Promise<Round> {
+    return this.transactions.run(async (tx, emitAfterCommit) => {
+      const before = await lockRound(tx, schoolId, id);
+      const from = before.status;
+      const allowed = allowedTransitions(from, role).find((transition) => transition.to === to);
+      if (!allowed && !canResume(before, to, role)) {
+        throw new ConflictException({ code: ROUND_TRANSITION_NOT_ALLOWED });
+      }
+      if (allowed?.reasonRequired && !reason) {
+        throw new BadRequestException({ code: ROUND_TRANSITION_REASON_REQUIRED });
+      }
+      // Closing needs the balance and the report, which do not exist yet.
+      if (to === "CLOSED") throw new ConflictException({ code: ROUND_TRANSITION_NOT_AVAILABLE });
+      if (CLOSED_TO_SUSPENDED_SCHOOL.includes(to)) refuseSuspended(before.program.school);
+      const errors = unmetConditions(before, to, role, new Date());
+      if (errors.length > 0) {
+        throw new ConflictException({ code: ROUND_TRANSITION_CONDITION_NOT_MET, errors });
+      }
+      const after = await tx.round.update({
+        where: { id },
+        data: { status: to, ...explanation(from, to, reason) },
+      });
+      await this.audit.record<Round>(tx, {
+        ...context,
+        entityType: "round",
+        entityId: id,
+        // Not the reason and the note: they are free text.
+        fields: ["status", "statusBeforeSuspend"],
+        before,
+        after,
+      });
+      emitAfterCommit<RoundTransitioned>({ name: "round.transitioned", roundId: id, from, to });
+      return after;
+    });
+  }
+
   private record(
     tx: Prisma.TransactionClient,
     context: AuditContext,
@@ -120,20 +185,39 @@ async function lockProgram(tx: Prisma.TransactionClient, schoolId: string): Prom
   return program.id;
 }
 
-/** Until the transaction ends, nobody else changes the round, its status or its lock. */
-async function lockRound(
-  tx: Prisma.TransactionClient,
-  schoolId: string,
-  id: string,
-): Promise<Round> {
+/**
+ * Until the transaction ends, nobody else changes the round, its status or its lock. Without a
+ * school it finds the round of any school, for the operator and the system.
+ */
+async function lockRound(tx: Prisma.TransactionClient, schoolId: string | undefined, id: string) {
+  const ofSchool =
+    schoolId === undefined
+      ? Prisma.empty
+      : Prisma.sql`AND "scholarship_program"."schoolId" = ${schoolId}`;
   await tx.$queryRaw`
     SELECT 1 FROM "round"
     JOIN "scholarship_program" ON "scholarship_program"."id" = "round"."programId"
-    WHERE "round"."id" = ${id} AND "scholarship_program"."schoolId" = ${schoolId}
+    WHERE "round"."id" = ${id} ${ofSchool}
     FOR UPDATE OF "round"`;
-  const round = await tx.round.findFirst({ where: { id, program: { schoolId } } });
+  const round = await tx.round.findFirst({
+    where: { id, program: { schoolId } },
+    include: { recipient: true, disburser: true, program: { include: { school: true } } },
+  });
   if (!round) throw new NotFoundException();
   return round;
+}
+
+/** What the transition says about itself, and what it makes out of date. */
+function explanation(
+  from: RoundStatus,
+  to: RoundStatus,
+  reason: string | undefined,
+): Prisma.RoundUpdateInput {
+  if (to === "DRAFT") return { reviewNote: reason };
+  if (to === "SUSPENDED") return { statusBeforeSuspend: from, statusReason: reason };
+  if (to === "CANCELLED") return { statusBeforeSuspend: null, statusReason: reason };
+  if (from === "SUSPENDED") return { statusBeforeSuspend: null, statusReason: null };
+  return {};
 }
 
 /** The request was valid alone, but it may not fit the terms that are already stored. */

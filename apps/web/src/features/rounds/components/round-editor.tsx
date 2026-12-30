@@ -14,12 +14,14 @@ interface RoundEditorProps {
   round?: SchoolRoundDto;
   /** All rounds of the program. */
   rounds: SchoolRoundDto[];
+  /** A saved draft whose form stays open, because it could not be sent for review. */
+  onStored: (round: SchoolRoundDto) => void;
   onSaved: (round: SchoolRoundDto) => void;
   onClose: () => void;
 }
 
 /** The page of `school-round-terms`. It takes the place of the list, and the focus. */
-export function RoundEditor({ round, rounds, onSaved, onClose }: RoundEditorProps) {
+export function RoundEditor({ round, rounds, onStored, onSaved, onClose }: RoundEditorProps) {
   const t = useTranslations("rounds");
   const tRecipients = useTranslations("recipients");
   const { data: recipients, error, refetch } = useSchoolRecipientsList();
@@ -27,7 +29,15 @@ export function RoundEditor({ round, rounds, onSaved, onClose }: RoundEditorProp
   function form() {
     // The selects need their options before they can show what was chosen.
     if (recipients) {
-      return <RoundForm round={round} rounds={rounds} recipients={recipients} onSaved={onSaved} />;
+      return (
+        <RoundForm
+          round={round}
+          rounds={rounds}
+          recipients={recipients}
+          onStored={onStored}
+          onSaved={onSaved}
+        />
+      );
     }
     if (!error) return <p role="status">{tRecipients("loading")}</p>;
     return (

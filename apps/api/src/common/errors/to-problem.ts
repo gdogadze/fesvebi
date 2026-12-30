@@ -6,7 +6,8 @@ import type { FieldError, Problem } from "./problem";
 
 /**
  * Turns any thrown value into the public error body. Domain errors set their own code:
- * `new ConflictException({ code: "ROUND_NOT_ACCEPTING_PLEDGES" })`.
+ * `new ConflictException({ code: "ROUND_NOT_ACCEPTING_PLEDGES" })`, and `errors` if it has several
+ * causes.
  */
 export function toProblem(exception: unknown): Problem {
   if (exception instanceof ZodValidationException) {
@@ -16,8 +17,12 @@ export function toProblem(exception: unknown): Problem {
     };
   }
   if (exception instanceof HttpException) {
-    const { code, detail } = customFields(exception.getResponse());
-    return { ...problem(exception.getStatus(), code), ...(detail && { detail }) };
+    const { code, detail, errors } = customFields(exception.getResponse());
+    return {
+      ...problem(exception.getStatus(), code),
+      ...(detail && { detail }),
+      ...(errors && { errors }),
+    };
   }
   return problem(clientErrorStatus(exception) ?? HttpStatus.INTERNAL_SERVER_ERROR);
 }
@@ -26,11 +31,12 @@ function problem(status: number, code = HttpStatus[status] ?? "UNKNOWN_ERROR"): 
   return { type: "about:blank", title: STATUS_CODES[status] ?? "Error", status, code };
 }
 
-function customFields(response: string | object): { code?: string; detail?: string } {
-  const { code, detail } = Object(response) as Record<string, unknown>;
+function customFields(response: string | object): Partial<Problem> {
+  const { code, detail, errors } = Object(response) as Record<string, unknown>;
   return {
     code: typeof code === "string" ? code : undefined,
     detail: typeof detail === "string" ? detail : undefined,
+    errors: Array.isArray(errors) ? (errors as FieldError[]) : undefined,
   };
 }
 

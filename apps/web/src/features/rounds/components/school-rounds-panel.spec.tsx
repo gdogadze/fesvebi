@@ -18,7 +18,7 @@ import messages from "../../../../messages/ka.json";
 import { SchoolRoundsPanel } from "./school-rounds-panel";
 
 const { rounds: text, errors, panel, recipients: recipientsText } = messages;
-const { terms, program: programText } = text;
+const { terms, program: programText, transitions, conditions } = text;
 const API = `${location.origin}/api/v1/school`;
 const PROGRAM = {
   id: "test-program",
@@ -26,7 +26,10 @@ const PROGRAM = {
   title: "სატესტო პროგრამა",
   description: "სატესტო აღწერა",
 };
-const EMPTY: Omit<SchoolRoundDto, "id" | "number" | "status"> = {
+const EMPTY: Omit<
+  SchoolRoundDto,
+  "id" | "number" | "status" | "statusBeforeSuspend" | "statusReason" | "reviewNote"
+> = {
   goalTetri: null,
   minScholarshipNetTetri: null,
   selectionCriteria: null,
@@ -43,7 +46,10 @@ const EMPTY: Omit<SchoolRoundDto, "id" | "number" | "status"> = {
   disburserId: null,
   previousRoundId: null,
 };
+/** What a new draft has besides its terms. */
+const FRESH = { statusBeforeSuspend: null, statusReason: null, reviewNote: null };
 const DRAFT: SchoolRoundDto = {
+  ...FRESH,
   ...EMPTY,
   id: "test-draft",
   number: 2,
@@ -53,7 +59,13 @@ const DRAFT: SchoolRoundDto = {
   fundraisingEndsAt: "2027-02-15",
   recipientId: "test-verified",
 };
-const CLOSED: SchoolRoundDto = { ...EMPTY, id: "test-closed", number: 1, status: "CLOSED" };
+const CLOSED: SchoolRoundDto = {
+  ...FRESH,
+  ...EMPTY,
+  id: "test-closed",
+  number: 1,
+  status: "CLOSED",
+};
 const RECIPIENT: RecipientDetailDtoOutput = {
   id: "test-verified",
   type: "SCHOOL",
@@ -77,6 +89,8 @@ let programs: ProgramDetailDtoOutput[];
 let rounds: SchoolRoundDto[];
 /** The bodies of the requests that reached the API. */
 let sent: { id?: string; body: object }[];
+/** The answer to a round that is sent for review. */
+let review: () => Response;
 
 const server = setupServer(
   http.get(`${API}/programs`, () => HttpResponse.json(programs)),
@@ -96,7 +110,7 @@ const server = setupServer(
     const body = (await request.json()) as object;
     sent.push({ body });
     return HttpResponse.json(
-      { ...EMPTY, ...body, id: "test-new", number: rounds.length + 1, status: "DRAFT" },
+      { ...FRESH, ...EMPTY, ...body, id: "test-new", number: rounds.length + 1, status: "DRAFT" },
       { status: 201 },
     );
   }),
@@ -104,6 +118,10 @@ const server = setupServer(
     const body = (await request.json()) as object;
     sent.push({ id: String(params.id), body });
     return HttpResponse.json({ ...DRAFT, ...body });
+  }),
+  http.post(`${API}/rounds/:id/transitions`, async ({ params, request }) => {
+    sent.push({ id: String(params.id), body: (await request.json()) as object });
+    return review();
   }),
 );
 
@@ -113,6 +131,7 @@ beforeEach(() => {
   programs = [PROGRAM];
   rounds = [];
   sent = [];
+  review = () => HttpResponse.json({ ...DRAFT, status: "IN_REVIEW" });
 });
 
 afterEach(() => {
@@ -179,6 +198,9 @@ describe("the list", () => {
     expect(closed?.textContent).toContain(text.statuses.CLOSED);
     expect(closed?.textContent).toContain(text.notSet);
     expect(screen.getByRole("heading", { name: PROGRAM.title })).toBeTruthy();
+    expect(screen.getByRole("link", { name: nameOf(2) }).getAttribute("href")).toBe(
+      `/school/rounds/${DRAFT.id}`,
+    );
   });
 
   it("offers to change only a draft, and only to the admin", async () => {
@@ -440,5 +462,108 @@ describe("a draft", () => {
     await waitFor(() => expect(document.activeElement).toBe(button(editDraft)));
     expect(screen.getByText(shown(100050n))).toBeTruthy();
     expect(sent).toEqual([]);
+  });
+});
+
+describe("sending for review", () => {
+  const FULL: SchoolRoundDto = {
+    ...DRAFT,
+    minScholarshipNetTetri: "50000",
+    selectionCriteria: "სატესტო",
+    eligibleGroup: "სატესტო",
+    allocationRule: "სატესტო",
+    taxNote: "სატესტო",
+    refundPolicy: "სატესტო",
+    feePolicy: "სატესტო",
+    disbursementDeadline: "2027-03-15",
+    carryoverDeadline: "2027-04-15",
+    disburserId: "test-verified",
+  };
+  const send = () => fireEvent.click(button(transitions.IN_REVIEW.action));
+
+  it("marks every empty term and sends nothing", async () => {
+    await openNew();
+
+    send();
+
+    await screen.findAllByText(terms.invalid.text);
+    expect(document.activeElement).toBe(field(terms.goalTetri));
+    for (const [name, message] of [
+      ["goalTetri", terms.invalid.amount],
+      ["taxNote", terms.invalid.text],
+      ["eligibleGroup", terms.invalid.text],
+      ["carryoverDeadline", terms.invalid.date],
+      ["disburserId", terms.invalid.recipient],
+    ] as const) {
+      expect(descriptionOf(field(terms[name]))).toBe(message);
+    }
+    expect(sent).toEqual([]);
+    type(terms.taxNote, "სატესტო");
+    await waitFor(() => expect(descriptionOf(field(terms.taxNote))).toBe(""));
+  });
+
+  it("saves the changes first and then closes the form", async () => {
+    rounds = [FULL];
+    renderPanel();
+    fireEvent.click(await findButton(editDraft));
+    await findButton(terms.save);
+    type(terms.goalTetri, "2000");
+
+    send();
+
+    const note = await screen.findByText(transitions.IN_REVIEW.done);
+    expect(document.activeElement?.contains(note)).toBe(true);
+    expect(sent).toEqual([
+      { id: DRAFT.id, body: { goalTetri: "200000" } },
+      { id: DRAFT.id, body: { to: "IN_REVIEW" } },
+    ]);
+    expect(screen.getByText(text.statuses.IN_REVIEW)).toBeTruthy();
+  });
+
+  it("keeps the saved draft open when it is refused, and does not create it twice", async () => {
+    server.use(
+      http.post(`${API}/rounds`, () => {
+        sent.push({ body: {} });
+        return HttpResponse.json({ ...FULL, id: "test-new" }, { status: 201 });
+      }),
+    );
+    review = () =>
+      HttpResponse.json(
+        {
+          code: "ROUND_TRANSITION_CONDITION_NOT_MET",
+          errors: [
+            { path: "recipientId", code: "RECIPIENT_NOT_VERIFIED" },
+            { path: "disburserId", code: "RECIPIENT_NOT_VERIFIED" },
+          ],
+        },
+        { status: 409 },
+      );
+    await openNew();
+    type(terms.goalTetri, "1000,50");
+    type(terms.minScholarshipNetTetri, "500");
+    for (const name of [
+      "selectionCriteria",
+      "eligibleGroup",
+      "allocationRule",
+      "taxNote",
+      "refundPolicy",
+      "feePolicy",
+      "fundraisingStartsAt",
+      "fundraisingEndsAt",
+      "disbursementDeadline",
+      "carryoverDeadline",
+      "recipientId",
+      "disburserId",
+    ] as const) {
+      type(terms[name], FULL[name] ?? "");
+    }
+
+    send();
+    expect(await screen.findByText(conditions.RECIPIENT_NOT_VERIFIED)).toBeTruthy();
+    expect(sent.map(({ id }) => id)).toEqual([undefined, "test-new"]);
+    fireEvent.click(button(terms.save));
+
+    await screen.findByText(text.saved);
+    expect(sent.at(-1)).toEqual({ id: "test-new", body: {} });
   });
 });

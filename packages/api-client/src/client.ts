@@ -305,6 +305,23 @@ export const SchoolRoundDtoStatus = {
   CANCELLED: 'CANCELLED',
 } as const;
 
+/**
+ * @nullable
+ */
+export type SchoolRoundDtoStatusBeforeSuspend = typeof SchoolRoundDtoStatusBeforeSuspend[keyof typeof SchoolRoundDtoStatusBeforeSuspend] | null;
+
+
+export const SchoolRoundDtoStatusBeforeSuspend = {
+  DRAFT: 'DRAFT',
+  IN_REVIEW: 'IN_REVIEW',
+  READY: 'READY',
+  FUNDRAISING: 'FUNDRAISING',
+  DISBURSING: 'DISBURSING',
+  CLOSED: 'CLOSED',
+  SUSPENDED: 'SUSPENDED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
 export interface SchoolRoundDto {
   /**
      * @nullable
@@ -382,6 +399,12 @@ export interface SchoolRoundDto {
      */
   number: number;
   status: SchoolRoundDtoStatus;
+  /** @nullable */
+  statusBeforeSuspend: SchoolRoundDtoStatusBeforeSuspend;
+  /** @nullable */
+  statusReason: string | null;
+  /** @nullable */
+  reviewNote: string | null;
 }
 
 export interface RoundDraftDto {
@@ -454,6 +477,26 @@ export interface RoundDraftDto {
      * @nullable
      */
   previousRoundId?: string | null;
+}
+
+export type RoundTransitionDtoTo = typeof RoundTransitionDtoTo[keyof typeof RoundTransitionDtoTo];
+
+
+export const RoundTransitionDtoTo = {
+  DRAFT: 'DRAFT',
+  IN_REVIEW: 'IN_REVIEW',
+  READY: 'READY',
+  FUNDRAISING: 'FUNDRAISING',
+  DISBURSING: 'DISBURSING',
+  CLOSED: 'CLOSED',
+  SUSPENDED: 'SUSPENDED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface RoundTransitionDto {
+  to: RoundTransitionDtoTo;
+  /** @maxLength 1000 */
+  reason?: string;
 }
 
 export interface RecipientVerificationDto {
@@ -2738,6 +2781,178 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
         TContext
       > => {
       return useMutation(getSchoolRoundsUpdateMutationOptions(options), queryClient);
+    }
+
+export const getSchoolRoundsTransitionUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/school/rounds/${id}/transitions`
+}
+
+export const schoolRoundsTransition = async (id: string,
+    roundTransitionDto: RoundTransitionDto, options?: RequestInit): Promise<SchoolRoundDto> => {
+
+  const res = await fetch(getSchoolRoundsTransitionUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(roundTransitionDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: SchoolRoundDto = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolRoundsTransitionMutationKey = () => ['schoolRoundsTransition'] as const;
+
+export const getSchoolRoundsTransitionMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolRoundsTransition>>, TError,SchoolRoundsTransitionMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof schoolRoundsTransition>>, TError,SchoolRoundsTransitionMutationVariables, TContext> => {
+
+const mutationKey = getSchoolRoundsTransitionMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schoolRoundsTransition>>, SchoolRoundsTransitionMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  schoolRoundsTransition(id,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SchoolRoundsTransitionMutationResult = NonNullable<Awaited<ReturnType<typeof schoolRoundsTransition>>>
+    export type SchoolRoundsTransitionMutationBody = RoundTransitionDto
+    export type SchoolRoundsTransitionMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type SchoolRoundsTransitionMutationVariables = {id: string;data: RoundTransitionDto}
+
+    export const useSchoolRoundsTransition = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolRoundsTransition>>, TError,SchoolRoundsTransitionMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof schoolRoundsTransition>>,
+        TError,
+        SchoolRoundsTransitionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSchoolRoundsTransitionMutationOptions(options), queryClient);
+    }
+
+export const getOperatorRoundsTransitionUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/operator/rounds/${id}/transitions`
+}
+
+export const operatorRoundsTransition = async (id: string,
+    roundTransitionDto: RoundTransitionDto, options?: RequestInit): Promise<SchoolRoundDto> => {
+
+  const res = await fetch(getOperatorRoundsTransitionUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(roundTransitionDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: SchoolRoundDto = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getOperatorRoundsTransitionMutationKey = () => ['operatorRoundsTransition'] as const;
+
+export const getOperatorRoundsTransitionMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorRoundsTransition>>, TError,OperatorRoundsTransitionMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof operatorRoundsTransition>>, TError,OperatorRoundsTransitionMutationVariables, TContext> => {
+
+const mutationKey = getOperatorRoundsTransitionMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof operatorRoundsTransition>>, OperatorRoundsTransitionMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  operatorRoundsTransition(id,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OperatorRoundsTransitionMutationResult = NonNullable<Awaited<ReturnType<typeof operatorRoundsTransition>>>
+    export type OperatorRoundsTransitionMutationBody = RoundTransitionDto
+    export type OperatorRoundsTransitionMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type OperatorRoundsTransitionMutationVariables = {id: string;data: RoundTransitionDto}
+
+    export const useOperatorRoundsTransition = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorRoundsTransition>>, TError,OperatorRoundsTransitionMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof operatorRoundsTransition>>,
+        TError,
+        OperatorRoundsTransitionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOperatorRoundsTransitionMutationOptions(options), queryClient);
     }
 
 export const getOperatorRecipientsVerifyUrl = (id: string,) => {
