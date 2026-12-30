@@ -2,11 +2,11 @@
 
 import { backupCodeSchema, totpCodeSchema } from "@fesvebi/shared/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
+import { FieldErrorText } from "@/components/field-error-text";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { failureOf } from "@/features/auth/failure-of";
 import { authClient } from "@/lib/auth-client";
@@ -86,11 +86,10 @@ export function TwoFactorCodeForm({ kind, onPassed }: TwoFactorCodeFormProps) {
           {...register("code")}
         />
         {error && (
-          <FieldError id="code-error">
-            <TriangleAlert aria-hidden="true" className="size-5 shrink-0" />
+          <FieldErrorText id="code-error">
             {/* Errors of the schema have a type, those of the API have a text. */}
             {error.type ? t(`twoFactor.${invalid}`) : error.message}
-          </FieldError>
+          </FieldErrorText>
         )}
       </Field>
       <Button type="submit" size="lg" disabled={formState.isSubmitting}>

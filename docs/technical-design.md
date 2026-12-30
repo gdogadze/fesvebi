@@ -277,7 +277,7 @@ model SchoolApplication {
   id String @id @default(cuid())
   schoolName String; registryCode String; municipalityId String
   contactName String; contactEmail String; contactPhone String?
-  authorizationLetterFileId String                // PRIVATE bucket
+  authorizationLetterFileId String @unique        // PRIVATE bucket; ერთი წერილი — ერთი განაცხადი
   status ApplicationStatus @default(SUBMITTED)
   reviewedById String?; reviewNote String?; reviewedAt DateTime?
   schoolId String?                                 // შეიქმნება APPROVED-ზე
@@ -563,6 +563,8 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 ### 9.1 სკოლის ონბორდინგი
 
 1. `/schools/apply` — საჯარო ფორმა (Turnstile): სკოლა, კოდი, მუნიციპალიტეტი, კონტაქტი, უფლებამოსილების წერილი (PDF/სურათი → PRIVATE bucket). → `SchoolApplication(SUBMITTED)`, ელფოსტა ოპერატორს.
+   - წერილი მიიღება, თუ ატვირთვა დასრულებულია, purpose არის `AUTHORIZATION_LETTER` და ფაილი სხვა განაცხადზე მიბმული არ არის; სხვაგვარად 422 `AUTHORIZATION_LETTER_UNUSABLE` (მიზეზი არ ზუსტდება). უცნობი მუნიციპალიტეტი — 422 `MUNICIPALITY_NOT_FOUND`.
+   - სტუმარს სესია არ აქვს, ამიტომ ფაილი მისია, თუ მისი `id` იცის: ის შემთხვევითი UUID-ია, რომელსაც presign მხოლოდ ამტვირთველს უბრუნებს. სხვა პასუხში მიუბმელი ფაილის `id` არ უნდა მოხვდეს.
 2. ოპერატორი `/operator/applications` — ხედავს წერილს (signed URL), ამტკიცებს ან უარყოფს შენიშვნით.
 3. დამტკიცებისას ერთ ტრანზაქციაში: Better Auth organization + `School` (slug სახელიდან იქმნება) + მოწვევა `SCHOOL_ADMIN` როლით კონტაქტის ელფოსტაზე.
 4. წარმომადგენელი იღებს მოწვევას (`/invite/[token]`) → magic link-ით შედის.
@@ -881,6 +883,7 @@ GET   /health
 - საბოლოო key-ზე იწერება უკვე შემოწმებული ბაიტები და არა `CopyObject`: ატვირთვის ბმული ჯერ კიდევ მოქმედებს და შემოწმებასა და კოპირებას შორის ობიექტი შეიძლებოდა შეცვლილიყო.
 - **შეცდომები:** `FILE_TYPE_NOT_ALLOWED`, `FILE_TOO_LARGE`, `FILE_CONTENT_INVALID` (422), `FILE_NOT_UPLOADED` (409), `UPLOAD_TOKEN_INVALID` (403); უცნობი purpose — `VALIDATION_FAILED` (400).
 - **Private ფაილის ნახვა:** `FilesService.getPrivateUrl(fileId, actor)` აბრუნებს 5-წუთიან ბმულს და წერს აუდიტში. უფლებას ამოწმებს ის endpoint, რომელიც მას იძახებს.
+- **Web:** ველი `<FileUpload>` (`src/features/files/`) სამივე ნაბიჯს ფაილის არჩევისთანავე ასრულებს. სტუმრის ფორმაში presign-სა და გაგზავნას Turnstile-ის სხვადასხვა ტოკენი სჭირდება: `useTurnstile()` თითოეულს ახალს აძლევს და, თუ ტოკენი ჯერ არ არის, ელოდება.
 - დაუსრულებელი `incoming/` ფაილები იშლება jobs tick-ით (24სთ).
 
 `StorageService` ერთი S3 ადაპტერია; Supabase Storage / MinIO — მხოლოდ `.env` განსხვავება. ლოკალურ bucket-ებს `docker-compose.yml` ქმნის.
@@ -905,7 +908,7 @@ GET   /health
 | `round.closed` — საბოლოო ანგარიშის ბმული | რაუნდის დონორები |
 | `refund.planned`, `refund.completed` | შესაბამისი დონორი |
 | `pledge.expiring` (1 დღით ადრე) | დონორი |
-| `application.submitted`, `round.submitted`, `post.flagged` | ოპერატორი |
+| `application.submitted`, `round.submitted`, `post.flagged` | ყველა ოპერატორი (`platformRole = OPERATOR`), თითოეულს ცალკე წერილი; `application.submitted`-ის წერილში მხოლოდ პანელის ბმულია, განაცხადის მონაცემის გარეშე |
 | `application.approved/rejected`, `round.approved/rejected` | სკოლის კონტაქტი / SCHOOL_ADMIN |
 
 ---
@@ -913,7 +916,7 @@ GET   /health
 ## 15. უსაფრთხოება და კონფიდენციალურობა
 
 - **PII მინიმიზაცია:** დონორი — ელფოსტა, არასავალდებულო საჯარო სახელი; სკოლის თანამშრომელი და ოპერატორი — სახელი, ელფოსტა, აუდიტის ჟურნალში შენახული IP მისამართი. ბავშვზე — არაფერი. დონორის საბანკო რეკვიზიტები არ ინახება.
-- **ლოგები:** pino-ს ყოველი დასრულებული სტრიქონი გადის საერთო `redact` ფუნქციაში — `email`, `iban`, `authorization`, `cookie`, `publicName`, token-ები, ნებისმიერ სიღრმეზე და ტექსტის შიგნითაც (pino-ს ჩაშენებული `redact` მხოლოდ ფიქსირებულ path-ებს ფარავს); query string ლოგში არ იწერება; Sentry `beforeSend` (web და api) იგივე ფუნქციით `packages/shared`-დან, ხოლო SDK-ის ავტომატური შეგროვება (request body, cookie, header, IP, query) გამორთულია; ელფოსტა ლოგში ჰეშად.
+- **ლოგები:** pino-ს ყოველი დასრულებული სტრიქონი გადის საერთო `redact` ფუნქციაში — `email`, `iban`, `authorization`, `cookie`, `publicName`, token-ები, Postgres-ის უარყოფილი რიგი (`Failing row contains …`), ნებისმიერ სიღრმეზე და ტექსტის შიგნითაც (pino-ს ჩაშენებული `redact` მხოლოდ ფიქსირებულ path-ებს ფარავს); query string ლოგში არ იწერება; Sentry `beforeSend` (web და api) იგივე ფუნქციით `packages/shared`-დან, ხოლო SDK-ის ავტომატური შეგროვება (request body, cookie, header, IP, query) გამორთულია; ელფოსტა ლოგში ჰეშად.
 - **Rate limit:** `@nestjs/throttler` — auth endpoint-ები 5/წთ/IP, pledge 10/სთ/IP, ფორმები 5/სთ/IP. `request.ip`, `request.hostname` და `request.protocol` იმ header-ებიდან მოდის, რომელთა გაყალბება API-ს პირდაპირ გამომძახებელს შეუძლია, ამიტომ მხოლოდ მათზე არ უნდა იყოს დამოკიდებული არც rate limit, არც წვდომის გადაწყვეტილება, და არც ბმული იგება მათგან (ბმულისთვის — ფიქსირებული საბაზო URL env-იდან).
 - **Turnstile** ყველა საჯარო POST-ზე (pledge, განაცხადი, შეთავაზება, flag).
   - API: `@RequireTurnstile()` ტოკენს Cloudflare-ის `siteverify`-ით ამოწმებს. თუ ტოკენი აკლია ან არავალიდურია, ან Cloudflare მიუწვდომელია, პასუხია 403 `TURNSTILE_FAILED`. IP მისამართი Cloudflare-ს არ ეგზავნება.
