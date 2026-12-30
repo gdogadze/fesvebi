@@ -687,7 +687,11 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 - `BETTER_AUTH_URL` web-ის origin-ია და არა API-ის: წერილის ბმული და Google-ის callback (`<site>/api/auth/callback/google`) rewrites-ით აღწევს API-მდე. `GOOGLE_*` წყვილის გარეშე Google-ით შესვლა გამორთულია.
 - Google-იდან ინახება მხოლოდ ელფოსტა და ანგარიშის იდენტიფიკატორი; სახელი, სურათი და ტოკენები — არა. სესიაში IP მისამართი არ იწერება.
 - სკოლის როლებს Better Auth-ში არცერთი უფლება არ აქვს (არც მოწვევა, არც წევრის ან organization-ის შეცვლა), რადგან `/api/auth/organization/*` ჩვენს წესებსა (§9.1) და აუდიტს გვერდს აუვლიდა. წევრებს მხოლოდ ჩვენი endpoint-ები მართავს.
-- `user.platformRole` დამატებითი ველი (`OPERATOR` | null) — ოპერატორს seed/CLI ბრძანება ნიშნავს, UI-დან არა.
+- `user.platformRole` დამატებითი ველი (`OPERATOR` | null) — ოპერატორს მხოლოდ CLI ბრძანება ნიშნავს (`pnpm --filter api cli operator:grant <email>`, იხ. `README.md`), UI-დან ან HTTP-ით არა.
+- ოპერატორის 2FA (`two-factor.ts`): `twoFactor` plugin მეორე ფაქტორს მხოლოდ პაროლით შესვლისას ითხოვს, magic link და Google კი მაშინვე სრულ სესიას იძლევა. ამიტომ დადასტურება სესიაზე იწერება (`session.twoFactorVerified`) და მას guard ამოწმებს (§10.2).
+  - დადასტურება მხოლოდ იმ სესიას ეხება, რომელშიც კოდი შეიყვანეს. კოდი აპიდანაა (TOTP) ან ერთჯერადი სარეზერვო კოდია; საიდუმლო და სარეზერვო კოდები ბაზაში დაშიფრულია.
+  - ზედიზედ 10 არასწორი კოდის შემდეგ შემოწმება 15 წუთით ჩერდება ყველა სესიაში (429 `ACCOUNT_TEMPORARILY_LOCKED`). Better Auth-ის საკუთარი ზღვარი ღია სესიაზე არ მოქმედებს.
+  - `/two-factor/get-totp-uri`, `/two-factor/generate-backup-codes` და `/two-factor/disable` გამორთულია: ისინი ნებისმიერ სესიას ენდობა, ანუ მხოლოდ ელფოსტაზე წვდომით 2FA-ს გვერდი აევლებოდა. 2FA-ის გადაყენება (მაგ. ტელეფონის დაკარგვისას, როცა სარეზერვო კოდებიც აღარ არის) ჯერ მხოლოდ ბაზიდან შეიძლება.
 - სესია: cookie, `httpOnly`, `Secure`, `SameSite=Lax`, 30 დღე დონორისთვის; სკოლის/ოპერატორის როლით — 12 საათი უმოქმედობის შემდეგ.
   - Better Auth-ის `expiresIn` ყველასთვის ერთია (30 დღე), ამიტომ 12-საათიან ვადას Better Auth-ის `hooks.before` ამოწმებს (`create-auth.ts`) `session.updatedAt`-ით და ვადაგასულ სესიას შლის. მხოლოდ guard-ში შემოწმება არ იკმარებდა: `/api/auth/get-session` სესიას guard-ის გარეშე განაახლებდა.
   - აქტივობა `updatedAt`-ში მაქსიმუმ 5 წუთში ერთხელ იწერება (`updateAge`), ამიტომ სესია შეიძლება 12 საათზე 5 წუთით ადრე დასრულდეს, გვიან კი არასდროს.
@@ -705,6 +709,7 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 
 - დეკორატორის გარეშე endpoint სესიას მოითხოვს: გლობალური `SessionGuard` უსესიოს 401 `UNAUTHORIZED`-ს უბრუნებს. ის `modules/auth`-შია, რადგან `AuthService` სჭირდება და `common/` მოდულზე ვერ იქნება დამოკიდებული; დანარჩენი guard-ები `common/guards`-შია.
 - არასაკმარისი როლი, აქტიური organization-ის არქონა ან შეწყვეტილი წევრობა → 403 `FORBIDDEN`. წევრობა ყოველ მოთხოვნაზე ბაზიდან იკითხება, ამიტომ წაშლილი წევრი წვდომას მაშინვე კარგავს.
+- `@RequirePlatformRole('OPERATOR')` დამატებით ითხოვს, რომ მომხმარებელს 2FA ჩართული ჰქონდეს და მიმდინარე სესიაში დადასტურებული; სხვაგვარად 403 `TWO_FACTOR_REQUIRED`. როლი პირველი მოწმდება, ამიტომ არა-ოპერატორი ყოველთვის `FORBIDDEN`-ს იღებს.
 - სკოლა მხოლოდ სესიის აქტიური organization-იდან მოდის (`@CurrentSchool()`), არასდროს body-დან ან პარამეტრიდან.
 - სხვა სკოლის რესურსი → 404 `NOT_FOUND`, ზუსტად ისე, როგორც არარსებული: service-ები `where: { id, schoolId }`-ით ეძებენ და პასუხი რესურსის არსებობას არ ამჟღავნებს.
 
@@ -829,6 +834,7 @@ GET   /health
 | `/login`, `/invite/[token]` | client | Better Auth |
 | `/donor/donations` | client | ისტორია |
 | `/school/…` | client | dashboard, settings, members, recipients, rounds, pledges, disbursements, refunds, posts, audit |
+| `/operator/two-factor` | client | 2FA-ის ჩართვა და კოდის შეყვანა; აქ გადადის ოპერატორი, როცა API `TWO_FACTOR_REQUIRED`-ს აბრუნებს (`OperatorQueryProvider`) |
 | `/operator/…` | client | applications, schools, rounds review, flags, suggestions, audit |
 | `/about`, `/privacy`, `/terms` | static | |
 

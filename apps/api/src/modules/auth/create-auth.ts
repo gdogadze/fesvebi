@@ -2,12 +2,13 @@ import { Logger } from "@nestjs/common";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { createAuthMiddleware } from "better-auth/api";
-import { magicLink, organization } from "better-auth/plugins";
+import { magicLink, organization, twoFactor } from "better-auth/plugins";
 import { defaultAc } from "better-auth/plugins/organization/access";
 import type { Env } from "../../common/config/env";
 import { PlatformRole, SchoolRole } from "../../generated/prisma/enums";
 import type { PrismaClient } from "../../generated/prisma/client";
 import type { MailService } from "../notifications/mail.service";
+import { DISABLED_TWO_FACTOR_PATHS, limitTwoFactorAttempts, verifySession } from "./two-factor";
 
 const SESSION_DAYS = 30;
 /** How long a session of a school member or an operator lives without a visit. */
@@ -30,8 +31,27 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService) {
     session: {
       expiresIn: SESSION_DAYS * 24 * 60 * 60,
       updateAge: VISIT_INTERVAL_MINUTES * 60,
+      additionalFields: {
+        // `input: false`: no request can set it, only `verifySession`.
+        twoFactorVerified: {
+          type: "boolean",
+          required: false,
+          defaultValue: false,
+          input: false,
+        },
+      },
     },
-    hooks: { before: endIdleStaffSession(prisma) },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        const { authCookies, secret } = ctx.context;
+        const token = await ctx.getSignedCookie(authCookies.sessionToken.name, secret);
+        if (!token) return;
+        await endIdleStaffSession(prisma, token);
+        await limitTwoFactorAttempts(prisma, ctx.path, token);
+      }),
+      after: verifySession(prisma),
+    },
+    disabledPaths: DISABLED_TWO_FACTOR_PATHS,
     user: {
       additionalFields: {
         // `input: false`: no request can set it.
@@ -75,6 +95,8 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService) {
           [SchoolRole.SCHOOL_ACCOUNTANT]: defaultAc.newRole({}),
         },
       }),
+      // Nobody has a password here, so turning 2FA on needs only a session.
+      twoFactor({ issuer: "Fesvebi", allowPasswordless: true }),
     ],
     advanced: {
       // A session would store the address of every donor. Audited actions record their own.
@@ -102,18 +124,13 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService) {
  * enforced here. This runs before every Better Auth call, our session guard's included: with the
  * check only in the guard, `/api/auth/get-session` would renew an idle session first.
  */
-function endIdleStaffSession(prisma: PrismaClient) {
-  return createAuthMiddleware(async (ctx) => {
-    const { authCookies, secret } = ctx.context;
-    const token = await ctx.getSignedCookie(authCookies.sessionToken.name, secret);
-    if (!token) return;
-    await prisma.session.deleteMany({
-      where: {
-        token,
-        updatedAt: { lte: new Date(Date.now() - STAFF_IDLE_HOURS * 60 * 60 * 1_000) },
-        user: { OR: [{ platformRole: { not: null } }, { members: { some: {} } }] },
-      },
-    });
+async function endIdleStaffSession(prisma: PrismaClient, token: string): Promise<void> {
+  await prisma.session.deleteMany({
+    where: {
+      token,
+      updatedAt: { lte: new Date(Date.now() - STAFF_IDLE_HOURS * 60 * 60 * 1_000) },
+      user: { OR: [{ platformRole: { not: null } }, { members: { some: {} } }] },
+    },
   });
 }
 

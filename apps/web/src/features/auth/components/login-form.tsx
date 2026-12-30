@@ -10,8 +10,9 @@ import { Note } from "@/components/note";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { LOGIN_PATH } from "@/features/auth/callback-path";
+import { LOGIN_PATH, withCallback } from "@/features/auth/callback-path";
 import { GoogleIcon } from "@/features/auth/components/google-icon";
+import { failureOf } from "@/features/auth/failure-of";
 import { authClient } from "@/lib/auth-client";
 
 /** Codes that Better Auth returns or puts in the address of the login page. */
@@ -45,7 +46,7 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
 
   const destination = {
     callbackURL: callbackPath,
-    errorCallbackURL: `${LOGIN_PATH}?${new URLSearchParams({ callbackURL: callbackPath }).toString()}`,
+    errorCallbackURL: withCallback(LOGIN_PATH, callbackPath),
   };
 
   useEffect(() => {
@@ -137,16 +138,4 @@ function LoginStatus({ status }: { status: NonNullable<Status> }) {
   }
   const code = EXPLAINED_ERRORS.find((explained) => explained === status.errorCode);
   return <Note variant="warning">{code ? t(`errors.${code}`) : t("login.failed")}</Note>;
-}
-
-/** The error code of a request to Better Auth, or `null` when it succeeded. */
-async function failureOf(
-  request: Promise<{ error: { code?: string } | null }>,
-): Promise<string | null> {
-  try {
-    const { error } = await request;
-    return error && (error.code ?? "UNKNOWN_ERROR");
-  } catch {
-    return "NETWORK_ERROR";
-  }
 }

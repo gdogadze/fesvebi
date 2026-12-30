@@ -180,6 +180,28 @@ describe("LoginPanel", () => {
     expect(requestsTo("/sign-out")).toHaveLength(1);
   });
 
+  it.each([
+    ["an operator who has not passed 2FA", { platformRole: "OPERATOR" }, {}, true],
+    [
+      "an operator who has passed it",
+      { platformRole: "OPERATOR", twoFactorEnabled: true },
+      { twoFactorVerified: true },
+      false,
+    ],
+    ["a donor", { platformRole: null }, {}, false],
+  ])("offers the 2FA step only when it is needed: %s", async (_name, user, session, isOffered) => {
+    answers["/get-session"] = () =>
+      Response.json({
+        session: { id: "1", ...session },
+        user: { id: "1", email: EMAIL, ...user },
+      });
+    await renderPanel();
+
+    await screen.findByRole("button", { name: login.signOut });
+    const link = screen.queryByRole("link", { name: login.twoFactor });
+    expect(link?.getAttribute("href")).toBe(isOffered ? "/operator/two-factor" : undefined);
+  });
+
   it("returns to the form after signing out even if the session cannot be reloaded", async () => {
     let isSignedOut = false;
     answers["/get-session"] = () =>

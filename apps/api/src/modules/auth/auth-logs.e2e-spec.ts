@@ -1,7 +1,11 @@
 import { Logger as PinoLogger } from "nestjs-pino";
 import request from "supertest";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { totpCode } from "../../../test/authenticator-app";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
+import { createSession } from "../../../test/factories/session.factory";
+import { createUser } from "../../../test/factories/user.factory";
+import { sessionCookie } from "../../../test/session-cookie";
 import { cookieHeader, lastMagicLink } from "../../../test/sign-in";
 import { loggerOptions } from "../../common/logging/logger-options";
 
@@ -24,10 +28,12 @@ beforeAll(async () => {
 
 afterAll(() => test.app.close());
 
+const logged = () => streamWrite.mock.results.map(({ value }) => String(value)).join("");
+
 /** Runs `work` while Better Auth's queries on `table`, which read every column, fail. */
 async function withoutColumn(
-  table: "session" | "verification",
-  column: "userAgent" | "value",
+  table: "session" | "verification" | "two_factor",
+  column: "userAgent" | "value" | "backupCodes",
   work: () => Promise<unknown>,
 ) {
   await test.prisma.$executeRawUnsafe(
@@ -67,7 +73,7 @@ it("logs auth requests and their failures without the email, link, token or cook
     }),
   );
 
-  const output = streamWrite.mock.results.map(({ value }) => String(value)).join("");
+  const output = logged();
   expect(output).toContain('"requestId":"req-auth"');
   expect(output).toContain('"path":"/api/auth/magic-link/verify"');
   expect(output).toContain('"context":"BetterAuth"');
@@ -76,5 +82,32 @@ it("logs auth requests and their failures without the email, link, token or cook
   const sessionToken = /session_token=([^.%;]+)/.exec(cookie)?.[1] as string;
   for (const secret of [EMAIL, token, sessionToken]) expect(output).not.toContain(secret);
   // Better Auth prints there what it does not send to the logger, past our redaction.
+  expect(consoleError).not.toHaveBeenCalled();
+});
+
+it("logs 2FA requests and their failures without the secret and the backup codes", async () => {
+  const post = (path: string, cookie: string, body: object = {}) =>
+    request(test.app.getHttpServer())
+      .post(`/api/auth/two-factor/${path}`)
+      .set({ cookie, origin: "http://localhost:3000" })
+      .send(body);
+  const { id: userId } = await createUser(test.prisma, { platformRole: "OPERATOR" });
+  const before = await sessionCookie(await createSession(test.prisma, { userId }));
+  const setup = (await post("enable", before).expect(200)).body as {
+    totpURI: string;
+    backupCodes: string[];
+  };
+  const code = totpCode(setup.totpURI);
+  const cookie = cookieHeader(await post("verify-totp", before, { code }).expect(200));
+  const backupCode = setup.backupCodes[0];
+  await post("verify-backup-code", cookie, { code: backupCode }).expect(200);
+  await withoutColumn("two_factor", "backupCodes", () =>
+    post("verify-backup-code", cookie, { code: setup.backupCodes[1] }).expect(500),
+  );
+
+  const output = logged();
+  expect(output).toContain('"path":"/api/auth/two-factor/verify-totp"');
+  const secret = new URL(setup.totpURI).searchParams.get("secret") as string;
+  for (const value of [secret, ...setup.backupCodes]) expect(output).not.toContain(value);
   expect(consoleError).not.toHaveBeenCalled();
 });
