@@ -1,7 +1,23 @@
 import { z } from "zod";
 
-/** What the login form sends to get a sign-in link. */
-export const magicLinkRequestSchema = z.object({ email: z.email() });
+export const PASSWORD_MIN_LENGTH = 10;
+export const PASSWORD_MAX_LENGTH = 128;
+
+/** The error code of a password sign-in after too many wrong passwords. */
+export const TOO_MANY_PASSWORD_ATTEMPTS = "TOO_MANY_PASSWORD_ATTEMPTS";
+
+/** What the user gives to get a link by email, for example to choose a new password. */
+export const emailRequestSchema = z.object({ email: z.email() });
+
+/** Any password is accepted here: the rules for a new one may change after it was chosen. */
+export const passwordSignInSchema = emailRequestSchema.extend({ password: z.string().min(1) });
+
+/** Length is the only rule: required digits or symbols make passwords easier to guess, not harder. */
+export const newPasswordSchema = z.object({
+  password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
+});
+
+export const passwordSignUpSchema = emailRequestSchema.extend(newPasswordSchema.shape);
 
 /** What a member may do in a school. */
 export const schoolRoleSchema = z.enum(["SCHOOL_ADMIN", "SCHOOL_ACCOUNTANT"]);

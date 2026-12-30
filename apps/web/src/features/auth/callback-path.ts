@@ -1,4 +1,6 @@
 export const LOGIN_PATH = "/login";
+export const REGISTER_PATH = "/register";
+export const FORGOT_PASSWORD_PATH = "/forgot-password";
 export const TWO_FACTOR_PATH = "/operator/two-factor";
 /** The first page of the operator panel. */
 export const OPERATOR_PATH = "/operator/applications";

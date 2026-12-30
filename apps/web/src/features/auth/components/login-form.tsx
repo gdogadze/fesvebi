@@ -1,22 +1,41 @@
 "use client";
 
-import { magicLinkRequestSchema } from "@fesvebi/shared/auth";
+import { passwordSignInSchema, TOO_MANY_PASSWORD_ATTEMPTS } from "@fesvebi/shared/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { ActionButton } from "@/components/action-button";
 import { FieldErrorText } from "@/components/field-error-text";
 import { Note } from "@/components/note";
+import { TextField } from "@/components/text-field";
+import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { LOGIN_PATH, withCallback } from "@/features/auth/callback-path";
+import {
+  FORGOT_PASSWORD_PATH,
+  LOGIN_PATH,
+  REGISTER_PATH,
+  withCallback,
+} from "@/features/auth/callback-path";
+import { AuthLink } from "@/features/auth/components/auth-link";
 import { GoogleIcon } from "@/features/auth/components/google-icon";
+import { TwoFactorCheck } from "@/features/auth/components/two-factor-check";
 import { failureOf } from "@/features/auth/failure-of";
 import { authClient } from "@/lib/auth-client";
+import { focusOnMount } from "@/lib/focus-on-mount";
 
 /** Codes that Better Auth returns or puts in the address of the login page. */
-const EXPLAINED_ERRORS = ["INVALID_TOKEN", "PROVIDER_NOT_FOUND"] as const;
+const EXPLAINED_ERRORS = [
+  "INVALID_TOKEN",
+  "TOKEN_EXPIRED",
+  "PROVIDER_NOT_FOUND",
+  "INVALID_EMAIL_OR_PASSWORD",
+  "EMAIL_NOT_VERIFIED",
+  TOO_MANY_PASSWORD_ATTEMPTS,
+  "account_not_linked",
+] as const;
 
 type Status = { sentTo: string } | { errorCode: string } | null;
 
@@ -29,13 +48,15 @@ export interface LoginFormProps {
 
 export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
   const t = useTranslations("login");
+  const router = useRouter();
   const [status, setStatus] = useState<Status>(initialError ? { errorCode: initialError } : null);
-  const [pending, setPending] = useState<"email" | "google" | null>(null);
-  const { register, handleSubmit, formState } = useForm({
-    resolver: zodResolver(magicLinkRequestSchema),
-    defaultValues: { email: "" },
+  const [pending, setPending] = useState<"password" | "link" | "google" | null>(null);
+  const [needsCode, setNeedsCode] = useState(false);
+  const { register, handleSubmit, trigger, getValues, resetField, formState } = useForm({
+    resolver: zodResolver(passwordSignInSchema),
+    defaultValues: { email: "", password: "" },
   });
-  const emailError = formState.errors.email;
+  const { email: emailError, password: passwordError } = formState.errors;
   // A live region does not announce what it holds when the page loads, so the field refers to it.
   const emailDescription = [
     emailError && "email-error",
@@ -58,8 +79,32 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
     return () => window.removeEventListener("pageshow", enableRestored);
   }, []);
 
-  async function sendLink({ email }: { email: string }) {
-    setPending("email");
+  async function signInWithPassword(credentials: { email: string; password: string }) {
+    setPending("password");
+    setStatus(null);
+    let isCodeNeeded = false;
+    const errorCode = await failureOf(
+      // The confirmation link, if one has to be sent, also leads to `callbackURL`. After a
+      // successful sign-in the client opens it itself.
+      authClient.signIn.email({ ...credentials, callbackURL: callbackPath }).then((result) => {
+        isCodeNeeded = Boolean(result.data && "twoFactorRedirect" in result.data);
+        return result;
+      }),
+    );
+    // The buttons stay blocked while the browser opens the next page.
+    if (!errorCode && !isCodeNeeded) return;
+    if (errorCode) setStatus({ errorCode });
+    else {
+      resetField("password");
+      setNeedsCode(true);
+    }
+    setPending(null);
+  }
+
+  async function sendLink() {
+    if (!(await trigger("email", { shouldFocus: true }))) return;
+    const email = getValues("email");
+    setPending("link");
     setStatus(null);
     const errorCode = await failureOf(authClient.signIn.magicLink({ email, ...destination }));
     setStatus(errorCode ? { errorCode } : { sentTo: email });
@@ -78,29 +123,51 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
     setPending(null);
   }
 
+  if (needsCode) {
+    return (
+      <div ref={focusOnMount} tabIndex={-1} className="flex flex-col gap-4.5 outline-none">
+        <TwoFactorCheck onPassed={() => router.replace(callbackPath)} />
+        <Button variant="link" className="self-start px-0" onClick={() => setNeedsCode(false)}>
+          {t("twoFactorBack")}
+        </Button>
+      </div>
+    );
+  }
   return (
     <>
-      <p>{t("intro")}</p>
       <form
         noValidate
         className="mt-1 flex flex-col gap-5"
-        onSubmit={(event) => void handleSubmit(sendLink)(event)}
+        onSubmit={(event) => void handleSubmit(signInWithPassword)(event)}
       >
         <Field>
           <FieldLabel htmlFor="email">{t("email")}</FieldLabel>
           <Input
             id="email"
             type="email"
-            autoComplete="email"
+            autoComplete="username"
             aria-invalid={Boolean(emailError)}
             aria-describedby={emailDescription || undefined}
             {...register("email")}
           />
           {emailError && <FieldErrorText id="email-error">{t("emailInvalid")}</FieldErrorText>}
         </Field>
+        <div className="flex flex-col gap-1.5">
+          <TextField
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            label={t("password")}
+            error={passwordError && t("passwordMissing")}
+            {...register("password")}
+          />
+          <AuthLink path={FORGOT_PASSWORD_PATH} callbackPath={callbackPath}>
+            {t("forgotPassword")}
+          </AuthLink>
+        </div>
         <div>
           <ActionButton type="submit" size="lg" className="w-full" isBlocked={pending !== null}>
-            {pending === "email" ? t("sending") : t("sendLink")}
+            {t(pending === "password" ? "submitting" : "submit")}
           </ActionButton>
           <div aria-live="polite">
             {status && (
@@ -119,7 +186,18 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
           <GoogleIcon />
           {t("google")}
         </ActionButton>
+        <ActionButton
+          variant="outline"
+          size="lg"
+          isBlocked={pending !== null}
+          onClick={() => void sendLink()}
+        >
+          {t(pending === "link" ? "sending" : "sendLink")}
+        </ActionButton>
       </form>
+      <AuthLink path={REGISTER_PATH} callbackPath={callbackPath}>
+        {t("register")}
+      </AuthLink>
       <Note>{t("accountOptional")}</Note>
     </>
   );

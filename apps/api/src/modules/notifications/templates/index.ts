@@ -1,9 +1,12 @@
 import type { ReactElement } from "react";
+import { accountExistsEmail } from "./account-exists";
 import { applicationApprovedEmail } from "./application-approved";
 import { applicationRejectedEmail } from "./application-rejected";
 import { applicationSubmittedEmail } from "./application-submitted";
+import { confirmEmailEmail } from "./confirm-email";
 import { invitationEmail } from "./invitation";
 import { magicLinkEmail } from "./magic-link";
+import { resetPasswordEmail } from "./reset-password";
 import { testEmail } from "./test-email";
 
 /** All text of an email, its subject included, lives in its template. Callers pass only data. */
@@ -13,11 +16,14 @@ export interface EmailTemplate<Props> {
 }
 
 const definitions = {
+  accountExists: accountExistsEmail,
   applicationApproved: applicationApprovedEmail,
   applicationRejected: applicationRejectedEmail,
   applicationSubmitted: applicationSubmittedEmail,
+  confirmEmail: confirmEmailEmail,
   invitation: invitationEmail,
   magicLink: magicLinkEmail,
+  resetPassword: resetPasswordEmail,
   test: testEmail,
 };
 

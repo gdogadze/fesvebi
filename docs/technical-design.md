@@ -16,7 +16,7 @@
 | 2   | არქიტექტურა            | pnpm + Turborepo მონორეპო: `apps/web` (Next.js), `apps/api` (NestJS), `packages/shared`, `packages/api-client`, `packages/config`                                                                                                    | 0002 |
 | 3   | ბაზა                   | PostgreSQL (Supabase) + Prisma                                                                                                                                                                                                       | 0003 |
 | 4   | ფინანსური აღრიცხვა     | Append-only ledger, თანხა მთელ თეთრებში (`bigint`), იდემპოტენტურობის გასაღები, შესწორება მხოლოდ საპირისპირო ჩანაწერით                                                                                                                | 0004 |
-| 5   | ავთენტიფიკაცია         | Better Auth NestJS-ში; დონორი — magic link / Google (არასავალდებულო); სკოლა — მხოლოდ მოწვევით; organization plugin = სკოლა                                                                                                           | 0005 |
+| 5   | ავთენტიფიკაცია         | Better Auth NestJS-ში; დონორი — პაროლი / Google / magic link (არასავალდებულო); სკოლა — მხოლოდ მოწვევით; organization plugin = სკოლა                                                                                                           | 0005 |
 | 6   | ვალიდაცია და კონტრაქტი | Zod სქემები `packages/shared`-ში → `nestjs-zod` → OpenAPI → `orval` → ტიპიზებული TanStack Query hooks                                                                                                                                | 0006 |
 | 7   | ჰოსტინგი               | Vercel Hobby (web), Render Free (api), Supabase Free (Postgres + Storage), Resend, Sentry, GitHub Actions — ყველაფერი უფასო                                                                                                          | 0007 |
 | 8   | კონფიდენციალურობა      | ბავშვის პერსონალური მონაცემები პლატფორმაზე **არ ინახება**                                                                                                                                                                            | 0008 |
@@ -115,7 +115,7 @@ GitHub Actions: CI, ღამის pg_dump backup, საათობრივ�
 | Web             | Next.js (App Router), React, Tailwind CSS, shadcn/ui, next-intl, TanStack Query, react-hook-form + Zod                                               |
 | API             | NestJS 11 (`nestjs-zod` ჯერ არ უჭერს მხარს NestJS 12-ს), nestjs-zod, @nestjs/swagger, @nestjs/throttler, helmet, pino (nestjs-pino)                  |
 | ბაზა            | PostgreSQL (Supabase), Prisma 7 (`prisma.config.mts`: მიგრაციები `DIRECT_URL`-ით, აპლიკაცია `DATABASE_URL`-ით და `@prisma/adapter-pg`-ით), `pg_trgm` |
-| Auth            | Better Auth (email magic link, Google, organization, two-factor plugins)                                                                             |
+| Auth            | Better Auth (email + password, magic link, Google, organization, two-factor plugins)                                                                             |
 | ფაილები         | Supabase Storage (S3-თავსებადი) / MinIO ლოკალურად, `@aws-sdk/client-s3`, `sharp` (EXIF წაშლა, resize)                                                |
 | ელფოსტა         | Resend (ლოკალურად SMTP → Mailpit) + React Email                                                                                                      |
 | სპამისგან დაცვა | Cloudflare Turnstile                                                                                                                                 |
@@ -156,7 +156,7 @@ fesvebi/
 │   │   └── src/
 │   │       ├── app/
 │   │       │   ├── (public)/            # /, /schools, /schools/[slug], /rounds/[id], /rounds/[id]/report, /donate/[roundId], /pledges/[code]
-│   │       │   ├── (auth)/              # /login, /invite/[token]
+│   │       │   ├── (auth)/              # /login, /register, /forgot-password, /reset-password, /invite/[token]
 │   │       │   ├── donor/               # /donor/donations
 │   │       │   ├── school/              # სკოლის პანელი
 │   │       │   ├── operator/            # ოპერატორის პანელი
@@ -577,7 +577,7 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 3. დამტკიცებისას ერთ ტრანზაქციაში: Better Auth organization + `School` (slug სახელიდან იქმნება) + მოწვევა `SCHOOL_ADMIN` როლით კონტაქტის ელფოსტაზე.
    - თუ ამ საიდენტიფიკაციო კოდით სკოლა უკვე არსებობს — 409 `SCHOOL_ALREADY_EXISTS`, და განაცხადი განსახილველი რჩება.
    - მოწვევა 48 საათს მოქმედებს. ბმულის ტოკენი მოწვევის შემთხვევითი `id`-ია.
-4. წარმომადგენელი იღებს მოწვევას (`/invite/[token]`) → magic link-ით შედის.
+4. წარმომადგენელი იღებს მოწვევას (`/invite/[token]`) → შედის პაროლით, Google-ით ან magic link-ით.
    - გვერდი სკოლასა და როლს მხოლოდ შესულ მოწვეულს აჩვენებს. „მიღება“ მას წევრად ხდის, სკოლას სესიაში ააქტიურებს და `/school`-ს ხსნის. აუდიტში იწერება `member.join`: ვინ, რომელ სკოლაში და რა როლით გაწევრიანდა.
    - სხვა ელფოსტით შესული ნებისმიერ შემთხვევაში 403 `INVITATION_EMAIL_MISMATCH`-ს იღებს და მოწვევის მდგომარეობას ვერ იგებს. მოწვეული: 409 `INVITATION_ALREADY_ACCEPTED`, 410 `INVITATION_EXPIRED`; უცნობი ან გაუქმებული — 404 `INVITATION_NOT_FOUND`.
 5. `/school/settings` — პროფილი და ლოგო; `/school/recipients` — `RecipientEntity` რეკვიზიტები; `/school/members` — ბუღალტრისა და სხვა ადმინის მოწვევა.
@@ -713,9 +713,16 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 
 ### 10.1 Better Auth კონფიგურაცია (`apps/api/src/modules/auth`)
 
+- შესვლის გზები: ელფოსტა და პაროლი (მთავარი), Google, magic link.
 - Plugins: `magicLink` (წერილი `NotificationsModule`-ით, §14), `organization` (სკოლა; როლები `SCHOOL_ADMIN`, `SCHOOL_ACCOUNTANT`; მოწვევები), `twoFactor` (TOTP; სავალდებულო OPERATOR-ისთვის), Google social provider (მხოლოდ დონორებისთვის რეალურად; ტექნიკურად ყველასთვის).
 - Prisma adapter — Better Auth-ის ცხრილები იმავე ბაზაში.
 - Magic link ერთჯერადია და 5 წუთს მოქმედებს; ბაზაში მისი ტოკენი ჰეშად ინახება.
+- პაროლი (`emailAndPassword`, `password.ts`): 10–128 სიმბოლო, სხვა წესი არ არის; ბაზაში მხოლოდ ჰეშია.
+  - სესია მხოლოდ დადასტურებული ელფოსტით იხსნება. დასადასტურებელი ბმული 24 საათს მოქმედებს; დაუდასტურებელ მომხმარებელს სწორი პაროლით შესვლისას ახალი ეგზავნება.
+  - რეგისტრაცია და პაროლის აღდგენა არ ამჟღავნებს, აქვს თუ არა მისამართს ანგარიში. არსებული ანგარიშის მფლობელს რეგისტრაციის მცდელობაზე წერილი მისდის.
+  - პაროლი მხოლოდ წერილის ბმულით იცვლება (`/reset-password`; ერთჯერადი, 60 წუთი, ტოკენი ბაზაში ჰეშად). ასე აყენებს პაროლს ისიც, ვინც მანამდე magic link-ით ან Google-ით შედიოდა. ახალი პაროლი ყველა სესიას ასრულებს. `/change-password`, `/verify-password` და `/send-verification-email` გამორთულია.
+  - ვინც მისამართი პირველმა დაარეგისტრირა, მაგრამ არ დაადასტურა, მფლობელის magic link-ით შესვლის ან პაროლის აღდგენის შემდეგ წვდომას კარგავს: მისი პაროლი და მიბმული ანგარიშები იშლება. პაროლის აღდგენა ელფოსტასაც ადასტურებს (`confirmEmailAfterReset`), Better Auth-ის `databaseHooks`-ის გვერდის ავლით.
+  - ერთ მისამართზე 15 წუთში 10 არასწორი პაროლის შემდეგ პაროლით შესვლა ჩერდება (429 `TOO_MANY_PASSWORD_ATTEMPTS`, `password-attempts.ts`); magic link და Google ისევ მუშაობს. მრიცხველი მეხსიერებაშია, რადგან API ერთი ინსტანსია (ADR 0007). Better Auth-ის საკუთარი ლიმიტი IP-ს ეყრდნობა, რომელსაც არ ვინახავთ.
 - `BETTER_AUTH_URL` web-ის origin-ია და არა API-ის: წერილის ბმული და Google-ის callback (`<site>/api/auth/callback/google`) rewrites-ით აღწევს API-მდე. `GOOGLE_*` წყვილის გარეშე Google-ით შესვლა გამორთულია.
 - Google-იდან ინახება მხოლოდ ელფოსტა და ანგარიშის იდენტიფიკატორი; სახელი, სურათი და ტოკენები — არა. Google-ს მხოლოდ `openid` და `email` scope-ს ვთხოვთ. სახელს და სურათს არცერთი შესვლა არ ინახავს (`databaseHooks.user.create`), არც შესვლის ბმულის მოთხოვნიდან (`databaseHooks.verification.create`), ხოლო `/link-social` და `/update-user` გამორთულია, რადგან მათით ტოკენის ან სახელის შენახვა მაინც შეიძლებოდა. სესიაში არც IP მისამართი იწერება და არც ბრაუზერის `User-Agent`.
 - სკოლის როლებს Better Auth-ში არცერთი უფლება არ აქვს (არც მოწვევა, არც წევრის ან organization-ის შეცვლა), რადგან `/api/auth/organization/*` ჩვენს წესებსა (§9.1) და აუდიტს გვერდს აუვლიდა. წევრებს მხოლოდ ჩვენი endpoint-ები მართავს. მოწვევას `InvitationsService` ჩვენს ტრანზაქციაში წერს, Better Auth-ის ფორმატით.
@@ -725,7 +732,7 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
   - მიღების აუდიტის ჩანაწერი (`member.join`, `audit-acceptance.ts`) იმავე ტრანზაქციაში იწერება, რომელშიც Better Auth წევრს ქმნის. მოწვევის საკუთარი hook-ები ტრანზაქციის გარეთ სრულდება, ამიტომ ჩანაწერს `databaseHooks.session.update.before` წერს: Better Auth წევრის შექმნისთანავე, იმავე ტრანზაქციაში ააქტიურებს სკოლას. თუ ჩანაწერი ვერ შეინახა, წევრობაც უქმდება და მოწვევა ისევ მისაღებია. მოწვევის `id` ჩანაწერში არ ხვდება, რადგან ის ბმულის ტოკენია.
 - აქტიური organization: მიღებისას ხდება ახალი სკოლა; შესვლისას — ერთადერთი სკოლა, თუ მომხმარებელი მხოლოდ ერთის წევრია (`databaseHooks.session.create`). დანარჩენ შემთხვევაში სკოლას თვითონ ირჩევს (`set-active`, მხოლოდ წევრისთვის).
 - `user.platformRole` დამატებითი ველი (`OPERATOR` | null) — ოპერატორს მხოლოდ CLI ბრძანება ნიშნავს (`pnpm --filter api cli operator:grant <email>`, იხ. `README.md`), UI-დან ან HTTP-ით არა.
-- ოპერატორის 2FA (`two-factor.ts`): `twoFactor` plugin მეორე ფაქტორს მხოლოდ პაროლით შესვლისას ითხოვს, magic link და Google კი მაშინვე სრულ სესიას იძლევა. ამიტომ დადასტურება სესიაზე იწერება (`session.twoFactorVerified`) და მას guard ამოწმებს (§10.2).
+- ოპერატორის 2FA (`two-factor.ts`): `twoFactor` plugin მეორე ფაქტორს მხოლოდ პაროლით შესვლისას ითხოვს, magic link და Google კი მაშინვე სრულ სესიას იძლევა. პაროლით შესვლისას კოდს თვითონ `/login` ითხოვს, ხოლო 2FA-ის ჩართვას, თუ მომხმარებელს პაროლი აქვს, ისიც სჭირდება. ამიტომ დადასტურება სესიაზე იწერება (`session.twoFactorVerified`) და მას guard ამოწმებს (§10.2).
   - დადასტურება მხოლოდ იმ სესიას ეხება, რომელშიც კოდი შეიყვანეს. კოდი აპიდანაა (TOTP) ან ერთჯერადი სარეზერვო კოდია; საიდუმლო და სარეზერვო კოდები ბაზაში დაშიფრულია.
   - ზედიზედ 10 არასწორი კოდის შემდეგ შემოწმება 15 წუთით ჩერდება ყველა სესიაში (429 `ACCOUNT_TEMPORARILY_LOCKED`). Better Auth-ის საკუთარი ზღვარი ღია სესიაზე არ მოქმედებს.
   - `/two-factor/get-totp-uri`, `/two-factor/generate-backup-codes` და `/two-factor/disable` გამორთულია: ისინი ნებისმიერ სესიას ენდობა, ანუ მხოლოდ ელფოსტაზე წვდომით 2FA-ს გვერდი აევლებოდა. 2FA-ის გადაყენება (მაგ. ტელეფონის დაკარგვისას, როცა სარეზერვო კოდებიც აღარ არის) ჯერ მხოლოდ ბაზიდან შეიძლება.
@@ -888,6 +895,7 @@ GET   /health
 | `/pledges/[code]`                   | dynamic             | სტუმრის სტატუსი                                                                                                           |
 | `/schools/apply`, `/suggest-school` | client              | ფორმები                                                                                                                   |
 | `/login`, `/invite/[token]`         | client              | Better Auth                                                                                                               |
+| `/register`, `/forgot-password`, `/reset-password` | client | Better Auth: ანგარიშის შექმნა და პაროლის დაყენება                                                                          |
 | `/donor/donations`                  | client              | ისტორია                                                                                                                   |
 | `/school/…`                         | client              | dashboard, settings, members, recipients, rounds, pledges, disbursements, refunds, posts, audit                           |
 | `/operator/two-factor`              | client              | 2FA-ის ჩართვა და კოდის შეყვანა; აქ გადადის ოპერატორი, როცა API `TWO_FACTOR_REQUIRED`-ს აბრუნებს (`OperatorQueryProvider`) |
@@ -956,7 +964,7 @@ GET   /health
 
 | მოვლენა                                                       | მიმღები                                                                                                                                                   |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| magic link, მოწვევა                                           | მომხმარებელი                                                                                                                                              |
+| magic link, ელფოსტის დადასტურება, პაროლის აღდგენა, მოწვევა                                           | მომხმარებელი                                                                                                                                              |
 | `pledge.created` — გადარიცხვის ინსტრუქცია + სტატუსის ბმული    | დონორი                                                                                                                                                    |
 | `donation.confirmed` (ცხადად: „ეს არ არის ფორმალური ქვითარი“) | დონორი                                                                                                                                                    |
 | `round.closed` — საბოლოო ანგარიშის ბმული                      | რაუნდის დონორები                                                                                                                                          |
@@ -977,6 +985,7 @@ GET   /health
   - `POST /files/presign` ტოკენს მხოლოდ სტუმრისგან ითხოვს (`@RequireTurnstileFromGuests()`).
   - Web: `<TurnstileWidget>` (`src/components/turnstile-widget.tsx`) ფორმას ტოკენს აძლევს. ტოკენი ერთჯერადია და guard მას body-ის ვალიდაციამდე ხარჯავს, ამიტომ ფორმა ყოველი გაგზავნის შემდეგ, წარუმატებლის შემდეგაც, `reset()`-ს იძახებს.
 - **HTTP:** helmet, CSP (Next-ში), HSTS; CORS არ გვჭირდება (rewrites).
+- **პაროლი:** ბაზაში მხოლოდ ჰეშია (Better Auth, scrypt); აღდგენის ტოკენიც ჰეშად ინახება და ლოგში არ ხვდება, რადგან ბმულის query-შია და არა path-ში. წესები და მცდელობების ზღვარი — §10.1.
 - **სესია:** 2FA ოპერატორისთვის; სკოლის მომხმარებლების მოკლე სესია.
 - **Multi-tenant იზოლაცია:** ყოველი სკოლის query შეიცავს `schoolId`-ს; ინტეგრაციული ტესტები „სკოლა A ვერ ხედავს სკოლა B-ს“.
 - **ფაილები:** private bucket-ზე პირდაპირი წვდომა არ არის; signed URL მოკლევადიანია და იწერება აუდიტში.
@@ -1116,6 +1125,7 @@ REVALIDATE_SECRET=
 - **A-03** ოპერატორის დანიშვნის CLI ბრძანება + 2FA სავალდებულო ოპერატორისთვის · A-01
 - **A-04** ელფოსტის ინფრასტრუქტურა: NotificationsModule, React Email base layout, event-emitter · F-03
 - **A-05** Turnstile verify guard (api) + widget (web) · F-03, F-06
+- **A-06** ელფოსტითა და პაროლით შესვლა: რეგისტრაცია, ელფოსტის დადასტურება, პაროლის აღდგენა · A-01, A-03
 - **A-06** Storage: S3 adapter, presign/complete, private signed URLs, `sharp` დამუშავება · F-04
 - **A-07** AuditModule: `AuditLog` + `@Audited` + append-only trigger · F-04
 - **O-01** სკოლის განაცხადი (საჯარო ფორმა + წერილის ატვირთვა) · A-05, A-06

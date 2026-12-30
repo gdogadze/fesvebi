@@ -1,4 +1,5 @@
-import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
+import type { GenericEndpointContext } from "better-auth";
+import { APIError } from "better-auth/api";
 import type { PrismaClient } from "../../generated/prisma/client";
 
 /** Wrong codes in a row, from the app and backup ones together, before a pause. */
@@ -8,8 +9,8 @@ const LOCK_MINUTES = 15;
 const VERIFY_PATHS = ["/two-factor/verify-totp", "/two-factor/verify-backup-code"];
 
 /**
- * Better Auth asks for the second factor only after a password. A sign-in link or Google gives a
- * full session, so whether it passed 2FA is kept on the session (`twoFactorVerified`) and the
+ * Better Auth asks for the second factor itself only after a password. A sign-in link or Google
+ * gives a full session, so whether it passed 2FA is kept on the session (`twoFactorVerified`) and the
  * platform role guard checks it. These endpoints trust any session, and with one that has not
  * passed 2FA they would give out the secret, new backup codes, or turn 2FA off.
  */
@@ -53,23 +54,26 @@ export async function limitTwoFactorAttempts(
   throw new APIError("TOO_MANY_REQUESTS", { code: "ACCOUNT_TEMPORARILY_LOCKED" });
 }
 
-/** Marks the session after a correct code. Turning 2FA on replaces the session with a new one. */
-export function verifySession(prisma: PrismaClient) {
-  return createAuthMiddleware(async (ctx) => {
-    const { newSession, session, returned } = ctx.context;
-    const token = (newSession ?? session)?.session.token;
-    if (!VERIFY_PATHS.includes(ctx.path) || isAPIError(returned) || !token) return;
-    await prisma.$transaction([
-      prisma.session.updateMany({
-        // Backup codes exist before the first code from the app turns 2FA on. They must not
-        // verify a session that then stays open while the real operator sets 2FA up.
-        where: { token, user: { twoFactorEnabled: true } },
-        data: { twoFactorVerified: true },
-      }),
-      prisma.twoFactor.updateMany({
-        where: { user: { sessions: { some: { token } } } },
-        data: { failedVerificationCount: 0, lockedUntil: null },
-      }),
-    ]);
-  });
+/**
+ * Marks the session after a correct code. Turning 2FA on replaces the session with a new one, and a
+ * code after a password opens the first one.
+ */
+export async function verifySession(
+  prisma: PrismaClient,
+  { path, context }: GenericEndpointContext,
+): Promise<void> {
+  const token = (context.newSession ?? context.session)?.session.token;
+  if (!path || !VERIFY_PATHS.includes(path) || !token) return;
+  await prisma.$transaction([
+    prisma.session.updateMany({
+      // Backup codes exist before the first code from the app turns 2FA on. They must not
+      // verify a session that then stays open while the real operator sets 2FA up.
+      where: { token, user: { twoFactorEnabled: true } },
+      data: { twoFactorVerified: true },
+    }),
+    prisma.twoFactor.updateMany({
+      where: { user: { sessions: { some: { token } } } },
+      data: { failedVerificationCount: 0, lockedUntil: null },
+    }),
+  ]);
 }

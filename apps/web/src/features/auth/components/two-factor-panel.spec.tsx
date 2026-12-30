@@ -94,6 +94,32 @@ describe("an operator without 2FA", () => {
     expect(sentTo("/two-factor/verify-totp")).toEqual([{ code: "012345" }]);
   });
 
+  it("enters the password first when the account has one", async () => {
+    const codes = answers["/two-factor/enable"] as () => Response;
+    answers["/two-factor/enable"] = () =>
+      Response.json({ code: "INVALID_PASSWORD" }, { status: 400 });
+    await renderPanel();
+    fireEvent.click(await screen.findByRole("button", { name: twoFactor.start }));
+
+    const field = await screen.findByLabelText(twoFactor.password);
+    expect(document.activeElement).toBe(field);
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.change(field, { target: { value: "wrong" } });
+    fireEvent.click(screen.getByRole("button", { name: twoFactor.start }));
+    expect((await screen.findByRole("alert")).textContent).toBe(twoFactor.passwordWrong);
+
+    answers["/two-factor/enable"] = codes;
+    fireEvent.change(field, { target: { value: "test-password" } });
+    fireEvent.click(screen.getByRole("button", { name: twoFactor.start }));
+
+    expect(await screen.findByRole("img", { name: twoFactor.qrTitle })).toBeTruthy();
+    expect(sentTo("/two-factor/enable")).toEqual([
+      {},
+      { password: "wrong" },
+      { password: "test-password" },
+    ]);
+  });
+
   it("can try again when the setup does not start", async () => {
     answers["/two-factor/enable"] = () => Response.json({}, { status: 500 });
     await renderPanel();

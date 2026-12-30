@@ -86,6 +86,37 @@ it("logs auth requests and their failures without the email, link, token or cook
   expect(consoleError).not.toHaveBeenCalled();
 });
 
+it("logs password requests without the email, the passwords and the tokens", async () => {
+  const email = "logged-password@example.com";
+  const [password, newPassword] = ["logged-password-1", "logged-password-2"];
+  const post = (path: string, body: object) =>
+    request(test.app.getHttpServer())
+      .post(`/api/auth/${path}`)
+      .set("origin", "http://localhost:3000")
+      .send(body);
+  const lastToken = () => /[?&;]token=([\w.-]+)/.exec(test.mail.sent.at(-1)?.html ?? "")?.[1];
+
+  await post("sign-up/email", { name: "", email, password }).expect(200);
+  const confirmationToken = lastToken() as string;
+  await post("sign-up/email", { name: "", email, password }).expect(200);
+  await post("sign-in/email", { email, password: newPassword }).expect(401);
+  await post("sign-in/email", { email, password }).expect(403);
+  await post("request-password-reset", { email }).expect(200);
+  const resetToken = await vi.waitFor(() => {
+    expect(test.mail.sent.at(-1)?.html).toContain("/reset-password?");
+    return lastToken() as string;
+  });
+  await post("reset-password", { token: resetToken, newPassword }).expect(200);
+
+  const output = logged();
+  expect(output).toContain('"path":"/api/auth/reset-password"');
+  for (const secret of [email, password, newPassword, confirmationToken, resetToken]) {
+    expect(secret).toBeTruthy();
+    expect(output).not.toContain(secret);
+  }
+  expect(consoleError).not.toHaveBeenCalled();
+});
+
 it("logs 2FA requests and their failures without the secret and the backup codes", async () => {
   const post = (path: string, cookie: string, body: object = {}) =>
     request(test.app.getHttpServer())

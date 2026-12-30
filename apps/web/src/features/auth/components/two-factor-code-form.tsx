@@ -43,6 +43,8 @@ const EXPLAINED_ERRORS: Record<
   ACCOUNT_TEMPORARILY_LOCKED: "ACCOUNT_TEMPORARILY_LOCKED",
   // What Better Auth answers when the session has ended.
   INVALID_TWO_FACTOR_COOKIE: "UNAUTHORIZED",
+  // After several wrong codes the password has to be entered again.
+  TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: "UNAUTHORIZED",
 };
 
 interface TwoFactorCodeFormProps {
