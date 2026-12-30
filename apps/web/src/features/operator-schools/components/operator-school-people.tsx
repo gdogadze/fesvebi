@@ -6,9 +6,9 @@ import {
   useOperatorSchoolsInvite,
 } from "@fesvebi/api-client";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Note } from "@/components/note";
-import { Button } from "@/components/ui/button";
+import { type ReactNode, useState } from "react";
+import { ActionButton } from "@/components/action-button";
+import { type Outcome, OutcomeNote } from "@/components/outcome-note";
 import { DetailSection } from "@/features/operator-schools/components/detail-section";
 import { SchoolInvitationForm } from "@/features/school/components/school-invitation-form";
 import { useApiErrorText } from "@/lib/api-error";
@@ -33,20 +33,27 @@ export function OperatorSchoolPeople({ school, onChanged }: OperatorSchoolPeople
   const invitation = useOperatorSchoolsInvite();
   // Also after a failure: the invitation may have been accepted or cancelled meanwhile.
   const cancellation = useOperatorSchoolsCancelInvitation({ mutation: { onSettled: onChanged } });
-  const [outcome, setOutcome] = useState<{ text: string; hasFailed?: boolean } | null>(null);
-  const outcomeRef = useRef<HTMLDivElement>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [invitationResult, setInvitationResult] = useState<Outcome | null>(null);
 
-  // The row with the focused button may be gone, so the focus moves to the result.
-  useEffect(() => {
-    if (outcome) outcomeRef.current?.focus();
-  }, [outcome]);
+  /** Only the last action has a note: two of them could contradict each other. */
+  function showOutcome(next: Outcome) {
+    setInvitationResult(null);
+    setOutcome(next);
+  }
+
+  function showInvitationResult(next: Outcome | null) {
+    setOutcome(null);
+    setInvitationResult(next);
+    if (next && !next.hasFailed) void onChanged();
+  }
 
   async function cancel({ id: invitationId, email }: Invitation) {
     try {
       await cancellation.mutateAsync({ id, invitationId });
-      setOutcome({ text: tMembers("cancelled", { email }) });
+      showOutcome({ text: tMembers("cancelled", { email }) });
     } catch (error) {
-      setOutcome({ text: apiErrorText(error, tMembers("cancelFailed")), hasFailed: true });
+      showOutcome({ text: apiErrorText(error, tMembers("cancelFailed")), hasFailed: true });
     }
   }
 
@@ -64,9 +71,7 @@ export function OperatorSchoolPeople({ school, onChanged }: OperatorSchoolPeople
         </PeopleList>
       </DetailSection>
       <DetailSection id="invitations-title" title={tMembers("invitations")}>
-        <div ref={outcomeRef} tabIndex={-1} className="outline-none empty:hidden">
-          {outcome && <Note variant={outcome.hasFailed ? "warning" : "info"}>{outcome.text}</Note>}
-        </div>
+        <OutcomeNote outcome={outcome} />
         <PeopleList label={tMembers("invitations")} empty={tMembers("noInvitations")}>
           {invitations.map((pending) => (
             <Person
@@ -77,16 +82,16 @@ export function OperatorSchoolPeople({ school, onChanged }: OperatorSchoolPeople
                 `${tMembers("expires")}: ${formatDay(pending.expiresAt)}`,
               ]}
             >
-              <Button
+              <ActionButton
                 variant="link"
                 size="sm"
                 aria-label={tMembers("cancelOf", { email: pending.email })}
-                disabled={cancellation.isPending}
+                isBlocked={cancellation.isPending}
                 onClick={() => void cancel(pending)}
                 className="px-0 underline"
               >
                 {tMembers("cancel")}
-              </Button>
+              </ActionButton>
             </Person>
           ))}
         </PeopleList>
@@ -96,7 +101,9 @@ export function OperatorSchoolPeople({ school, onChanged }: OperatorSchoolPeople
           onlyRole="SCHOOL_ADMIN"
           buttonVariant="outline"
           invite={({ email }) => invitation.mutateAsync({ id, data: { email } })}
-          onSent={() => void onChanged()}
+          result={invitationResult}
+          onResult={showInvitationResult}
+          rowsAbove={invitations.length}
         />
       </DetailSection>
     </>

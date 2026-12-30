@@ -11,10 +11,10 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
+import { ActionButton } from "@/components/action-button";
 import { Note } from "@/components/note";
 import { TextField } from "@/components/text-field";
 import { TurnstileWidget } from "@/components/turnstile-widget";
-import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useTurnstile } from "@/components/use-turnstile";
 import { FileUpload } from "@/features/files/components/file-upload";
@@ -34,7 +34,7 @@ export function SchoolApplicationForm({ onSent }: SchoolApplicationFormProps) {
   const t = useTranslations("schoolApplication");
   const tErrors = useTranslations("errors");
   const apiErrorText = useApiErrorText();
-  const { widgetRef, onTokenChange, withToken } = useTurnstile();
+  const { widgetRef, onTokenChange, onFailure, withToken } = useTurnstile();
   const [isUploading, setIsUploading] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const { register, control, handleSubmit, setValue, setError, formState } = useForm({
@@ -153,11 +153,16 @@ export function SchoolApplicationForm({ onSent }: SchoolApplicationFormProps) {
           />
         )}
       />
-      <TurnstileWidget ref={widgetRef} onTokenChange={onTokenChange} />
+      <TurnstileWidget ref={widgetRef} onTokenChange={onTokenChange} onFailure={onFailure} />
       <div>
-        <Button type="submit" size="lg" className="w-full" disabled={isSubmitting || isUploading}>
+        <ActionButton
+          type="submit"
+          size="lg"
+          className="w-full"
+          isBlocked={isSubmitting || isUploading}
+        >
           {t(isSubmitting ? "submitting" : "submit")}
-        </Button>
+        </ActionButton>
         <div aria-live="polite">
           {failure && (
             <div className="pt-5">

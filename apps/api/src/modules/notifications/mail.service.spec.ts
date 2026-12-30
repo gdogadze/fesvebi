@@ -82,6 +82,15 @@ describe("MailService", () => {
     expect(message?.html).toContain("ფესვები თანხას არ ინახავს");
   });
 
+  it("keeps the lines of a review note without the help of a style", async () => {
+    const props = { schoolName: "სატესტო სკოლა", reviewNote: "პირველი\nმეორე\r\n\nმესამე" };
+
+    await mail.send({ to: "contact@example.com", template: "applicationRejected", props });
+
+    const html = transport.sent[0]?.html.replaceAll("<!-- -->", "");
+    expect(html).toMatch(/პირველი<br\s*\/?>მეორე<br\s*\/?><br\s*\/?>მესამე/);
+  });
+
   it("embeds the logo that the layout shows", async () => {
     await mail.send(email);
 

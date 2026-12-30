@@ -46,7 +46,7 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         className={cn(
-          "fixed inset-0 z-50 flex flex-col gap-4.5 overflow-y-auto bg-popover p-6 text-base text-popover-foreground duration-100 outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-dvh sm:w-120 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[20px] sm:p-7 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed inset-0 z-50 flex flex-col gap-4.5 overflow-y-auto bg-popover p-6 text-[17px] text-popover-foreground duration-100 outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-dvh sm:w-120 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[20px] sm:p-7 sm:text-base data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className,
         )}
         {...props}
@@ -69,7 +69,10 @@ function AlertDialogFooter({ className, ...props }: React.ComponentProps<"div">)
   return (
     <div
       data-slot="alert-dialog-footer"
-      className={cn("flex flex-col gap-3 sm:flex-row", className)}
+      className={cn(
+        "flex flex-col gap-3 max-sm:*:min-h-14 max-sm:*:text-lg sm:flex-row",
+        className,
+      )}
       {...props}
     />
   );
@@ -82,7 +85,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
-      className={cn("text-2xl leading-tight font-bold", className)}
+      className={cn("text-[28px] leading-tight font-bold sm:text-2xl", className)}
       {...props}
     />
   );

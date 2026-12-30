@@ -16,10 +16,10 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
+import { ActionButton } from "@/components/action-button";
 import { FormSection } from "@/components/form-section";
 import { Note } from "@/components/note";
 import { TextField } from "@/components/text-field";
-import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useApiErrorText } from "@/lib/api-error";
@@ -144,12 +144,12 @@ export function RecipientForm({ recipient, onSaved, onCancel }: RecipientFormPro
       </FormSection>
       <div>
         <div className="flex flex-wrap gap-3.5">
-          <Button type="submit" disabled={isSubmitting}>
+          <ActionButton type="submit" isBlocked={isSubmitting}>
             {t(isSubmitting ? "saving" : "save")}
-          </Button>
-          <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>
+          </ActionButton>
+          <ActionButton variant="outline" isBlocked={isSubmitting} onClick={onCancel}>
             {tPanel("back")}
-          </Button>
+          </ActionButton>
         </div>
         <div aria-live="polite">
           {failure && (

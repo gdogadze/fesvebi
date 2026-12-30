@@ -8,10 +8,10 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
+import { ActionButton } from "@/components/action-button";
 import { Note } from "@/components/note";
 import { TextField } from "@/components/text-field";
 import { TurnstileWidget } from "@/components/turnstile-widget";
-import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { useTurnstile } from "@/components/use-turnstile";
@@ -30,7 +30,7 @@ const optional = (text: ReactNode) => (
 export function SchoolSuggestionForm({ onSent }: { onSent: () => void }) {
   const t = useTranslations("schoolSuggestion");
   const apiErrorText = useApiErrorText();
-  const { widgetRef, onTokenChange, withToken } = useTurnstile();
+  const { widgetRef, onTokenChange, onFailure, withToken } = useTurnstile();
   const [failure, setFailure] = useState<string | null>(null);
   const { register, handleSubmit, formState } = useForm({
     resolver: zodResolver(schoolSuggestionSchema),
@@ -84,17 +84,18 @@ export function SchoolSuggestionForm({ onSent }: { onSent: () => void }) {
       <TextField
         id="email"
         label={t.rich("email", { optional })}
+        hint={t("emailHint")}
         error={errors.suggesterEmail && t("emailInvalid")}
         type="email"
         autoComplete="email"
         maxLength={suggesterEmail.unwrap().maxLength ?? undefined}
         {...register("suggesterEmail", asOptional)}
       />
-      <TurnstileWidget ref={widgetRef} onTokenChange={onTokenChange} />
+      <TurnstileWidget ref={widgetRef} onTokenChange={onTokenChange} onFailure={onFailure} />
       <div>
-        <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+        <ActionButton type="submit" size="lg" className="w-full" isBlocked={isSubmitting}>
           {t(isSubmitting ? "submitting" : "submit")}
-        </Button>
+        </ActionButton>
         <div aria-live="polite">
           {failure && (
             <div className="pt-5">

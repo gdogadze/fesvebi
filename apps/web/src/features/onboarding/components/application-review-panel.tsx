@@ -32,20 +32,10 @@ export function ApplicationReviewPanel() {
         selected={status}
         onSelect={show}
       />
-      <div className="grid items-start gap-8 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <ApplicationList
-          key={status}
-          status={status}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-        />
+      <ApplicationList status={status} selectedId={selectedId} onSelect={setSelectedId}>
         {/* Not chosen for the operator: every opened application is a recorded view of its letter. */}
-        {selectedId ? (
-          <ApplicationDetail key={selectedId} id={selectedId} />
-        ) : (
-          <p className="text-muted-foreground max-lg:hidden">{t("choose")}</p>
-        )}
-      </div>
+        {selectedId && <ApplicationDetail key={selectedId} id={selectedId} />}
+      </ApplicationList>
     </>
   );
 }

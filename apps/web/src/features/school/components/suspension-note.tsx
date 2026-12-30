@@ -9,7 +9,7 @@ export function SuspensionNote() {
   const t = useTranslations("school");
   const { data } = useSchoolProfileFind();
   return (
-    <div aria-live="polite" className="empty:hidden">
+    <div aria-live="polite" className="empty:sr-only">
       {data?.status === "SUSPENDED" && <Note variant="warning">{t("suspended")}</Note>}
     </div>
   );

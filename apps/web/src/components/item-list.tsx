@@ -3,9 +3,9 @@
 import { type QueryKey, useInfiniteQuery } from "@tanstack/react-query";
 import { Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ActionButton } from "@/components/action-button";
 import { LoadFailure } from "@/components/load-failure";
-import { Button } from "@/components/ui/button";
-import { useApiErrorText } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 
 interface Page<Item> {
@@ -16,14 +16,17 @@ interface Page<Item> {
 interface ItemListProps<Item> {
   queryKey: QueryKey;
   loadPage: (cursor: string | undefined, signal: AbortSignal) => Promise<Page<Item>>;
-  texts: { label: string; loading: string; failed: string; empty: string };
+  /** `choose` stands in for the detail while nothing is selected. */
+  texts: { label: string; loading: string; failed: string; empty: string; choose: string };
   /** The two lines of an item, and a third one when something in it waits for the user. */
   describe: (item: Item) => { title: string; details: string; waiting?: string };
   selectedId: string | null;
   onSelect: (item: Item) => void;
+  /** The detail of the selected item. */
+  children: ReactNode;
 }
 
-/** The left side of a list with a detail in a panel. It loads page by page. */
+/** A list in a panel that loads page by page, and next to it the detail of the chosen item. */
 export function ItemList<Item extends { id: string }>({
   queryKey,
   loadPage,
@@ -31,9 +34,9 @@ export function ItemList<Item extends { id: string }>({
   describe,
   selectedId,
   onSelect,
+  children,
 }: ItemListProps<Item>) {
   const t = useTranslations("panel");
-  const apiErrorText = useApiErrorText();
   const { data, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery(
     {
       queryKey: [...queryKey, "pages"],
@@ -42,54 +45,138 @@ export function ItemList<Item extends { id: string }>({
       getNextPageParam: ({ nextCursor }) => nextCursor,
     },
   );
+  const items = data?.pages.flatMap((page) => page.items) ?? [];
+  const { listRef, showMoreRef, expectMore } = useFocusOnNewItem(items.length);
+  const { detailRef, showDetail } = useDetailFocus();
 
-  const failure = error && (
-    <LoadFailure message={apiErrorText(error, texts.failed)} retry={() => void refetch()} />
-  );
-  if (!data) return failure ?? <p role="status">{texts.loading}</p>;
-  const items = data.pages.flatMap((page) => page.items);
-  if (items.length === 0) return <p className="text-muted-foreground">{texts.empty}</p>;
   return (
-    <div className="flex flex-col items-start gap-4">
-      <ul aria-label={texts.label} className="flex w-full flex-col gap-1">
-        {items.map((item) => {
-          const { title, details, waiting } = describe(item);
-          const isSelected = item.id === selectedId;
-          return (
-            <li key={item.id}>
-              <button
-                type="button"
-                aria-current={isSelected ? "true" : undefined}
-                onClick={() => onSelect(item)}
-                className={cn(
-                  "w-full rounded-[14px] px-4.5 py-4 text-left wrap-anywhere outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
-                  isSelected && "bg-muted",
-                )}
-              >
-                <strong className="block text-[17px]">{title}</strong>
-                <span className="text-[15px] text-muted-foreground">{details}</span>
-                {waiting && (
-                  <span className="flex items-center gap-1.5 pt-1 text-[15px] font-semibold">
-                    <Clock aria-hidden="true" className="size-4.5 shrink-0" />
-                    {waiting}
-                  </span>
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {failure}
-      {hasNextPage && (
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={isFetchingNextPage}
-          onClick={() => void fetchNextPage()}
-        >
-          {isFetchingNextPage ? texts.loading : t("showMore")}
-        </Button>
-      )}
+    <div className="grid items-start gap-8 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <div tabIndex={-1} className="flex flex-col items-start gap-4 outline-none">
+        {/* Always there, because a new live region does not announce what it already holds. */}
+        <p role="status" className="text-muted-foreground empty:sr-only">
+          {!data && !error && texts.loading}
+          {data && items.length === 0 && texts.empty}
+        </p>
+        {items.length > 0 && (
+          <ul ref={listRef} aria-label={texts.label} className="flex w-full flex-col gap-1">
+            {items.map((item) => {
+              const { title, details, waiting } = describe(item);
+              const isSelected = item.id === selectedId;
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    aria-current={isSelected ? "true" : undefined}
+                    onClick={() => {
+                      onSelect(item);
+                      showDetail();
+                    }}
+                    className={cn(
+                      "w-full rounded-[14px] px-4.5 py-4 text-left wrap-anywhere outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
+                      isSelected && "bg-muted",
+                    )}
+                  >
+                    <strong className="block text-[17px]">{title}</strong>
+                    <span className="text-[15px] text-muted-foreground">{details}</span>
+                    {waiting && (
+                      <span className="flex items-center gap-1.5 pt-1 text-[15px] font-semibold">
+                        <Clock aria-hidden="true" className="size-4.5 shrink-0" />
+                        {waiting}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {error && (
+          <LoadFailure error={error} fallback={texts.failed} retry={() => void refetch()} />
+        )}
+        {hasNextPage && (
+          <ActionButton
+            ref={showMoreRef}
+            variant="outline"
+            size="sm"
+            isBlocked={isFetchingNextPage}
+            onClick={() => {
+              expectMore();
+              void fetchNextPage();
+            }}
+          >
+            {isFetchingNextPage ? texts.loading : t("showMore")}
+          </ActionButton>
+        )}
+      </div>
+      <div ref={detailRef} tabIndex={-1} className="min-w-0 scroll-mt-4 outline-none">
+        {children}
+        {selectedId === null && items.length > 0 && (
+          <p className="text-muted-foreground max-lg:hidden">{texts.choose}</p>
+        )}
+      </div>
     </div>
   );
+}
+
+/** Moves the focus from "show more", which may be gone, to the first item that it added. */
+function useFocusOnNewItem(count: number) {
+  const listRef = useRef<HTMLUListElement>(null);
+  const showMoreRef = useRef<HTMLButtonElement>(null);
+  const firstNewRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const firstNew = firstNewRef.current;
+    if (firstNew === null || count <= firstNew) return;
+    firstNewRef.current = null;
+    // Not when the user has gone on to something else meanwhile.
+    if ([document.body, showMoreRef.current].includes(document.activeElement as HTMLElement)) {
+      listRef.current?.querySelectorAll("button")[firstNew]?.focus();
+    }
+  }, [count]);
+
+  return { listRef, showMoreRef, expectMore: () => (firstNewRef.current = count) };
+}
+
+/**
+ * Moves the focus to the detail at once, also while it loads and when the same item is chosen
+ * again, and to its title when it has loaded. On a phone the detail is below the list, where nobody
+ * would see that it has changed.
+ */
+function useDetailFocus() {
+  const detailRef = useRef<HTMLDivElement>(null);
+  const [choices, setChoices] = useState(0);
+
+  useEffect(() => {
+    const detail = detailRef.current;
+    if (choices === 0 || !detail) return;
+    const title = detail.querySelector("h2");
+    (title ?? detail).focus({ preventScroll: true });
+    bringIntoView(detail);
+    if (title) return;
+
+    // The page can be too short to scroll far enough before the detail has loaded.
+    let scrolledTo = window.scrollY;
+    const observer = new MutationObserver(() => {
+      const hasUserScrolled = Math.abs(window.scrollY - scrolledTo) > 1;
+      if (!hasUserScrolled) {
+        bringIntoView(detail);
+        scrolledTo = window.scrollY;
+      }
+      const loadedTitle = detail.querySelector("h2");
+      if (!loadedTitle) return;
+      observer.disconnect();
+      const isFocusHere = [detail, document.body].includes(document.activeElement as HTMLElement);
+      if (isFocusHere) loadedTitle.focus({ preventScroll: true });
+    });
+    observer.observe(detail, { childList: true });
+    return () => observer.disconnect();
+  }, [choices]);
+
+  return { detailRef, showDetail: () => setChoices((count) => count + 1) };
+}
+
+/** Moves the page only when the element starts above the window or in its lower half. */
+function bringIntoView(element: HTMLElement) {
+  const { top } = element.getBoundingClientRect();
+  if (top < 0 || top > window.innerHeight / 2) element.scrollIntoView();
 }

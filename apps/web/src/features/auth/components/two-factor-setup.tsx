@@ -3,8 +3,8 @@
 import { useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ActionButton } from "@/components/action-button";
 import { Note } from "@/components/note";
-import { Button } from "@/components/ui/button";
 import { TwoFactorCodeForm } from "@/features/auth/components/two-factor-code-form";
 import { authClient } from "@/lib/auth-client";
 
@@ -32,9 +32,9 @@ export function TwoFactorSetup({ onPassed }: { onPassed: () => void }) {
   return (
     <>
       <p>{t("setupIntro")}</p>
-      <Button size="lg" disabled={isPending} onClick={() => void start()}>
+      <ActionButton size="lg" isBlocked={isPending} onClick={() => void start()}>
         {t(isPending ? "starting" : "start")}
-      </Button>
+      </ActionButton>
       <div aria-live="polite">{hasFailed && <Note variant="warning">{t("startFailed")}</Note>}</div>
     </>
   );
@@ -79,7 +79,8 @@ function SetupSteps({ totpUri, backupCodes, onPassed }: Secrets & { onPassed: ()
       </Step>
       <Step title={t("saveTitle")}>
         <p>{t("save")}</p>
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-muted px-4 py-3.5 tabular-nums">
+        {/* The typeface of the site draws a capital I and a small l alike. */}
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-muted px-4 py-3.5 font-mono">
           {backupCodes.map((code) => (
             <li key={code}>{code}</li>
           ))}

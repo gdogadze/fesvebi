@@ -21,6 +21,15 @@ const STAFF_IDLE_HOURS = 12;
 const VISIT_INTERVAL_MINUTES = 5;
 const MAGIC_LINK_MINUTES = 5;
 
+/**
+ * Nothing here needs them: Google is linked by signing in with it, and nobody has a name. With them
+ * a user could still store Google's tokens, a name and a picture.
+ */
+const DISABLED_ACCOUNT_PATHS = ["/link-social", "/update-user"];
+
+/** Google is only asked who the user is. Its tokens are never used, so none is stored. */
+const NO_TOKENS = { accessToken: null, refreshToken: null, idToken: null };
+
 export type Auth = ReturnType<typeof createAuth>;
 
 export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, audit: AuditService) {
@@ -58,7 +67,11 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, au
       }),
       after: verifySession(prisma),
     },
-    disabledPaths: [...DISABLED_TWO_FACTOR_PATHS, ...DISABLED_MEMBERSHIP_PATHS],
+    disabledPaths: [
+      ...DISABLED_ACCOUNT_PATHS,
+      ...DISABLED_TWO_FACTOR_PATHS,
+      ...DISABLED_MEMBERSHIP_PATHS,
+    ],
     user: {
       additionalFields: {
         // `input: false`: no request can set it.
@@ -68,25 +81,33 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, au
     socialProviders: googleProvider(env),
     account: { updateAccountOnSignIn: false },
     databaseHooks: {
+      user: {
+        create: {
+          // Of a user only the email is kept (design doc §15).
+          before: () => Promise.resolve({ data: { name: "", image: null } }),
+        },
+      },
       session: {
         create: {
-          // Otherwise the only school of a member would have to be chosen after every sign-in.
-          before: async (session) => {
-            const activeOrganizationId = await findOnlyOrganization(prisma, session.userId);
-            if (activeOrganizationId) return { data: { ...session, activeOrganizationId } };
-          },
+          before: async ({ userId, activeOrganizationId }) => ({
+            data: {
+              // Turning 2FA on replaces the session with a copy, which keeps the chosen school.
+              // After a sign-in the only school of a member would have to be chosen every time.
+              activeOrganizationId:
+                activeOrganizationId ?? (await findOnlyOrganization(prisma, userId)),
+              // Like the address below: nobody uses it, so it is not collected.
+              userAgent: null,
+            },
+          }),
         },
         update: { before: (session, ctx) => auditAcceptance(audit, session, ctx) },
       },
+      verification: {
+        create: { before: ({ value }) => Promise.resolve({ data: { value: withoutName(value) } }) },
+      },
       account: {
-        create: {
-          // Google is only asked who the user is. Its tokens are never used, and the ID token
-          // holds the name and the picture, so none of them is stored.
-          before: (account) =>
-            Promise.resolve({
-              data: { ...account, accessToken: null, refreshToken: null, idToken: null },
-            }),
-        },
+        create: { before: () => Promise.resolve({ data: NO_TOKENS }) },
+        update: { before: () => Promise.resolve({ data: NO_TOKENS }) },
       },
     },
     plugins: [
@@ -157,6 +178,14 @@ async function endIdleStaffSession(prisma: PrismaClient, token: string): Promise
   });
 }
 
+/** The request for a sign-in link can carry a name, which Better Auth would store with the email. */
+function withoutName(value: string): string {
+  if (!value.startsWith("{")) return value;
+  const stored = JSON.parse(value) as Record<string, unknown>;
+  delete stored.name;
+  return JSON.stringify(stored);
+}
+
 /** The organization of a user who is a member of exactly one. */
 async function findOnlyOrganization(prisma: PrismaClient, userId: string): Promise<string | null> {
   const memberships = await prisma.member.findMany({ where: { userId }, take: 2 });
@@ -169,8 +198,10 @@ function googleProvider({ GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET }: Env) {
     google: {
       clientId: GOOGLE_CLIENT_ID,
       clientSecret: GOOGLE_CLIENT_SECRET,
-      // Of a donor only the email is kept (design doc §15), not the name and picture.
-      mapProfileToUser: () => ({ name: "", image: undefined }),
+      // Without `profile`, Google does not send the name and the picture at all.
+      disableDefaultScope: true,
+      scope: ["openid", "email"],
+      includeGrantedScopes: false,
     },
   };
 }

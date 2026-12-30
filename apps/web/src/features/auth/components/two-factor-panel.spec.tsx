@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
 
-const { twoFactor, errors } = messages;
+const { twoFactor, errors, panel } = messages;
 const TOTP_URI = "otpauth://totp/Fesvebi:operator%40example.com?secret=TESTKEY234&issuer=Fesvebi";
 const BACKUP_CODES = ["aaaaa-11111", "bbbbb-22222"];
 
@@ -101,9 +101,9 @@ describe("an operator without 2FA", () => {
     fireEvent.click(await screen.findByRole("button", { name: twoFactor.start }));
 
     expect(await screen.findByText(twoFactor.startFailed)).toBeTruthy();
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: twoFactor.start }).disabled).toBe(
-      false,
-    );
+    expect(
+      screen.getByRole("button", { name: twoFactor.start }).getAttribute("aria-disabled"),
+    ).toBeNull();
   });
 });
 
@@ -124,7 +124,11 @@ describe("an operator with 2FA", () => {
   it("can use a backup code instead", async () => {
     await renderPanel();
 
+    const code = await screen.findByLabelText(twoFactor.totpLabel);
+    expect(code.getAttribute("autocomplete")).toBe("one-time-code");
     fireEvent.click(await screen.findByRole("button", { name: twoFactor.useBackup }));
+    const backupCode = screen.getByLabelText(twoFactor.backupLabel);
+    expect(backupCode.getAttribute("autocomplete")).toBe("off");
     await submitCode(twoFactor.backupLabel, " aB3dE-5fGh1 ");
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/operator/applications"));
@@ -191,8 +195,8 @@ it("offers 2FA only to operators", async () => {
 it("can load the session again after a failure", async () => {
   answers["/get-session"] = () => Response.json({}, { status: 500 });
   await renderPanel();
-  const retry = await screen.findByRole("button", { name: twoFactor.retry });
-  expect(screen.getByRole("alert").textContent).toBe(twoFactor.loadFailed);
+  const retry = await screen.findByRole("button", { name: panel.retry });
+  expect(screen.getByRole("alert").textContent).toContain(twoFactor.loadFailed);
 
   answers["/get-session"] = currentSession;
   fireEvent.click(retry);

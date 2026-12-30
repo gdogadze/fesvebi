@@ -135,6 +135,18 @@ async function signInToSchool(role: SchoolRole) {
   return { school, user, member, cookie: await signInAs(user.id, organizationId) };
 }
 
+it("lets nobody keep an answer that is not public, a refusal included", async () => {
+  const { cookie } = await signInToSchool("SCHOOL_ADMIN");
+  const cacheControl = async (path: string, as?: string) =>
+    (await get(path, as)).headers["cache-control"];
+
+  for (const path of ["default", "school", "school/accountant", "school/members/unknown"]) {
+    expect(await cacheControl(path, cookie)).toBe("no-store");
+  }
+  expect(await cacheControl("default")).toBe("no-store");
+  expect(await cacheControl("public", cookie)).toBeUndefined();
+});
+
 describe("an endpoint without a decorator", () => {
   it("answers 401 without a session", async () => {
     await get("default").expect(401, UNAUTHORIZED);

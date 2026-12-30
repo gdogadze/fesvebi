@@ -41,7 +41,11 @@ it("offers to load the list again when it could not be loaded", async () => {
   expect(screen.getByRole("option", { name: text.loading })).toBeTruthy();
   expect((await screen.findByRole("alert")).textContent).toBe(text.loadFailed);
 
-  fireEvent.click(screen.getByRole("button", { name: text.retry }));
+  const retry = screen.getByRole("button", { name: text.retry });
+  retry.focus();
+  fireEvent.click(retry);
+
+  expect(document.activeElement).toBe(screen.getByRole("combobox"));
 
   expect(await screen.findByRole("option", { name: "სატესტო მუნიციპალიტეტი" })).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();

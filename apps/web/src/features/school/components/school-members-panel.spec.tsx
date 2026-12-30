@@ -61,6 +61,13 @@ const server = setupServer(
 const refuse = (method: "get" | "post" | "delete", path: string, status: number, code: string) =>
   server.use(http[method](`${API}/${path}`, () => HttpResponse.json({ code }, { status })));
 
+// The day of the test data, so its dates need no year. Only the clock is fake, not the timers.
+beforeEach(
+  () => void vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-02-12T08:00:00.000Z") }),
+);
+
+afterEach(() => void vi.useRealTimers());
+
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 
 beforeEach(() => {
@@ -91,7 +98,7 @@ function renderPanel() {
 
 const table = (name: string) => screen.findByRole("table", { name });
 const row = (name: RegExp) => screen.queryByRole("row", { name });
-const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+const button = (name: string) => screen.getByRole("button", { name });
 const removeButton = (email: string) => button(text.removeOf.replace("{email}", email));
 const cancelButton = () => button(text.cancelOf.replace("{email}", INVITATION.email));
 const emailField = () => screen.getByLabelText<HTMLInputElement>(text.email);
@@ -128,10 +135,10 @@ describe("SchoolMembersPanel", () => {
   });
 
   it("offers to load the members again", async () => {
-    refuse("get", "members", 403, "FORBIDDEN");
+    refuse("get", "members", 500, "INTERNAL_SERVER_ERROR");
     renderPanel();
     const retry = await screen.findByRole("button", { name: panel.retry });
-    expect(screen.getByText(errors.FORBIDDEN)).toBeTruthy();
+    expect(screen.getByText(text.loadFailed)).toBeTruthy();
     server.resetHandlers();
 
     fireEvent.click(retry);
@@ -156,6 +163,22 @@ describe("the invitation form", () => {
     expect(invited).toEqual([{ email, role }]);
     expect(emailField().value).toBe("");
     await waitFor(() => expect(row(/new@example\.com/)).toBeTruthy());
+  });
+
+  it("brings the result into view again when the new row has moved it down", async () => {
+    renderPanel();
+    await table(text.invitations);
+    const region = button(text.send).nextElementSibling as HTMLElement;
+    const rowsAtScroll: number[] = [];
+    region.getBoundingClientRect = () => new DOMRect(0, window.innerHeight, 0, 80);
+    region.scrollIntoView = () => {
+      rowsAtScroll.push(screen.queryAllByRole("button", { name: /^გაუქმება/ }).length);
+    };
+    button(text.send).focus();
+
+    invite("new@example.com");
+
+    await waitFor(() => expect(rowsAtScroll).toEqual([1, 2]));
   });
 
   it("refuses a wrong address without sending it", async () => {
@@ -209,6 +232,37 @@ describe("cancelling an invitation", () => {
     expect(document.activeElement?.contains(note)).toBe(true);
     expect(screen.getByText(text.noInvitations)).toBeTruthy();
     expect(stored.invitations).toEqual([]);
+  });
+
+  it("leaves only the note about the last action", async () => {
+    renderPanel();
+    await table(text.invitations);
+    const cancelled = text.cancelled.replace("{email}", INVITATION.email);
+    const sent = text.sent.replace("{email}", INVITATION.email);
+    fireEvent.click(cancelButton());
+    await screen.findByText(cancelled);
+
+    invite(INVITATION.email);
+    await screen.findByText(sent);
+    expect(screen.queryByText(cancelled)).toBeNull();
+
+    await table(text.invitations);
+    fireEvent.click(cancelButton());
+    await screen.findByText(cancelled);
+    expect(screen.queryByText(sent)).toBeNull();
+  });
+
+  it("takes away the note about an invitation that failed", async () => {
+    refuse("post", "invitations", 500, "INTERNAL_SERVER_ERROR");
+    renderPanel();
+    await table(text.invitations);
+    invite("new@example.com");
+    await screen.findByText(text.sendFailed);
+
+    fireEvent.click(cancelButton());
+
+    await screen.findByText(text.cancelled.replace("{email}", INVITATION.email));
+    expect(screen.queryByText(text.sendFailed)).toBeNull();
   });
 
   it("loads the list again when the invitation was accepted meanwhile", async () => {

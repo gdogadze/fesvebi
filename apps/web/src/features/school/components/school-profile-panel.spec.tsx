@@ -130,6 +130,36 @@ describe("SchoolProfilePanel", () => {
     await waitFor(() => expect(screen.queryByText(text.saved)).toBeNull());
   });
 
+  it("sends only what was changed, so that newer values of other fields stay", async () => {
+    await renderForm();
+    stored = { ...stored, description: "სხვა ადმინისტრატორის ტექსტი" };
+    type(text.address, "სატესტო ქუჩა 2");
+
+    save();
+
+    await screen.findByText(text.saved);
+    expect(changes).toEqual([{ address: "სატესტო ქუჩა 2" }]);
+    expect(field(text.description).value).toBe("სხვა ადმინისტრატორის ტექსტი");
+  });
+
+  it("does not say that it is saved beside a logo that was refused", async () => {
+    await renderForm();
+    type(text.address, "სატესტო ქუჩა 2");
+    save();
+    await screen.findByText(text.saved);
+    server.use(
+      http.post(`${API}/files/presign`, () =>
+        HttpResponse.json({ code: "FILE_TOO_LARGE" }, { status: 422 }),
+      ),
+    );
+
+    const input = document.querySelector("input[type=file]") as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [LOGO] } });
+
+    await screen.findByText(errors.FILE_TOO_LARGE);
+    expect(screen.queryByText(text.saved)).toBeNull();
+  });
+
   it("previews an uploaded logo and saves it once", async () => {
     await renderForm();
 
@@ -205,12 +235,10 @@ describe("SchoolProfilePanel", () => {
   });
 
   it("offers to load the profile again", async () => {
-    server.use(
-      http.get(`${API}/school`, () => HttpResponse.json({ code: "FORBIDDEN" }, { status: 403 })),
-    );
+    server.use(http.get(`${API}/school`, () => HttpResponse.json({}, { status: 500 })));
     renderPanel();
     const retry = await screen.findByRole("button", { name: panel.retry });
-    expect(screen.getByText(errors.FORBIDDEN)).toBeTruthy();
+    expect(screen.getByText(text.loadFailed)).toBeTruthy();
     server.resetHandlers();
 
     fireEvent.click(retry);

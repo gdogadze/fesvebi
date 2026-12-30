@@ -131,10 +131,10 @@ describe("the list", () => {
   });
 
   it("offers to load again", async () => {
-    server.use(http.get(API, () => HttpResponse.json({ code: "FORBIDDEN" }, { status: 403 })));
+    server.use(http.get(API, () => HttpResponse.json({}, { status: 500 })));
     renderPanel();
     const retry = await screen.findByRole("button", { name: panel.retry });
-    expect(screen.getByText(errors.FORBIDDEN)).toBeTruthy();
+    expect(screen.getByText(text.loadFailed)).toBeTruthy();
     server.resetHandlers();
 
     fireEvent.click(retry);

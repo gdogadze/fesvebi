@@ -2,6 +2,7 @@ import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
 import { cookieHeader, lastMagicLink, setCookies, signIn } from "../../../test/sign-in";
+import { AuthService } from "./auth.service";
 
 const WEB_ORIGIN = "http://localhost:3000";
 const DAY_SECONDS = 24 * 60 * 60;
@@ -94,6 +95,18 @@ describe("magic link", () => {
     expect(stored).not.toContain(token);
   });
 
+  it("stores no name that the request carries", async () => {
+    const email = "named@example.com";
+    await requestLink(email, { name: "Test Name" }).expect(200);
+
+    const [stored, ...others] = await test.prisma.verification.findMany({
+      where: { value: { contains: email } },
+    });
+
+    expect(others).toEqual([]);
+    expect(JSON.parse(stored?.value ?? "")).toEqual({ type: "magic-link", email });
+  });
+
   it("rejects an invalid email", async () => {
     const sentBefore = test.mail.sent.length;
     await requestLink("not-an-email").expect(400);
@@ -157,14 +170,15 @@ describe("session cookie", () => {
 
 describe("a self-registered user", () => {
   it("is a donor: no platform role and no school", async () => {
-    await signIn(test, "New.Donor@example.com");
+    await requestLink("New.Donor@example.com", { name: "Test Name" }).expect(200);
+    await http().get(lastMagicLink(test)).set("user-agent", "Test Browser").expect(302);
 
     expect(await storedUser("new.donor@example.com")).toMatchObject({
       platformRole: null,
       members: [],
       name: "",
       image: null,
-      sessions: [{ ipAddress: "", activeOrganizationId: null }],
+      sessions: [{ ipAddress: "", userAgent: null, activeOrganizationId: null }],
     });
   });
 
@@ -175,12 +189,11 @@ describe("a self-registered user", () => {
     const cookie = cookieHeader(await http().get(lastMagicLink(test)).expect(302));
     const headers = { cookie, origin: WEB_ORIGIN };
 
-    await http().post("/api/auth/update-user").set(headers).send(role).expect(400);
     await http()
       .post("/api/auth/update-user")
       .set(headers)
-      .send({ name: "Test", ...role })
-      .expect(400);
+      .send({ name: "Test", image: "https://example.com/picture.png", ...role })
+      .expect(404);
     await http().post("/api/auth/update-session").set(headers).send(role).expect(400);
     await http()
       .post("/api/auth/sign-up/email")
@@ -269,6 +282,8 @@ describe("Google", () => {
       const { url } = started.body as { url: string };
       const google = new URL(url);
       expect(google.origin).toBe("https://accounts.google.com");
+      expect(google.searchParams.get("scope")).toBe("openid email");
+      expect(google.searchParams.has("include_granted_scopes")).toBe(false);
       expect(google.searchParams.get("redirect_uri")).toBe(
         `${WEB_ORIGIN}/api/auth/callback/google`,
       );
@@ -307,6 +322,31 @@ describe("Google", () => {
     } finally {
       await app.app.close();
     }
+  });
+
+  it("stores no tokens when an account changes, and cannot be linked in another way", async () => {
+    const cookie = cookieHeader(await signIn(test, "linked@example.com"));
+    const { id: userId } = await storedUser("linked@example.com");
+    const { id } = await test.prisma.account.create({
+      data: { id: "test-account", accountId: "test-id", providerId: "google", userId },
+    });
+    const { internalAdapter } = await test.app.get(AuthService).auth.$context;
+
+    await internalAdapter.updateAccount(id, {
+      accessToken: "test-access-token",
+      refreshToken: "test-refresh-token",
+      idToken: "test-id-token",
+      scope: "openid,email",
+    });
+    await http()
+      .post("/api/auth/link-social")
+      .set({ cookie, origin: WEB_ORIGIN })
+      .send({ provider: "google" })
+      .expect(404);
+
+    expect(await test.prisma.account.findMany({ where: { userId } })).toMatchObject([
+      { accessToken: null, refreshToken: null, idToken: null, scope: "openid,email" },
+    ]);
   });
 
   /** Answers the code exchange like Google. The ID token comes straight from Google over https. */

@@ -32,6 +32,33 @@ it("operator:grant makes an existing user an operator, and nobody else", async (
   expect(await roleOf(user.id)).toBe("OPERATOR");
   expect(await roleOf(other.id)).toBeNull();
   expect(printed().toLowerCase()).not.toContain(user.email);
+  const entries = () => test.prisma.auditLog.findMany();
+  expect(await entries()).toMatchObject([
+    {
+      actorId: null,
+      action: "operator.grant",
+      entityType: "user",
+      entityId: user.id,
+      before: { platformRole: null },
+      after: { platformRole: "OPERATOR" },
+      ip: null,
+    },
+  ]);
+  expect(JSON.stringify(await entries())).not.toContain("example.com");
+
+  // Nothing changes the second time.
+  expect(await runCommand(test.app, ["operator:grant", "operator@example.com"])).toBe(0);
+  expect(await entries()).toHaveLength(1);
+});
+
+it("operator:grant changes nothing when the audit entry cannot be written", async () => {
+  const user = await createUser(test.prisma, { email: "unaudited@example.com" });
+  await test.prisma.$executeRawUnsafe(`ALTER TABLE "audit_log" RENAME TO "moved"`);
+
+  await expect(runCommand(test.app, ["operator:grant", user.email])).rejects.toThrow();
+
+  await test.prisma.$executeRawUnsafe(`ALTER TABLE "moved" RENAME TO "audit_log"`);
+  expect(await roleOf(user.id)).toBeNull();
 });
 
 it("operator:grant fails for an unknown email and changes nothing", async () => {

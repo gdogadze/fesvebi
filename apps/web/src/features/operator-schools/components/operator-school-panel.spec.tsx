@@ -6,7 +6,7 @@ import { setupServer } from "msw/node";
 import { NextIntlClientProvider } from "next-intl";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
-import { OperatorQueryProvider } from "@/features/auth/components/operator-query-provider";
+import { QueryProvider } from "@/features/auth/components/query-provider";
 import { OperatorSchoolPanel } from "./operator-school-panel";
 
 const router = { replace: vi.fn() };
@@ -115,6 +115,13 @@ const refuse = (method: "patch" | "post" | "delete", path: string, status: numbe
     ),
   );
 
+// The day of the test data, so its dates need no year. Only the clock is fake, not the timers.
+beforeEach(
+  () => void vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-02-12T08:00:00.000Z") }),
+);
+
+afterEach(() => void vi.useRealTimers());
+
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 
 beforeEach(() => {
@@ -145,14 +152,14 @@ afterAll(() => server.close());
 function renderPanel() {
   render(
     <NextIntlClientProvider locale="ka" messages={messages} timeZone="Asia/Tbilisi">
-      <OperatorQueryProvider>
+      <QueryProvider>
         <OperatorSchoolPanel />
-      </OperatorQueryProvider>
+      </QueryProvider>
     </NextIntlClientProvider>,
   );
 }
 
-const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+const button = (name: string) => screen.getByRole("button", { name });
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 const type = (label: string, value: string) =>
   fireEvent.change(field(label), { target: { value } });
@@ -353,6 +360,43 @@ describe("the bank details", () => {
     expect(screen.getByText(recipients.unverified)).toBeTruthy();
   });
 
+  it.each([
+    ["with the question open", true],
+    ["with the question closed", false],
+  ])("warn when they change under the operator, %s", async (_name, isAsking) => {
+    change("test-1", { recipients: [RECIPIENT] });
+    renderPanel();
+    await open(1);
+    if (isAsking) await askToVerify();
+    else field(text.name).focus();
+    change("test-1", { recipients: [{ ...RECIPIENT, bankName: "სხვა ბანკი", revision: 4 }] });
+
+    fireEvent(window, new Event("visibilitychange"));
+
+    const note = await screen.findByText(errors.RECIPIENT_CHANGED);
+    expect(note.closest("[aria-live=polite]")).toBeTruthy();
+    expect(details()).toContain("სხვა ბანკი");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    // Only a focus that was lost with the dialog moves.
+    if (isAsking) expect(document.activeElement?.contains(note)).toBe(true);
+    else expect(document.activeElement).toBe(field(text.name));
+  });
+
+  it("replace the note about the verification when they change after it", async () => {
+    change("test-1", { recipients: [RECIPIENT] });
+    renderPanel();
+    await open(1);
+    (await askToVerify()).confirm();
+    const done = verification.done.replace("{name}", RECIPIENT.legalName);
+    await screen.findByText(done);
+    change("test-1", { recipients: [{ ...RECIPIENT, revision: 4 }] });
+
+    fireEvent(window, new Event("visibilitychange"));
+
+    expect(await screen.findByText(errors.RECIPIENT_CHANGED)).toBeTruthy();
+    expect(screen.queryByText(done)).toBeNull();
+  });
+
   it("stay unverified when the request fails, and the dialog says so", async () => {
     server.use(
       http.post(`${API}/operator/recipients/:id/verify`, () =>
@@ -399,6 +443,43 @@ describe("invitations", () => {
     await waitFor(() => expect(document.activeElement?.contains(note)).toBe(true));
     expect(document.activeElement).not.toBe(document.body);
     expect(screen.getByText(schoolMembers.noInvitations)).toBeTruthy();
+  });
+
+  it("have no note about the last one when the next is sent, and the other way round", async () => {
+    renderPanel();
+    await open(1);
+    const cancelled = schoolMembers.cancelled.replace("{email}", INVITATION.email);
+    const sentNote = schoolMembers.sent.replace("{email}", INVITATION.email);
+    const cancel = () => button(schoolMembers.cancelOf.replace("{email}", INVITATION.email));
+    fireEvent.click(cancel());
+    await screen.findByText(cancelled);
+
+    type(schoolMembers.email, INVITATION.email);
+    fireEvent.click(button(schoolMembers.send));
+    await screen.findByText(sentNote);
+    expect(screen.queryByText(cancelled)).toBeNull();
+
+    await waitFor(() => expect(people(schoolMembers.invitations)).toHaveLength(2));
+    change("test-1", { invitations: [INVITATION] });
+    fireEvent(window, new Event("visibilitychange"));
+    await waitFor(() => expect(people(schoolMembers.invitations)).toHaveLength(1));
+    fireEvent.click(cancel());
+    await screen.findByText(cancelled);
+    expect(screen.queryByText(sentNote)).toBeNull();
+  });
+
+  it("have no note about a failed one after another action", async () => {
+    refuse("post", "/invitations", 500, "INTERNAL_SERVER_ERROR");
+    renderPanel();
+    await open(1);
+    type(schoolMembers.email, "new@example.com");
+    fireEvent.click(button(schoolMembers.send));
+    await screen.findByText(schoolMembers.sendFailed);
+
+    fireEvent.click(button(schoolMembers.cancelOf.replace("{email}", INVITATION.email)));
+
+    await screen.findByText(schoolMembers.cancelled.replace("{email}", INVITATION.email));
+    expect(screen.queryByText(schoolMembers.sendFailed)).toBeNull();
   });
 
   it("load again when one was accepted meanwhile", async () => {
@@ -475,12 +556,15 @@ describe("the status", () => {
     renderPanel();
     await open(1);
     const dialog = await ask(text.suspension.action, text.suspension.title);
+    const confirm = within(dialog).getByRole("button", { name: text.suspension.action });
+    confirm.focus();
 
-    fireEvent.click(within(dialog).getByRole("button", { name: text.suspension.action }));
+    fireEvent.click(confirm);
 
     await waitFor(() =>
       expect(within(dialog).getByRole("alert").textContent).toBe(text.suspension.failed),
     );
+    expect(document.activeElement).toBe(confirm);
     expect(schools[0]?.status).toBe("ACTIVE");
   });
 });

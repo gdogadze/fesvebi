@@ -9,10 +9,10 @@ import {
 } from "@fesvebi/api-client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
+import { ActionButton } from "@/components/action-button";
 import { LoadFailure } from "@/components/load-failure";
-import { Note } from "@/components/note";
-import { Button } from "@/components/ui/button";
+import { type Outcome, OutcomeNote } from "@/components/outcome-note";
 import { MemberRemoval } from "@/features/school/components/member-removal";
 import { PeopleTable } from "@/features/school/components/people-table";
 import { SchoolInvitationForm } from "@/features/school/components/school-invitation-form";
@@ -22,12 +22,6 @@ import { useFormatDay } from "@/lib/format-day";
 
 type Member = SchoolMembersDtoOutput["members"][number];
 type Invitation = SchoolMembersDtoOutput["invitations"][number];
-
-/** What came of the last action on a row. */
-interface Outcome {
-  text: string;
-  hasFailed?: boolean;
-}
 
 /** The members of the active school and the invitations that wait for an answer. */
 export function SchoolMembersPanel() {
@@ -40,12 +34,19 @@ export function SchoolMembersPanel() {
   const { data, error, refetch } = useSchoolMembersList();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
-  const outcomeRef = useRef<HTMLDivElement>(null);
+  const [invitationResult, setInvitationResult] = useState<Outcome | null>(null);
 
-  // The row with the focused button may be gone, so the focus moves to the result.
-  useEffect(() => {
-    if (outcome) outcomeRef.current?.focus();
-  }, [outcome]);
+  /** Only the last action has a note: two of them could contradict each other. */
+  function showOutcome(next: Outcome) {
+    setInvitationResult(null);
+    setOutcome(next);
+  }
+
+  function showInvitationResult(next: Outcome | null) {
+    setOutcome(null);
+    setInvitationResult(next);
+    if (next && !next.hasFailed) void refetch();
+  }
 
   /** Takes a row out at once, without waiting for the list to load again. */
   function drop(list: keyof SchoolMembersDtoOutput, id: string) {
@@ -58,7 +59,7 @@ export function SchoolMembersPanel() {
   async function finishRemoval({ id, email, isSelf }: Member) {
     if (isSelf) return leaveSchool();
     drop("members", id);
-    setOutcome({ text: t("removed", { email }) });
+    showOutcome({ text: t("removed", { email }) });
   }
 
   async function cancel({ id, email }: Invitation) {
@@ -66,9 +67,9 @@ export function SchoolMembersPanel() {
     try {
       await schoolMembersCancelInvitation(id);
       drop("invitations", id);
-      setOutcome({ text: t("cancelled", { email }) });
+      showOutcome({ text: t("cancelled", { email }) });
     } catch (reason) {
-      setOutcome({ text: apiErrorText(reason, t("cancelFailed")), hasFailed: true });
+      showOutcome({ text: apiErrorText(reason, t("cancelFailed")), hasFailed: true });
       // The invitation may have been accepted or cancelled meanwhile.
       void refetch();
     }
@@ -77,15 +78,11 @@ export function SchoolMembersPanel() {
 
   if (!data) {
     if (!error) return <p role="status">{t("loading")}</p>;
-    return (
-      <LoadFailure message={apiErrorText(error, t("loadFailed"))} retry={() => void refetch()} />
-    );
+    return <LoadFailure error={error} fallback={t("loadFailed")} retry={() => void refetch()} />;
   }
   return (
     <>
-      <div ref={outcomeRef} tabIndex={-1} className="outline-none empty:hidden">
-        {outcome && <Note variant={outcome.hasFailed ? "warning" : "info"}>{outcome.text}</Note>}
-      </div>
+      <OutcomeNote outcome={outcome} />
       <PeopleTable
         label={t("title")}
         columns={[t("member"), t("role"), t("action")]}
@@ -111,17 +108,17 @@ export function SchoolMembersPanel() {
                 invitation.email,
                 tRoles(invitation.role),
                 formatDay(invitation.expiresAt),
-                <Button
+                <ActionButton
                   key="cancel"
                   variant="link"
                   size="sm"
                   aria-label={t("cancelOf", { email: invitation.email })}
-                  disabled={cancellingId !== null}
+                  isBlocked={cancellingId !== null}
                   onClick={() => void cancel(invitation)}
                   className="px-0 underline"
                 >
                   {t("cancel")}
-                </Button>,
+                </ActionButton>,
               ],
             }))}
           />
@@ -130,7 +127,9 @@ export function SchoolMembersPanel() {
       <Section id="invite-title" title={t("invite")}>
         <SchoolInvitationForm
           invite={(invitation) => schoolMembersInvite(invitation)}
-          onSent={() => void refetch()}
+          result={invitationResult}
+          onResult={showInvitationResult}
+          rowsAbove={data.invitations.length}
         />
       </Section>
     </>

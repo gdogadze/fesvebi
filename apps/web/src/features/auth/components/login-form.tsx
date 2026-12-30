@@ -5,9 +5,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { ActionButton } from "@/components/action-button";
 import { FieldErrorText } from "@/components/field-error-text";
 import { Note } from "@/components/note";
-import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LOGIN_PATH, withCallback } from "@/features/auth/callback-path";
@@ -50,7 +50,7 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
   };
 
   useEffect(() => {
-    // Back from Google's page can restore this one as it was left, with its buttons disabled.
+    // Back from Google's page can restore this one as it was left, with its buttons blocked.
     const enableRestored = ({ persisted }: PageTransitionEvent) => {
       if (persisted) setPending(null);
     };
@@ -72,7 +72,7 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
     const errorCode = await failureOf(
       authClient.signIn.social({ provider: "google", ...destination }),
     );
-    // The buttons stay disabled while the browser opens Google's page.
+    // The buttons stay blocked while the browser opens Google's page.
     if (!errorCode) return;
     setStatus({ errorCode });
     setPending(null);
@@ -99,9 +99,9 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
           {emailError && <FieldErrorText id="email-error">{t("emailInvalid")}</FieldErrorText>}
         </Field>
         <div>
-          <Button type="submit" size="lg" className="w-full" disabled={pending !== null}>
+          <ActionButton type="submit" size="lg" className="w-full" isBlocked={pending !== null}>
             {pending === "email" ? t("sending") : t("sendLink")}
-          </Button>
+          </ActionButton>
           <div aria-live="polite">
             {status && (
               <div id={"errorCode" in status ? "login-error" : undefined} className="pt-5">
@@ -110,16 +110,15 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
             )}
           </div>
         </div>
-        <Button
-          type="button"
+        <ActionButton
           variant="outline"
           size="lg"
-          disabled={pending !== null}
+          isBlocked={pending !== null}
           onClick={() => void signInWithGoogle()}
         >
           <GoogleIcon />
           {t("google")}
-        </Button>
+        </ActionButton>
       </form>
       <Note>{t("accountOptional")}</Note>
     </>

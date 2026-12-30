@@ -16,19 +16,15 @@ import { OperatorRecipients } from "@/features/operator-schools/components/opera
 import { OperatorSchoolForm } from "@/features/operator-schools/components/operator-school-form";
 import { OperatorSchoolPeople } from "@/features/operator-schools/components/operator-school-people";
 import { SchoolStatusChange } from "@/features/operator-schools/components/school-status-change";
-import { useApiErrorText } from "@/lib/api-error";
 import { useFormatDay } from "@/lib/format-day";
 
 export function OperatorSchoolDetail({ id }: { id: string }) {
   const t = useTranslations("operatorSchools");
-  const apiErrorText = useApiErrorText();
   const { data, error, refetch } = useOperatorSchoolsDetail(id);
 
   if (data) return <School school={data} reload={refetch} />;
   if (error) {
-    return (
-      <LoadFailure message={apiErrorText(error, t("loadFailed"))} retry={() => void refetch()} />
-    );
+    return <LoadFailure error={error} fallback={t("loadFailed")} retry={() => void refetch()} />;
   }
   return <p role="status">{t("loading")}</p>;
 }
@@ -45,9 +41,13 @@ function School({ school, reload }: SchoolProps) {
   const queryClient = useQueryClient();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // The operator has just chosen this school, and on a phone it is below the list. A change of the
-  // status takes its dialog away together with the focused button.
-  useEffect(() => headingRef.current?.focus(), [status]);
+  // A change of the status takes its dialog away together with the focused button.
+  const shownStatusRef = useRef(status);
+  useEffect(() => {
+    if (shownStatusRef.current === status) return;
+    shownStatusRef.current = status;
+    headingRef.current?.focus();
+  }, [status]);
 
   function showChanged(changed: OperatorSchoolDetailDtoOutput) {
     queryClient.setQueryData(getOperatorSchoolsDetailQueryKey(id), changed);

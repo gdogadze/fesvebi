@@ -5,7 +5,9 @@ import { setupServer } from "msw/node";
 import { NextIntlClientProvider } from "next-intl";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
-import { QueryProvider } from "@/components/query-provider";
+import { QueryProvider } from "@/features/auth/components/query-provider";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 
 const { schoolSuggestion: text, errors } = messages;
 const API = `${location.origin}/api/v1`;
@@ -66,7 +68,8 @@ afterEach(() => {
 
 afterAll(() => server.close());
 
-async function renderPanel() {
+async function renderPanel({ isBlocked = false } = {}) {
+  if (isBlocked) vi.stubGlobal("turnstile", undefined);
   // next/script remembers loaded scripts, so every test gets fresh modules.
   const { SchoolSuggestionPanel } = await import("./school-suggestion-panel");
   render(
@@ -80,7 +83,7 @@ async function renderPanel() {
     document.querySelector('script[src*="cloudflare"]')?.dispatchEvent(new Event("load"));
     await Promise.resolve();
   });
-  act(() => giveToken());
+  if (!isBlocked) act(() => giveToken());
   await screen.findByRole("option", { name: "სატესტო მუნიციპალიტეტი" });
 }
 
@@ -96,6 +99,7 @@ describe("SchoolSuggestionPanel", () => {
     await renderPanel();
     expect(screen.getByRole("option", { name: text.chooseMunicipality })).toBeTruthy();
     expect(descriptionOf(screen.getByLabelText(MESSAGE))).toBe(text.messageHint);
+    expect(descriptionOf(screen.getByLabelText(EMAIL))).toBe(text.emailHint);
     type(text.schoolName, ` ${SCHOOL} `);
     type(MUNICIPALITY, "test-1");
     type(MESSAGE, "სატესტო მიზეზი");
@@ -128,6 +132,19 @@ describe("SchoolSuggestionPanel", () => {
 
     await sentTitle();
     expect(sent).toEqual([{ token: "token-1", body: { schoolName: SCHOOL } }]);
+  });
+
+  it("says so when Turnstile is blocked, and keeps the form", async () => {
+    await renderPanel({ isBlocked: true });
+    type(text.schoolName, SCHOOL);
+
+    send();
+
+    expect(await screen.findByText(errors.TURNSTILE_FAILED)).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>(text.schoolName).value).toBe(SCHOOL);
+    const submit = screen.getByRole("button", { name: text.submit });
+    expect(submit.getAttribute("aria-disabled")).toBeNull();
+    expect(sent).toEqual([]);
   });
 
   it("ties an error to every invalid field and sends nothing", async () => {

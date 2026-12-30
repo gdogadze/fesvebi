@@ -138,6 +138,18 @@ describe("access", () => {
     for (const path of ["list-members", "list-invitations", "get-full-organization"]) {
       await http().get(`${auth}/${path}`).query({ organizationId }).set({ cookie }).expect(404);
     }
+    // Not even those that are only about the invitations to oneself.
+    const { email } = await test.prisma.user.findFirstOrThrow({
+      where: { members: { some: { organizationId, role: "SCHOOL_ACCOUNTANT" } } },
+    });
+    const { id } = await createInvitation(test.prisma, { email });
+    await http().get(`${auth}/get-invitation`).query({ id }).set({ cookie }).expect(404);
+    await http().get(`${auth}/list-user-invitations`).set({ cookie }).expect(404);
+    await http()
+      .post(`${auth}/reject-invitation`)
+      .set({ cookie, origin: "http://localhost:3000" })
+      .send({ invitationId: id })
+      .expect(404);
     await http()
       .post(`${auth}/leave`)
       .set({ cookie, origin: "http://localhost:3000" })

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { QueryProvider } from "@/components/query-provider";
+import { QueryProvider } from "@/features/auth/components/query-provider";
 import { SchoolApplicationPanel } from "@/features/onboarding/components/school-application-panel";
 
 export async function generateMetadata(): Promise<Metadata> {

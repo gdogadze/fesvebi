@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toCallbackPath } from "./callback-path";
+import { OPERATOR_PATH, toCallbackPath } from "./callback-path";
 
 describe("toCallbackPath", () => {
   it.each(["/donor/donations", "/school/rounds?status=DRAFT#top"])("keeps %s", (path) => {
@@ -18,5 +18,10 @@ describe("toCallbackPath", () => {
     ["/donor", "/school"],
   ])("replaces %j with the login page", (value) => {
     expect(toCallbackPath(value)).toBe("/login");
+  });
+
+  it("can have another default", () => {
+    expect(toCallbackPath("//evil.example", OPERATOR_PATH)).toBe(OPERATOR_PATH);
+    expect(toCallbackPath("/operator/schools", OPERATOR_PATH)).toBe("/operator/schools");
   });
 });

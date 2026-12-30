@@ -5,12 +5,21 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
 
-const { school: text, panel, recipients, schoolMembers, schoolProfile, schoolRoles } = messages;
+const {
+  school: text,
+  errors,
+  panel,
+  recipients,
+  schoolMembers,
+  schoolProfile,
+  schoolRoles,
+} = messages;
 const FIRST = { id: "test-1", name: "სატესტო სკოლა 1", role: "SCHOOL_ADMIN" };
 const SECOND = { id: "test-2", name: "სატესტო სკოლა 2", role: "SCHOOL_ACCOUNTANT" };
 
 const router = { replace: vi.fn(), push: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/school" }));
+let pathname: string;
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => pathname }));
 
 /** What the API knows about the session. */
 let state: {
@@ -20,6 +29,9 @@ let state: {
   suspendedId?: string;
 };
 let isDown: boolean;
+/** What the API answers to the request for the schools, and how often it was asked. */
+let refusal: { status: number; code: string } | null;
+let listRequests: number;
 let chosen: unknown[];
 
 function fakeFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
@@ -28,6 +40,10 @@ function fakeFetch(input: string | URL | Request, init?: RequestInit): Promise<R
 }
 
 function answer({ pathname, searchParams }: URL, init?: RequestInit): Response {
+  if (refusal && pathname.endsWith("/organization/list")) {
+    listRequests += 1;
+    return Response.json({ code: refusal.code }, { status: refusal.status });
+  }
   if (isDown) return Response.json({ code: "INTERNAL_SERVER_ERROR" }, { status: 500 });
   const { isSignedIn, activeId, schools } = state;
   switch (pathname.replace("/api/auth", "")) {
@@ -64,7 +80,7 @@ async function renderFrame() {
     return <button onClick={() => void leave()}>{"Leave"}</button>;
   }
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  const frame = () => (
     <NextIntlClientProvider locale="ka" messages={messages}>
       <QueryClientProvider client={client}>
         <SchoolFrame>
@@ -72,18 +88,29 @@ async function renderFrame() {
           <LeaveButton />
         </SchoolFrame>
       </QueryClientProvider>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
+  const { rerender } = render(frame());
+  return {
+    /** What a link or the Back button does. */
+    goTo: (path: string) => {
+      pathname = path;
+      rerender(frame());
+    },
+  };
 }
 
 beforeEach(() => {
   vi.resetModules();
+  pathname = "/school";
   vi.stubGlobal("fetch", fakeFetch);
   router.replace.mockClear();
   router.push.mockClear();
   history.replaceState(null, "", "/school/rounds?status=DRAFT");
   state = { isSignedIn: true, activeId: FIRST.id, schools: [FIRST] };
   isDown = false;
+  refusal = null;
+  listRequests = 0;
   chosen = [];
 });
 
@@ -201,6 +228,47 @@ describe("SchoolFrame", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it("opens the page that is chosen or gone back to instead of a school", async () => {
+    state.schools = [FIRST, SECOND];
+    const { goTo } = await renderFrame();
+    fireEvent.click(await screen.findByRole("button", { name: text.change }));
+
+    goTo("/school/members");
+
+    expect(screen.getByText("Page")).toBeTruthy();
+    // The choice does not come back with the page on which it was open.
+    goTo("/school");
+    expect(screen.getByText("Page")).toBeTruthy();
+  });
+
+  it("returns to the open page when its own menu item is chosen", async () => {
+    pathname = "/school/members";
+    state.schools = [FIRST, SECOND];
+    await renderFrame();
+    fireEvent.click(await screen.findByRole("button", { name: text.change }));
+
+    const link = screen.getByRole("link", { name: schoolMembers.title });
+    link.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(link);
+
+    expect(screen.getByText("Page")).toBeTruthy();
+  });
+
+  it.each([
+    ["members", schoolMembers.title],
+    ["recipients", recipients.title],
+    ["settings", schoolProfile.title],
+  ])("refuses the page %s to an accountant, who has no menu", async (page, title) => {
+    pathname = `/school/${page}`;
+    state.schools = [{ ...FIRST, role: "SCHOOL_ACCOUNTANT" }];
+    await renderFrame();
+
+    expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
+    expect(screen.getByText(errors.FORBIDDEN)).toBeTruthy();
+    expect(screen.queryByText("Page")).toBeNull();
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+
   it("says so when the chosen school has removed the user meanwhile", async () => {
     state = { isSignedIn: true, activeId: null, schools: [FIRST, SECOND] };
     await renderFrame();
@@ -229,6 +297,32 @@ describe("SchoolFrame", () => {
     expect(screen.queryByText("Page")).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("main")));
     expect(router.push).toHaveBeenCalledWith("/school");
+  });
+
+  it.each([
+    ["leads to the login page when the session has just ended", 401, "UNAUTHORIZED", 1],
+    ["explains another refusal", 403, "FORBIDDEN", 0],
+  ])("%s, without asking again", async (_name, status, code, redirects) => {
+    refusal = { status, code };
+    const { SchoolFrame } = await import("./school-frame");
+    const { QueryProvider } = await import("@/features/auth/components/query-provider");
+    render(
+      <NextIntlClientProvider locale="ka" messages={messages}>
+        <QueryProvider>
+          <SchoolFrame>{null}</SchoolFrame>
+        </QueryProvider>
+      </NextIntlClientProvider>,
+    );
+
+    await screen.findByText(errors[code as keyof typeof errors]);
+    expect(screen.queryByRole("button", { name: panel.retry })).toBeNull();
+    expect(listRequests).toBe(1);
+    expect(router.replace).toHaveBeenCalledTimes(redirects);
+    if (redirects) {
+      expect(router.replace).toHaveBeenCalledWith(
+        "/login?callbackURL=%2Fschool%2Frounds%3Fstatus%3DDRAFT",
+      );
+    }
   });
 
   it("offers to try again when the schools cannot be loaded", async () => {

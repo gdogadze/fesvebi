@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { PanelFrame } from "@/components/panel-frame";
-import { OperatorQueryProvider } from "@/features/auth/components/operator-query-provider";
+import { QueryProvider } from "@/features/auth/components/query-provider";
 import { PanelSignOut } from "@/features/auth/components/panel-sign-out";
 
 export default function OperatorLayout({ children }: { children: ReactNode }) {
@@ -17,7 +17,7 @@ export default function OperatorLayout({ children }: { children: ReactNode }) {
       ]}
       signOut={<PanelSignOut />}
     >
-      <OperatorQueryProvider>{children}</OperatorQueryProvider>
+      <QueryProvider>{children}</QueryProvider>
     </PanelFrame>
   );
 }
