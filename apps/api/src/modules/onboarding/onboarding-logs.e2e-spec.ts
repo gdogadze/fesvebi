@@ -74,6 +74,37 @@ it("logs applications and their failures without the contact details", async () 
   for (const value of [...Object.values(CONTACT), OPERATOR]) expect(output).not.toContain(value);
 });
 
+it("logs suggestions and their failures without the email and the message", async () => {
+  const suggestion = {
+    schoolName: "სატესტო სკოლა",
+    message: "TEST-MESSAGE-MARKER",
+    suggesterEmail: "logged-guest@example.com",
+  };
+  const submit = (body: object) =>
+    request(test.app.getHttpServer())
+      .post("/api/v1/school-suggestions")
+      .set("X-Turnstile-Token", FakeTurnstileService.VALID_TOKEN)
+      .send(body);
+
+  await submit({ ...suggestion, schoolName: "" }).expect(400);
+  // Postgres quotes the whole refused row in its error.
+  await test.prisma.$executeRawUnsafe(
+    `ALTER TABLE "school_suggestion" ADD CONSTRAINT "refuse_all" CHECK (false)`,
+  );
+  await submit(suggestion).expect(500);
+  await test.prisma.$executeRawUnsafe(
+    `ALTER TABLE "school_suggestion" DROP CONSTRAINT "refuse_all"`,
+  );
+  await submit(suggestion).expect(204);
+
+  const output = logged();
+  expect(output).toContain('"path":"/api/v1/school-suggestions"');
+  expect(output).toContain('"context":"AllExceptionsFilter"');
+  for (const value of [suggestion.message, suggestion.suggesterEmail]) {
+    expect(output).not.toContain(value);
+  }
+});
+
 it("logs reviews and their failures without the contact, the note, the letter and the token", async () => {
   const reviewNote = "TEST-NOTE-MARKER";
   const { id: userId } = await createUser(test.prisma, {

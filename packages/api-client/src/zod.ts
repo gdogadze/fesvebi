@@ -193,6 +193,66 @@ export const OperatorApplicationsRejectResponse = zod.object({
 })
 
 
+export const SchoolSuggestionsSubmitHeader = zod.object({
+  "X-Turnstile-Token": zod.string()
+})
+
+export const schoolSuggestionsSubmitBodySchoolNameMin = 1;
+export const schoolSuggestionsSubmitBodySchoolNameMax = 200;
+
+export const schoolSuggestionsSubmitBodyMunicipalityIdMin = 1;
+
+export const schoolSuggestionsSubmitBodyMessageMin = 1;
+export const schoolSuggestionsSubmitBodyMessageMax = 1000;
+
+export const schoolSuggestionsSubmitBodySuggesterEmailMax = 254;
+
+
+export const schoolSuggestionsSubmitBodySuggesterEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
+
+
+export const SchoolSuggestionsSubmitBody = zod.object({
+  "schoolName": zod.string().min(schoolSuggestionsSubmitBodySchoolNameMin).max(schoolSuggestionsSubmitBodySchoolNameMax),
+  "municipalityId": zod.string().min(schoolSuggestionsSubmitBodyMunicipalityIdMin).optional(),
+  "message": zod.string().min(schoolSuggestionsSubmitBodyMessageMin).max(schoolSuggestionsSubmitBodyMessageMax).optional(),
+  "suggesterEmail": zod.email().max(schoolSuggestionsSubmitBodySuggesterEmailMax).regex(schoolSuggestionsSubmitBodySuggesterEmailRegExp).optional()
+})
+
+export const SchoolSuggestionsSubmitResponse = zod.void()
+
+
+export const operatorSuggestionsListQueryCursorMin = 1;
+
+export const operatorSuggestionsListQueryLimitDefault = 20;
+export const operatorSuggestionsListQueryLimitMin = 1;
+export const operatorSuggestionsListQueryLimitMax = 100;
+
+
+
+export const OperatorSuggestionsListQueryParams = zod.object({
+  "cursor": zod.string().min(operatorSuggestionsListQueryCursorMin).optional(),
+  "limit": zod.int().min(operatorSuggestionsListQueryLimitMin).max(operatorSuggestionsListQueryLimitMax).default(operatorSuggestionsListQueryLimitDefault)
+})
+
+export const operatorSuggestionsListResponseItemsItemCreatedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const OperatorSuggestionsListResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "schoolName": zod.string(),
+  "municipality": zod.object({
+  "id": zod.string(),
+  "nameKa": zod.string()
+}).nullable(),
+  "message": zod.string().nullable(),
+  "suggesterEmail": zod.string().nullable(),
+  "createdAt": zod.iso.datetime({"offset":true}).regex(operatorSuggestionsListResponseItemsItemCreatedAtRegExp)
+})),
+  "nextCursor": zod.string().nullable()
+})
+
+
 export const schoolMembersListResponseInvitationsItemExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 
 

@@ -795,7 +795,7 @@ GET   /rounds/:id/report
 POST  /rounds/:id/pledges                  # Turnstile, Idempotency-Key
 GET   /pledges/:code?t=token               # სტუმრის სტატუსი
 POST  /school-applications                 # Turnstile
-POST  /school-suggestions                  # Turnstile
+POST  /school-suggestions                  # Turnstile; 204
 POST  /posts/:id/flags                     # Turnstile
 POST  /files/presign                       # მხოლოდ განაცხადის წერილისთვის (Turnstile) ან ავტორიზებულისთვის
 POST  /files/:id/complete                  # presign-ის uploadToken-ით
@@ -844,7 +844,7 @@ POST  /operator/recipients/:id/verify
 GET   /operator/rounds?status=  ·  POST /operator/rounds/:id/transitions
 POST  /operator/ledger/:entryId/corrections
 GET   /operator/flags  ·  POST /operator/posts/:id/hide|unhide
-GET   /operator/suggestions
+GET   /operator/suggestions?cursor=&limit=   # ახალი პირველი; ყველა ველით, დეტალის endpoint არ არის
 GET   /operator/audit-log
 ```
 
@@ -953,7 +953,7 @@ GET   /health
 
 ## 15. უსაფრთხოება და კონფიდენციალურობა
 
-- **PII მინიმიზაცია:** დონორი — ელფოსტა, არასავალდებულო საჯარო სახელი; სკოლის თანამშრომელი და ოპერატორი — სახელი, ელფოსტა, აუდიტის ჟურნალში შენახული IP მისამართი. ბავშვზე — არაფერი. დონორის საბანკო რეკვიზიტები არ ინახება.
+- **PII მინიმიზაცია:** დონორი — ელფოსტა, არასავალდებულო საჯარო სახელი; სკოლის შემთავაზებელი — არასავალდებულო ელფოსტა, რომელსაც მხოლოდ ოპერატორი ხედავს; სკოლის თანამშრომელი და ოპერატორი — სახელი, ელფოსტა, აუდიტის ჟურნალში შენახული IP მისამართი. ბავშვზე — არაფერი. დონორის საბანკო რეკვიზიტები არ ინახება.
 - **ლოგები:** pino-ს ყოველი დასრულებული სტრიქონი გადის საერთო `redact` ფუნქციაში — `email`, `iban`, `authorization`, `cookie`, `publicName`, token-ები, Postgres-ის უარყოფილი რიგი (`Failing row contains …`), ნებისმიერ სიღრმეზე და ტექსტის შიგნითაც (pino-ს ჩაშენებული `redact` მხოლოდ ფიქსირებულ path-ებს ფარავს); query string ლოგში არ იწერება; `/invite/`-ისა და `/invitations/`-ის შემდეგ მოწვევის ტოკენიც იშლება; Sentry `beforeSend` (web და api) იგივე ფუნქციით `packages/shared`-დან, ხოლო SDK-ის ავტომატური შეგროვება (request body, cookie, header, IP, query) გამორთულია; ელფოსტა ლოგში ჰეშად.
 - **Rate limit:** `@nestjs/throttler` — auth endpoint-ები 5/წთ/IP, pledge 10/სთ/IP, ფორმები 5/სთ/IP. `request.ip`, `request.hostname` და `request.protocol` იმ header-ებიდან მოდის, რომელთა გაყალბება API-ს პირდაპირ გამომძახებელს შეუძლია, ამიტომ მხოლოდ მათზე არ უნდა იყოს დამოკიდებული არც rate limit, არც წვდომის გადაწყვეტილება, და არც ბმული იგება მათგან (ბმულისთვის — ფიქსირებული საბაზო URL env-იდან).
 - **Turnstile** ყველა საჯარო POST-ზე (pledge, განაცხადი, შეთავაზება, flag).

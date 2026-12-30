@@ -13,6 +13,7 @@ model Municipality {
   nameKa       String              @unique
   schools      School[]
   applications SchoolApplication[]
+  suggestions  SchoolSuggestion[]
 }
 
 /// Append-only: a trigger rejects every UPDATE, DELETE and TRUNCATE.
@@ -281,4 +282,17 @@ model SchoolApplication {
   createdAt                 DateTime          @default(now())
 
   @@map("school_application")
+}
+
+/// A school that a visitor would like to fund. It only shows interest: no money is involved.
+model SchoolSuggestion {
+  id             String        @id @default(cuid())
+  schoolName     String
+  municipalityId String?
+  municipality   Municipality? @relation(fields: [municipalityId], references: [id])
+  message        String?
+  suggesterEmail String?
+  createdAt      DateTime      @default(now())
+
+  @@map("school_suggestion")
 }
