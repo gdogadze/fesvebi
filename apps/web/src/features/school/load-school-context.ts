@@ -31,7 +31,17 @@ export async function loadSchoolContext(): Promise<SchoolContext | null> {
   return { schools, active: { ...active, role: schoolRoleSchema.parse(member?.role) } };
 }
 
-function dataOf<Data>({ data, error }: { data: Data; error: { code?: string } | null }): Data {
-  if (error) throw new Error(error.code ?? "UNKNOWN_ERROR");
+function dataOf<Data>({
+  data,
+  error,
+}: {
+  data: Data;
+  error: { code?: string; status: number } | null;
+}): Data {
+  if (error) {
+    const { code, status } = error;
+    // Like an error of the API client, so the query knows a refusal and an ended session.
+    throw Object.assign(new Error(code ?? "UNKNOWN_ERROR"), { status, info: { code } });
+  }
   return data;
 }

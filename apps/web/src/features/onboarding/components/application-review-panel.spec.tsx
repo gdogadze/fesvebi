@@ -162,6 +162,35 @@ describe("the list", () => {
     expect(screen.queryByRole("heading")).toBeNull();
   });
 
+  it.each([
+    ["again when it has loaded", 0, 2],
+    ["not again when the user has scrolled meanwhile", 300, 1],
+  ])("brings the detail into view %s", async (_name, scrolledBy, times) => {
+    let answerDetail: (() => void) | undefined;
+    server.use(
+      http.get(`${API}/:id`, async () => {
+        await new Promise<void>((resolve) => (answerDetail = resolve));
+        return undefined;
+      }),
+    );
+    renderPanel();
+    const area = (await screen.findByText(text.choose)).parentElement as HTMLElement;
+    const scrollIntoView = vi.fn();
+    area.scrollIntoView = scrollIntoView;
+    area.getBoundingClientRect = () => new DOMRect(0, 2_000);
+    fireEvent.click(screen.getByRole("button", { name: /^სატესტო სკოლა 1/ }));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    vi.stubGlobal("scrollY", window.scrollY + scrolledBy);
+    await waitFor(() => expect(answerDetail).toBeDefined());
+
+    answerDetail?.();
+
+    const heading = await screen.findByRole("heading");
+    expect(document.activeElement).toBe(heading);
+    expect(scrollIntoView).toHaveBeenCalledTimes(times);
+    vi.unstubAllGlobals();
+  });
+
   it("announces an empty list after a change of the filter, without a hint to choose", async () => {
     renderPanel();
     expect(await screen.findByText(text.choose)).toBeTruthy();
@@ -205,7 +234,7 @@ describe("the list", () => {
     item.focus();
     fireEvent.click(item);
     expect(document.activeElement).toBe(screen.getByRole("heading"));
-    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView).toHaveBeenCalledTimes(3);
   });
 
   it("explains a failure and loads again", async () => {
@@ -257,16 +286,54 @@ describe("an open application", () => {
       }),
     );
 
+    screen.getByRole("link", { name: text.viewLetter }).focus();
     vi.setSystemTime(Date.now() + 6 * 60_000);
-    fireEvent(window, new Event("visibilitychange"));
+    fireEvent(document, new Event("visibilitychange", { bubbles: true }));
 
     const refreshing = await screen.findByRole("button", { name: text.refreshingLetter });
     expect(refreshing.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(refreshing);
     expect(screen.queryByRole("link", { name: text.viewLetter })).toBeNull();
     await waitFor(() => expect(answerDetail).toBeDefined());
     answerDetail?.();
-    expect(await screen.findByRole("link", { name: text.viewLetter })).toBeTruthy();
+    const link = await screen.findByRole("link", { name: text.viewLetter });
+    expect(document.activeElement).toBe(link);
     expect(detailRequests).toBe(2);
+  });
+
+  it("says so when it cannot get a new link, and leaves the focus where it is", async () => {
+    renderPanel();
+    await open(1);
+    const note = screen.getByLabelText(text.note);
+    note.focus();
+    server.use(
+      http.get(`${API}/:id`, () => HttpResponse.json({ code: "NOT_FOUND" }, { status: 404 })),
+    );
+
+    vi.setSystemTime(Date.now() + 6 * 60_000);
+    fireEvent(document, new Event("visibilitychange", { bubbles: true }));
+
+    const failure = await screen.findByText(text.refreshLetterFailed);
+    expect(failure.getAttribute("aria-live")).toBe("polite");
+    expect(document.activeElement).toBe(note);
+    server.resetHandlers();
+    button(text.refreshLetter).focus();
+    fireEvent.click(button(text.refreshLetter));
+    const link = await screen.findByRole("link", { name: text.viewLetter });
+    expect(document.activeElement).toBe(link);
+    expect(failure.textContent).toBe("");
+  });
+
+  it("keeps the link to the letter while a decision is saved", async () => {
+    renderPanel();
+    await open(1);
+    const link = screen.getByRole("link", { name: text.viewLetter });
+
+    fireEvent.click(button(text.approve));
+
+    await screen.findByText(text.approved.replace("{day}", "12 თებერვალი"));
+    // The same element: it was not replaced by the button in between.
+    expect(link.isConnected).toBe(true);
   });
 
   it("does not take the focus from the note while it is written", async () => {

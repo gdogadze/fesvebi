@@ -165,6 +165,22 @@ describe("the invitation form", () => {
     await waitFor(() => expect(row(/new@example\.com/)).toBeTruthy());
   });
 
+  it("brings the result into view again when the new row has moved it down", async () => {
+    renderPanel();
+    await table(text.invitations);
+    const region = button(text.send).nextElementSibling as HTMLElement;
+    const rowsAtScroll: number[] = [];
+    region.getBoundingClientRect = () => new DOMRect(0, window.innerHeight, 0, 80);
+    region.scrollIntoView = () => {
+      rowsAtScroll.push(screen.queryAllByRole("button", { name: /^გაუქმება/ }).length);
+    };
+    button(text.send).focus();
+
+    invite("new@example.com");
+
+    await waitFor(() => expect(rowsAtScroll).toEqual([1, 2]));
+  });
+
   it("refuses a wrong address without sending it", async () => {
     renderPanel();
     await table(text.title);
@@ -234,6 +250,19 @@ describe("cancelling an invitation", () => {
     fireEvent.click(cancelButton());
     await screen.findByText(cancelled);
     expect(screen.queryByText(sent)).toBeNull();
+  });
+
+  it("takes away the note about an invitation that failed", async () => {
+    refuse("post", "invitations", 500, "INTERNAL_SERVER_ERROR");
+    renderPanel();
+    await table(text.invitations);
+    invite("new@example.com");
+    await screen.findByText(text.sendFailed);
+
+    fireEvent.click(cancelButton());
+
+    await screen.findByText(text.cancelled.replace("{email}", INVITATION.email));
+    expect(screen.queryByText(text.sendFailed)).toBeNull();
   });
 
   it("loads the list again when the invitation was accepted meanwhile", async () => {

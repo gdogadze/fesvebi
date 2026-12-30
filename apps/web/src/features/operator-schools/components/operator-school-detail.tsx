@@ -41,9 +41,13 @@ function School({ school, reload }: SchoolProps) {
   const queryClient = useQueryClient();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // The operator has just chosen this school, and on a phone it is below the list. A change of the
-  // status takes its dialog away together with the focused button.
-  useEffect(() => headingRef.current?.focus(), [status]);
+  // A change of the status takes its dialog away together with the focused button.
+  const shownStatusRef = useRef(status);
+  useEffect(() => {
+    if (shownStatusRef.current === status) return;
+    shownStatusRef.current = status;
+    headingRef.current?.focus();
+  }, [status]);
 
   function showChanged(changed: OperatorSchoolDetailDtoOutput) {
     queryClient.setQueryData(getOperatorSchoolsDetailQueryKey(id), changed);

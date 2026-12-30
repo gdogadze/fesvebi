@@ -29,6 +29,9 @@ let state: {
   suspendedId?: string;
 };
 let isDown: boolean;
+/** What the API answers to the request for the schools, and how often it was asked. */
+let refusal: { status: number; code: string } | null;
+let listRequests: number;
 let chosen: unknown[];
 
 function fakeFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
@@ -37,6 +40,10 @@ function fakeFetch(input: string | URL | Request, init?: RequestInit): Promise<R
 }
 
 function answer({ pathname, searchParams }: URL, init?: RequestInit): Response {
+  if (refusal && pathname.endsWith("/organization/list")) {
+    listRequests += 1;
+    return Response.json({ code: refusal.code }, { status: refusal.status });
+  }
   if (isDown) return Response.json({ code: "INTERNAL_SERVER_ERROR" }, { status: 500 });
   const { isSignedIn, activeId, schools } = state;
   switch (pathname.replace("/api/auth", "")) {
@@ -102,6 +109,8 @@ beforeEach(() => {
   history.replaceState(null, "", "/school/rounds?status=DRAFT");
   state = { isSignedIn: true, activeId: FIRST.id, schools: [FIRST] };
   isDown = false;
+  refusal = null;
+  listRequests = 0;
   chosen = [];
 });
 
@@ -288,6 +297,32 @@ describe("SchoolFrame", () => {
     expect(screen.queryByText("Page")).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("main")));
     expect(router.push).toHaveBeenCalledWith("/school");
+  });
+
+  it.each([
+    ["leads to the login page when the session has just ended", 401, "UNAUTHORIZED", 1],
+    ["explains another refusal", 403, "FORBIDDEN", 0],
+  ])("%s, without asking again", async (_name, status, code, redirects) => {
+    refusal = { status, code };
+    const { SchoolFrame } = await import("./school-frame");
+    const { QueryProvider } = await import("@/features/auth/components/query-provider");
+    render(
+      <NextIntlClientProvider locale="ka" messages={messages}>
+        <QueryProvider>
+          <SchoolFrame>{null}</SchoolFrame>
+        </QueryProvider>
+      </NextIntlClientProvider>,
+    );
+
+    await screen.findByText(errors[code as keyof typeof errors]);
+    expect(screen.queryByRole("button", { name: panel.retry })).toBeNull();
+    expect(listRequests).toBe(1);
+    expect(router.replace).toHaveBeenCalledTimes(redirects);
+    if (redirects) {
+      expect(router.replace).toHaveBeenCalledWith(
+        "/login?callbackURL=%2Fschool%2Frounds%3Fstatus%3DDRAFT",
+      );
+    }
   });
 
   it("offers to try again when the schools cannot be loaded", async () => {

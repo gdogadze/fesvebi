@@ -8,11 +8,12 @@ import {
 } from "@fesvebi/shared/school-members";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { ActionButton } from "@/components/action-button";
 import { Note } from "@/components/note";
+import type { Outcome } from "@/components/outcome-note";
 import { TextField } from "@/components/text-field";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -29,10 +30,12 @@ const USUAL_ROLE: SchoolRole = "SCHOOL_ACCOUNTANT";
 
 interface SchoolInvitationFormProps {
   invite: (invitation: SchoolInvitation) => Promise<{ email: string }>;
-  /** The address of the last invitation, until another action makes the note about it outdated. */
-  sentTo: string | null;
+  /** What came of the last invitation, until another action makes the note about it outdated. */
+  result: Outcome | null;
   /** Receives `null` when a new invitation is on its way. */
-  onSentToChange: (email: string | null) => void;
+  onResult: (result: Outcome | null) => void;
+  /** How many invitations the page shows above the form. A new row moves the form down. */
+  rowsAbove: number;
   /** The only role that can be invited. Without it the form asks for one. */
   onlyRole?: SchoolRole;
   /** Next to another filled button this one is an outline. */
@@ -42,19 +45,31 @@ interface SchoolInvitationFormProps {
 /** Invites someone to a school. */
 export function SchoolInvitationForm({
   invite,
-  sentTo,
-  onSentToChange,
+  result,
+  onResult,
+  rowsAbove,
   onlyRole,
   buttonVariant,
 }: SchoolInvitationFormProps) {
   const t = useTranslations();
   const apiErrorText = useApiErrorText();
-  const [failure, setFailure] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
   const { register, handleSubmit, setError, reset, formState } = useForm({
     resolver: zodResolver(schoolInvitationSchema),
     defaultValues: { email: "", role: onlyRole ?? USUAL_ROLE },
   });
   const { errors, isSubmitting } = formState;
+
+  useEffect(() => {
+    if (!result) return;
+    const { activeElement, body } = document;
+    // Not when the user has gone on to something else. Safari does not focus a pressed button.
+    if (activeElement !== body && !formRef.current?.contains(activeElement)) return;
+    const isBelowWindow =
+      (resultRef.current?.getBoundingClientRect().bottom ?? 0) > window.innerHeight;
+    if (isBelowWindow) resultRef.current?.scrollIntoView({ block: "nearest" });
+  }, [result, rowsAbove]);
 
   function emailError() {
     if (!errors.email) return undefined;
@@ -63,21 +78,21 @@ export function SchoolInvitationForm({
   }
 
   async function send(invitation: SchoolInvitation) {
-    onSentToChange(null);
-    setFailure(null);
+    onResult(null);
     try {
       const { email } = await invite(invitation);
       reset();
-      onSentToChange(email);
+      onResult({ text: t("schoolMembers.sent", { email }) });
     } catch (error) {
       const refusal = emailRefusal(apiErrorCode(error));
       if (refusal) return setError("email", { type: refusal }, { shouldFocus: true });
-      setFailure(apiErrorText(error, t("schoolMembers.sendFailed")));
+      onResult({ text: apiErrorText(error, t("schoolMembers.sendFailed")), hasFailed: true });
     }
   }
 
   return (
     <form
+      ref={formRef}
       noValidate
       className="flex max-w-160 flex-col gap-4.5"
       onSubmit={(event) => void handleSubmit(send)(event)}
@@ -109,15 +124,10 @@ export function SchoolInvitationForm({
         <ActionButton type="submit" variant={buttonVariant} isBlocked={isSubmitting}>
           {t(isSubmitting ? "schoolMembers.sending" : "schoolMembers.send")}
         </ActionButton>
-        <div aria-live="polite">
-          {failure && (
+        <div ref={resultRef} aria-live="polite" className="scroll-mb-4">
+          {result && (
             <div className="pt-5">
-              <Note variant="warning">{failure}</Note>
-            </div>
-          )}
-          {sentTo && (
-            <div className="pt-5">
-              <Note>{t("schoolMembers.sent", { email: sentTo })}</Note>
+              <Note variant={result.hasFailed ? "warning" : "info"}>{result.text}</Note>
             </div>
           )}
         </div>

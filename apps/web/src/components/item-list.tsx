@@ -139,7 +139,8 @@ function useFocusOnNewItem(count: number) {
 
 /**
  * Moves the focus to the detail at once, also while it loads and when the same item is chosen
- * again. On a phone the detail is below the list, where nobody would see that it has changed.
+ * again, and to its title when it has loaded. On a phone the detail is below the list, where nobody
+ * would see that it has changed.
  */
 function useDetailFocus() {
   const detailRef = useRef<HTMLDivElement>(null);
@@ -148,10 +149,34 @@ function useDetailFocus() {
   useEffect(() => {
     const detail = detailRef.current;
     if (choices === 0 || !detail) return;
-    (detail.querySelector("h2") ?? detail).focus();
-    const { top } = detail.getBoundingClientRect();
-    if (top < 0 || top > window.innerHeight / 2) detail.scrollIntoView();
+    const title = detail.querySelector("h2");
+    (title ?? detail).focus({ preventScroll: true });
+    bringIntoView(detail);
+    if (title) return;
+
+    // The page can be too short to scroll far enough before the detail has loaded.
+    let scrolledTo = window.scrollY;
+    const observer = new MutationObserver(() => {
+      const hasUserScrolled = Math.abs(window.scrollY - scrolledTo) > 1;
+      if (!hasUserScrolled) {
+        bringIntoView(detail);
+        scrolledTo = window.scrollY;
+      }
+      const loadedTitle = detail.querySelector("h2");
+      if (!loadedTitle) return;
+      observer.disconnect();
+      const isFocusHere = [detail, document.body].includes(document.activeElement as HTMLElement);
+      if (isFocusHere) loadedTitle.focus({ preventScroll: true });
+    });
+    observer.observe(detail, { childList: true });
+    return () => observer.disconnect();
   }, [choices]);
 
   return { detailRef, showDetail: () => setChoices((count) => count + 1) };
+}
+
+/** Moves the page only when the element starts above the window or in its lower half. */
+function bringIntoView(element: HTMLElement) {
+  const { top } = element.getBoundingClientRect();
+  if (top < 0 || top > window.innerHeight / 2) element.scrollIntoView();
 }

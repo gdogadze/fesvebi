@@ -12,14 +12,14 @@ import { APPLICATION_ALREADY_REVIEWED } from "@fesvebi/shared/school-application
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useCallback, useRef, useSyncExternalStore } from "react";
 import { ActionButton } from "@/components/action-button";
 import { DetailRow, ItemDetail } from "@/components/item-detail";
 import { LoadFailure } from "@/components/load-failure";
 import { Note } from "@/components/note";
 import { ApplicationReviewForm } from "@/features/onboarding/components/application-review-form";
 import { apiErrorCode, useApiErrorText } from "@/lib/api-error";
-import { focusOnMountIfLost } from "@/lib/focus-on-mount";
+import { useSwappedFocus } from "@/lib/focus-on-mount";
 import { useFormatDay } from "@/lib/format-day";
 
 /** The link to the letter works for 5 minutes, so an open application gets a new one before that. */
@@ -29,13 +29,10 @@ const LETTER_LIFETIME_MS = 4.5 * 60 * 1_000;
 
 export function ApplicationDetail({ id }: { id: string }) {
   const t = useTranslations("applicationReview");
-  const { data, error, refetch, isStale, isFetching } = useOperatorApplicationsDetail(id, {
+  const { data, error, refetch, dataUpdatedAt, isFetching } = useOperatorApplicationsDetail(id, {
     query: {
-      staleTime: LETTER_LIFETIME_MS,
+      staleTime: LETTER_REFRESH_MS,
       refetchInterval: LETTER_REFRESH_MS,
-      // The interval does not run in a hidden tab.
-      refetchOnWindowFocus: ({ state }) =>
-        Date.now() - state.dataUpdatedAt >= LETTER_REFRESH_MS && "always",
       // A kept copy would show a link that no longer works.
       gcTime: 0,
     },
@@ -49,7 +46,8 @@ export function ApplicationDetail({ id }: { id: string }) {
         letter={
           <Letter
             url={data.letterUrl}
-            isExpired={isStale}
+            receivedAt={dataUpdatedAt}
+            error={error}
             isRefreshing={isFetching}
             onRefresh={reload}
           />
@@ -63,24 +61,26 @@ export function ApplicationDetail({ id }: { id: string }) {
 
 interface LetterProps {
   url: string;
-  isExpired: boolean;
+  /** When the link came from the API. */
+  receivedAt: number;
+  /** Why the last try to get a new link failed. */
+  error: unknown;
   isRefreshing: boolean;
   onRefresh: () => void;
 }
 
 /** The link to the letter, or a button that gets a new one while the old one may not work. */
-function Letter({ url, isExpired, isRefreshing, onRefresh }: LetterProps) {
+function Letter({ url, receivedAt, error, isRefreshing, onRefresh }: LetterProps) {
   const t = useTranslations("applicationReview");
-  if (isExpired) {
-    return (
-      <ActionButton variant="outline" size="sm" isBlocked={isRefreshing} onClick={onRefresh}>
-        {t(isRefreshing ? "refreshingLetter" : "refreshLetter")}
-      </ActionButton>
-    );
-  }
-  return (
+  const apiErrorText = useApiErrorText();
+  const isExpired = useIsOlderThan(LETTER_LIFETIME_MS, receivedAt);
+  const focusRef = useSwappedFocus();
+  const failure =
+    isExpired && !isRefreshing && error ? apiErrorText(error, t("refreshLetterFailed")) : null;
+
+  const link = (
     <a
-      ref={focusOnMountIfLost}
+      ref={focusRef}
       href={url}
       target="_blank"
       rel="noreferrer"
@@ -89,6 +89,41 @@ function Letter({ url, isExpired, isRefreshing, onRefresh }: LetterProps) {
       {t("viewLetter")}
     </a>
   );
+  const refresh = (
+    <ActionButton
+      ref={focusRef}
+      variant="outline"
+      size="sm"
+      isBlocked={isRefreshing}
+      onClick={onRefresh}
+    >
+      {t(isRefreshing ? "refreshingLetter" : "refreshLetter")}
+    </ActionButton>
+  );
+  return (
+    <>
+      {isExpired ? refresh : link}
+      <p aria-live="polite" className="text-[15px] font-semibold text-destructive empty:sr-only">
+        {failure}
+      </p>
+    </>
+  );
+}
+
+/** Whether the time has passed. A hidden tab can miss the timer, so it looks again when shown. */
+function useIsOlderThan(milliseconds: number, moment: number): boolean {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const timer = setTimeout(onChange, moment + milliseconds - Date.now());
+      document.addEventListener("visibilitychange", onChange);
+      return () => {
+        clearTimeout(timer);
+        document.removeEventListener("visibilitychange", onChange);
+      };
+    },
+    [milliseconds, moment],
+  );
+  return useSyncExternalStore(subscribe, () => Date.now() >= moment + milliseconds);
 }
 
 interface ApplicationProps {
@@ -102,9 +137,6 @@ function Application({ application, letter }: ApplicationProps) {
   const apiErrorText = useApiErrorText();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const queryClient = useQueryClient();
-
-  // The operator has just chosen this application. On a phone it is below the list.
-  useEffect(() => headingRef.current?.focus(), []);
 
   /** The buttons stay blocked until the result is on the page. */
   async function showResult() {

@@ -34,18 +34,18 @@ export function SchoolMembersPanel() {
   const { data, error, refetch } = useSchoolMembersList();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [invitationResult, setInvitationResult] = useState<Outcome | null>(null);
 
   /** Only the last action has a note: two of them could contradict each other. */
   function showOutcome(next: Outcome) {
-    setSentTo(null);
+    setInvitationResult(null);
     setOutcome(next);
   }
 
-  function showSentTo(email: string | null) {
+  function showInvitationResult(next: Outcome | null) {
     setOutcome(null);
-    setSentTo(email);
-    if (email) void refetch();
+    setInvitationResult(next);
+    if (next && !next.hasFailed) void refetch();
   }
 
   /** Takes a row out at once, without waiting for the list to load again. */
@@ -127,8 +127,9 @@ export function SchoolMembersPanel() {
       <Section id="invite-title" title={t("invite")}>
         <SchoolInvitationForm
           invite={(invitation) => schoolMembersInvite(invitation)}
-          sentTo={sentTo}
-          onSentToChange={showSentTo}
+          result={invitationResult}
+          onResult={showInvitationResult}
+          rowsAbove={data.invitations.length}
         />
       </Section>
     </>

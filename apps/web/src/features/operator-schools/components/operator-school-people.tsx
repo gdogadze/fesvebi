@@ -34,18 +34,18 @@ export function OperatorSchoolPeople({ school, onChanged }: OperatorSchoolPeople
   // Also after a failure: the invitation may have been accepted or cancelled meanwhile.
   const cancellation = useOperatorSchoolsCancelInvitation({ mutation: { onSettled: onChanged } });
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [invitationResult, setInvitationResult] = useState<Outcome | null>(null);
 
   /** Only the last action has a note: two of them could contradict each other. */
   function showOutcome(next: Outcome) {
-    setSentTo(null);
+    setInvitationResult(null);
     setOutcome(next);
   }
 
-  function showSentTo(email: string | null) {
+  function showInvitationResult(next: Outcome | null) {
     setOutcome(null);
-    setSentTo(email);
-    if (email) void onChanged();
+    setInvitationResult(next);
+    if (next && !next.hasFailed) void onChanged();
   }
 
   async function cancel({ id: invitationId, email }: Invitation) {
@@ -101,8 +101,9 @@ export function OperatorSchoolPeople({ school, onChanged }: OperatorSchoolPeople
           onlyRole="SCHOOL_ADMIN"
           buttonVariant="outline"
           invite={({ email }) => invitation.mutateAsync({ id, data: { email } })}
-          sentTo={sentTo}
-          onSentToChange={showSentTo}
+          result={invitationResult}
+          onResult={showInvitationResult}
+          rowsAbove={invitations.length}
         />
       </DetailSection>
     </>

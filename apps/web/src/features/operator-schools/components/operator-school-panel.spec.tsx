@@ -468,6 +468,20 @@ describe("invitations", () => {
     expect(screen.queryByText(sentNote)).toBeNull();
   });
 
+  it("have no note about a failed one after another action", async () => {
+    refuse("post", "/invitations", 500, "INTERNAL_SERVER_ERROR");
+    renderPanel();
+    await open(1);
+    type(schoolMembers.email, "new@example.com");
+    fireEvent.click(button(schoolMembers.send));
+    await screen.findByText(schoolMembers.sendFailed);
+
+    fireEvent.click(button(schoolMembers.cancelOf.replace("{email}", INVITATION.email)));
+
+    await screen.findByText(schoolMembers.cancelled.replace("{email}", INVITATION.email));
+    expect(screen.queryByText(schoolMembers.sendFailed)).toBeNull();
+  });
+
   it("load again when one was accepted meanwhile", async () => {
     refuse("delete", "/invitations/:invitationId", 409, "INVITATION_ALREADY_ACCEPTED");
     renderPanel();
