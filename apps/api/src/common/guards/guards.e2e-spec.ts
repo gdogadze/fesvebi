@@ -97,6 +97,7 @@ const UNAUTHORIZED = {
   code: "UNAUTHORIZED",
 };
 const FORBIDDEN = { type: "about:blank", title: "Forbidden", status: 403, code: "FORBIDDEN" };
+const TWO_FACTOR_REQUIRED = { ...FORBIDDEN, code: "TWO_FACTOR_REQUIRED" };
 const NOT_FOUND = { type: "about:blank", title: "Not Found", status: 404, code: "NOT_FOUND" };
 
 let test: TestApp;
@@ -158,10 +159,17 @@ describe("@RequirePlatformRole", () => {
     await get("operator").expect(401, UNAUTHORIZED);
   });
 
-  it("lets an operator through", async () => {
-    const { id } = await createUser(test.prisma, { platformRole: "OPERATOR" });
+  it("lets an operator through only after 2FA in this session", async () => {
+    const withoutTwoFactor = await createUser(test.prisma, { platformRole: "OPERATOR" });
+    const { id } = await createUser(test.prisma, {
+      platformRole: "OPERATOR",
+      twoFactorEnabled: true,
+    });
+    const verified = await createSession(test.prisma, { userId: id, twoFactorVerified: true });
 
-    await get("operator", await signInAs(id)).expect(200);
+    await get("operator", await sessionCookie(verified)).expect(200);
+    await get("operator", await signInAs(id)).expect(403, TWO_FACTOR_REQUIRED);
+    await get("operator", await signInAs(withoutTwoFactor.id)).expect(403, TWO_FACTOR_REQUIRED);
   });
 
   it("refuses users without the role, members of a school included", async () => {

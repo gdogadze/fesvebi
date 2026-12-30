@@ -1,17 +1,21 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Note } from "@/components/note";
 import { Button } from "@/components/ui/button";
+import { TWO_FACTOR_PATH } from "@/features/auth/callback-path";
 import { authClient } from "@/lib/auth-client";
 
 interface SignedInProps {
   email: string;
+  /** An operator whose session has not passed 2FA yet. */
+  needsTwoFactor: boolean;
   onSignedOut: () => void;
 }
 
-export function SignedIn({ email, onSignedOut }: SignedInProps) {
+export function SignedIn({ email, needsTwoFactor, onSignedOut }: SignedInProps) {
   const t = useTranslations("login");
   const [isPending, setIsPending] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
@@ -32,6 +36,11 @@ export function SignedIn({ email, onSignedOut }: SignedInProps) {
   return (
     <>
       <p className="wrap-anywhere">{t("signedInAs", { email })}</p>
+      {needsTwoFactor && (
+        <Button asChild size="lg">
+          <Link href={TWO_FACTOR_PATH}>{t("twoFactor")}</Link>
+        </Button>
+      )}
       <Button variant="outline" size="lg" disabled={isPending} onClick={() => void signOut()}>
         {t("signOut")}
       </Button>

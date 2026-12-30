@@ -14,6 +14,8 @@ describe("redact", () => {
     "statusToken",
     "tokenHash",
     "x-api-key",
+    "totpURI",
+    "backupCodes",
   ])("hides %s at any depth", (key) => {
     expect(redact({ a: [{ [key]: "value" }] })).toEqual({ a: [{ [key]: "[REDACTED]" }] });
   });
@@ -51,6 +53,7 @@ describe("redact", () => {
     ["a query parameter", "GET /verify?token=s3cret&a=1", "s3cret"],
     ["the query of a URL", "at https://x.ge/pledges/ABC?t=s3cret:1:2", "s3cret"],
     ["the fragment of a URL", "https://x.ge/login#code=s3cret", "s3cret"],
+    ["the secret of an authenticator app", "otpauth://totp/Fesvebi:x?secret=s3cret", "s3cret"],
     ["the query of a path", "GET /pledges/ABC?t=s3cret", "s3cret"],
     ["an unquoted name", "publicName=Test S3cret, ok", "S3cret"],
     ["a name in escaped JSON", '{\\"publicName\\":\\"Test S3cret\\"}', "S3cret"],

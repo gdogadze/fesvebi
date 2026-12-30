@@ -4,7 +4,7 @@ const REDACTED = "[REDACTED]";
 type ReplaceEmail = (email: string) => string;
 
 const SENSITIVE_NAMES =
-  "iban|authorization|cookie|public[-_]?name|token|secret|password|api[-_]?key|signature|original[-_]?message";
+  "iban|authorization|cookie|public[-_]?name|token|secret|password|api[-_]?key|signature|totp|backup[-_]?code|original[-_]?message";
 const SENSITIVE_KEY = new RegExp(SENSITIVE_NAMES, "i");
 const EMAIL_KEY = /email/i;
 

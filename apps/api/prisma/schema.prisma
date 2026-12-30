@@ -47,18 +47,20 @@ enum SchoolRole {
 // needs; here the roles are enums, so that no other role can be stored.
 
 model User {
-  id            String        @id
-  name          String
-  email         String
-  emailVerified Boolean       @default(false)
-  image         String?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-  platformRole  PlatformRole?
-  sessions      Session[]
-  accounts      Account[]
-  members       Member[]
-  invitations   Invitation[]
+  id               String        @id
+  name             String
+  email            String
+  emailVerified    Boolean       @default(false)
+  image            String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  platformRole     PlatformRole?
+  twoFactorEnabled Boolean       @default(false)
+  twoFactor        TwoFactor?
+  sessions         Session[]
+  accounts         Account[]
+  members          Member[]
+  invitations      Invitation[]
 
   @@unique([email])
   @@map("user")
@@ -76,6 +78,8 @@ model Session {
   userId               String
   user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   activeOrganizationId String?
+  /// This session has passed the second factor. No request can set it, see two-factor.ts.
+  twoFactorVerified    Boolean  @default(false)
 
   @@unique([token])
   @@index([userId])
@@ -101,6 +105,22 @@ model Account {
 
   @@index([userId])
   @@map("account")
+}
+
+/// The authenticator app of a user. The secret and the backup codes are encrypted.
+model TwoFactor {
+  id                      String    @id
+  userId                  String    @unique
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secret                  String
+  backupCodes             String
+  /// False until the first code from the app proves that it has the secret.
+  verified                Boolean   @default(false)
+  /// Codes tried since the last correct one, see two-factor.ts.
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+
+  @@map("two_factor")
 }
 
 model Verification {

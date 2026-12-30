@@ -9,6 +9,8 @@ export interface GuardedRequest extends Request {
   /** Set by `SessionGuard`, on every endpoint that is not `@Public()`. */
   user?: SessionUser;
   activeOrganizationId?: string | null;
+  /** The user has 2FA on and has passed it in this session. */
+  isTwoFactorVerified?: boolean;
   /** Set by `SchoolRoleGuard`. */
   school?: School;
 }

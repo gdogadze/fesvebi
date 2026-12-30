@@ -36,6 +36,7 @@ export class SessionGuard implements CanActivate {
     const { user, session } = current;
     request.user = { id: user.id, platformRole: user.platformRole ?? null };
     request.activeOrganizationId = session.activeOrganizationId;
+    request.isTwoFactorVerified = Boolean(user.twoFactorEnabled && session.twoFactorVerified);
     return true;
   }
 }

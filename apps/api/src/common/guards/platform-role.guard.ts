@@ -5,6 +5,7 @@ import {
   Injectable,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
+import { TWO_FACTOR_REQUIRED } from "@fesvebi/shared/auth";
 import type { PlatformRole } from "../../generated/prisma/enums";
 import { type GuardedRequest, sessionUser } from "./request-session";
 
@@ -20,8 +21,9 @@ export class PlatformRoleGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    const { platformRole } = sessionUser(context.switchToHttp().getRequest<GuardedRequest>());
-    if (platformRole !== required) throw new ForbiddenException();
+    const request = context.switchToHttp().getRequest<GuardedRequest>();
+    if (sessionUser(request).platformRole !== required) throw new ForbiddenException();
+    if (!request.isTwoFactorVerified) throw new ForbiddenException({ code: TWO_FACTOR_REQUIRED });
     return true;
   }
 }
