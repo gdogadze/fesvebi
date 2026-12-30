@@ -6,11 +6,14 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { SchoolRole } from "../../generated/prisma/enums";
+import { IS_ALLOWED_WHEN_SUSPENDED } from "../decorators/allow-when-suspended.decorator";
 import { PrismaService } from "../prisma.service";
-import { findActiveSchool } from "./active-school";
+import { findActiveSchool, refuseSuspended } from "./active-school";
 import { type GuardedRequest, sessionUser } from "./request-session";
 
 export const RequiredSchoolRoles = Reflector.createDecorator<SchoolRole[]>();
+
+const READING_METHODS = ["GET", "HEAD"];
 
 /** Use it through `@RequireSchoolRole()`. */
 @Injectable()
@@ -30,6 +33,10 @@ export class SchoolRoleGuard implements CanActivate {
     const { id: userId } = sessionUser(request);
     const school = await findActiveSchool(this.prisma, userId, request.activeOrganizationId, roles);
     if (!school) throw new ForbiddenException();
+    const isAllowedWhenSuspended =
+      READING_METHODS.includes(request.method) ||
+      this.reflector.get<true | undefined>(IS_ALLOWED_WHEN_SUSPENDED, context.getHandler());
+    if (!isAllowedWhenSuspended) refuseSuspended(school);
     request.school = school;
     return true;
   }

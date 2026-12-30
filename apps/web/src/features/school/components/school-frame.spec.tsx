@@ -13,7 +13,12 @@ const router = { replace: vi.fn(), push: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/school" }));
 
 /** What the API knows about the session. */
-let state: { isSignedIn: boolean; activeId: string | null; schools: (typeof FIRST)[] };
+let state: {
+  isSignedIn: boolean;
+  activeId: string | null;
+  schools: (typeof FIRST)[];
+  suspendedId?: string;
+};
 let isDown: boolean;
 let chosen: unknown[];
 
@@ -43,6 +48,8 @@ function answer({ pathname, searchParams }: URL, init?: RequestInit): Response {
       state.activeId = isMember ? organizationId : null;
       return isMember ? Response.json({}) : Response.json({ code: "REFUSED" }, { status: 403 });
     }
+    case "/api/v1/school":
+      return Response.json({ status: activeId === state.suspendedId ? "SUSPENDED" : "ACTIVE" });
     default:
       throw new Error(`Unexpected request: ${pathname}`);
   }
@@ -110,6 +117,20 @@ describe("SchoolFrame", () => {
     for (const { title: name } of [schoolMembers, schoolProfile]) {
       expect(screen.queryAllByRole("link", { name })).toHaveLength(count);
     }
+  });
+
+  it("tells the members of a suspended school that they can only read", async () => {
+    state = { ...state, schools: [FIRST, SECOND], suspendedId: FIRST.id };
+    await renderFrame();
+
+    const note = await screen.findByText(text.suspended);
+
+    expect(note.closest("[aria-live=polite]")).toBeTruthy();
+    expect(screen.getByText("Page")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: text.change }));
+    fireEvent.click(screen.getByRole("button", { name: SECOND.name }));
+    await screen.findByText("Page");
+    expect(screen.queryByText(text.suspended)).toBeNull();
   });
 
   it("sends a visitor whose session has ended to the login page and back", async () => {

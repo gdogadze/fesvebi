@@ -1,7 +1,6 @@
 "use client";
 
-import { schoolMembersInvite } from "@fesvebi/api-client";
-import { schoolRoleSchema } from "@fesvebi/shared/auth";
+import { type SchoolRole, schoolRoleSchema } from "@fesvebi/shared/auth";
 import {
   INVITATION_ALREADY_PENDING,
   SCHOOL_MEMBER_EXISTS,
@@ -9,7 +8,7 @@ import {
 } from "@fesvebi/shared/school-members";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { Note } from "@/components/note";
@@ -26,17 +25,31 @@ const EMAIL_REFUSALS = [SCHOOL_MEMBER_EXISTS, INVITATION_ALREADY_PENDING] as con
 const emailRefusal = (code?: string) => EMAIL_REFUSALS.find((refusal) => refusal === code);
 
 /** Most schools have one admin and invite an accountant. */
-const EMPTY: SchoolInvitation = { email: "", role: "SCHOOL_ACCOUNTANT" };
+const USUAL_ROLE: SchoolRole = "SCHOOL_ACCOUNTANT";
 
-/** Invites someone to the active school. */
-export function SchoolInvitationForm({ onSent }: { onSent: () => void }) {
+interface SchoolInvitationFormProps {
+  invite: (invitation: SchoolInvitation) => Promise<{ email: string }>;
+  onSent: () => void;
+  /** The only role that can be invited. Without it the form asks for one. */
+  onlyRole?: SchoolRole;
+  /** Next to another filled button this one is an outline. */
+  buttonVariant?: ComponentProps<typeof Button>["variant"];
+}
+
+/** Invites someone to a school. */
+export function SchoolInvitationForm({
+  invite,
+  onSent,
+  onlyRole,
+  buttonVariant,
+}: SchoolInvitationFormProps) {
   const t = useTranslations();
   const apiErrorText = useApiErrorText();
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const { register, handleSubmit, setError, reset, formState } = useForm({
     resolver: zodResolver(schoolInvitationSchema),
-    defaultValues: EMPTY,
+    defaultValues: { email: "", role: onlyRole ?? USUAL_ROLE },
   });
   const { errors, isSubmitting } = formState;
 
@@ -50,7 +63,7 @@ export function SchoolInvitationForm({ onSent }: { onSent: () => void }) {
     setSentTo(null);
     setFailure(null);
     try {
-      const { email } = await schoolMembersInvite(invitation);
+      const { email } = await invite(invitation);
       reset();
       setSentTo(email);
       onSent();
@@ -77,19 +90,21 @@ export function SchoolInvitationForm({ onSent }: { onSent: () => void }) {
         error={emailError()}
         {...register("email")}
       />
-      <Field>
-        <FieldLabel htmlFor="role">{t("schoolMembers.role")}</FieldLabel>
-        <NativeSelect id="role" aria-describedby="role-hint" {...register("role")}>
-          {schoolRoleSchema.options.toReversed().map((role) => (
-            <NativeSelectOption key={role} value={role}>
-              {t(`schoolRoles.${role}`)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <FieldDescription id="role-hint">{t("schoolMembers.roleHint")}</FieldDescription>
-      </Field>
+      {!onlyRole && (
+        <Field>
+          <FieldLabel htmlFor="role">{t("schoolMembers.role")}</FieldLabel>
+          <NativeSelect id="role" aria-describedby="role-hint" {...register("role")}>
+            {schoolRoleSchema.options.toReversed().map((role) => (
+              <NativeSelectOption key={role} value={role}>
+                {t(`schoolRoles.${role}`)}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <FieldDescription id="role-hint">{t("schoolMembers.roleHint")}</FieldDescription>
+        </Field>
+      )}
       <div>
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" variant={buttonVariant} disabled={isSubmitting}>
           {t(isSubmitting ? "schoolMembers.sending" : "schoolMembers.send")}
         </Button>
         <div aria-live="polite">

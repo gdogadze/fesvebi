@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { schoolSlugSchema } from "./school-slug.js";
 
+export const schoolStatusSchema = z.enum(["ACTIVE", "SUSPENDED"]);
+export type SchoolStatus = z.infer<typeof schoolStatusSchema>;
+
 /** `null` removes the text. */
 const publicText = (maxLength: number) => z.string().trim().min(1).max(maxLength).nullable();
 
@@ -25,7 +28,14 @@ export const schoolProfileSchema = z.object({
   address: z.string().nullable(),
   description: z.string().nullable(),
   logoUrl: z.url().nullable(),
+  status: schoolStatusSchema,
 });
+
+/** The error code when another school has the registry code. */
+export const SCHOOL_ALREADY_EXISTS = "SCHOOL_ALREADY_EXISTS";
+
+/** The error code when a member changes something in a school that the operator has suspended. */
+export const SCHOOL_SUSPENDED = "SCHOOL_SUSPENDED";
 
 /** The error code when another school has the slug, or once had it. */
 export const SCHOOL_SLUG_TAKEN = "SCHOOL_SLUG_TAKEN";

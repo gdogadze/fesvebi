@@ -1,3 +1,5 @@
+import { SCHOOL_SUSPENDED } from "@fesvebi/shared/school";
+import { ForbiddenException } from "@nestjs/common";
 import type { School } from "../../generated/prisma/client";
 import type { SchoolRole } from "../../generated/prisma/enums";
 import type { PrismaService } from "../prisma.service";
@@ -19,4 +21,9 @@ export async function findActiveSchool(
       organization: { members: { some: { userId, role: { in: [...roles] } } } },
     },
   });
+}
+
+/** The members of a suspended school only read, with the exceptions of the design doc, §9.11. */
+export function refuseSuspended({ status }: School): void {
+  if (status === "SUSPENDED") throw new ForbiddenException({ code: SCHOOL_SUSPENDED });
 }

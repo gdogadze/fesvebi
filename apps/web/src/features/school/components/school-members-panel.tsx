@@ -4,6 +4,7 @@ import {
   getSchoolMembersListQueryKey,
   type SchoolMembersDtoOutput,
   schoolMembersCancelInvitation,
+  schoolMembersInvite,
   useSchoolMembersList,
 } from "@fesvebi/api-client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -127,7 +128,10 @@ export function SchoolMembersPanel() {
         )}
       </Section>
       <Section id="invite-title" title={t("invite")}>
-        <SchoolInvitationForm onSent={() => void refetch()} />
+        <SchoolInvitationForm
+          invite={(invitation) => schoolMembersInvite(invitation)}
+          onSent={() => void refetch()}
+        />
       </Section>
     </>
   );

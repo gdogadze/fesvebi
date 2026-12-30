@@ -1,3 +1,4 @@
+import { SCHOOL_ALREADY_EXISTS } from "@fesvebi/shared/school";
 import { APPLICATION_ALREADY_REVIEWED } from "@fesvebi/shared/school-application";
 import { firstFreeSlug, slugFromName } from "@fesvebi/shared/school-slug";
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
@@ -159,7 +160,7 @@ async function createSchool(
   { schoolName: name, registryCode, municipalityId }: SchoolApplication,
 ): Promise<School> {
   if (await tx.school.findUnique({ where: { registryCode } })) {
-    throw new ConflictException({ code: "SCHOOL_ALREADY_EXISTS" });
+    throw new ConflictException({ code: SCHOOL_ALREADY_EXISTS });
   }
   const slug = await freeSlug(tx, name);
   return tx.school.create({

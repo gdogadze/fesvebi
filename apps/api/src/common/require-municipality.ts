@@ -1,5 +1,5 @@
 import { UnprocessableEntityException } from "@nestjs/common";
-import type { Prisma } from "../../generated/prisma/client";
+import type { Prisma } from "../generated/prisma/client";
 
 /** Refuses a request that names a municipality we do not have. */
 export async function requireMunicipality(prisma: Prisma.TransactionClient, id: string) {

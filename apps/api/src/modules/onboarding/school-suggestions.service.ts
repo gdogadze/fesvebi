@@ -1,12 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { newestFirst, toPage } from "../../common/pagination";
 import { PrismaService } from "../../common/prisma.service";
+import { requireMunicipality } from "../../common/require-municipality";
 import type {
   SchoolSuggestionDto,
   SuggestionListQueryDto,
   SuggestionPageDto,
 } from "./dto/school-suggestion.dto";
-import { requireMunicipality } from "./require-municipality";
 
 @Injectable()
 export class SchoolSuggestionsService {

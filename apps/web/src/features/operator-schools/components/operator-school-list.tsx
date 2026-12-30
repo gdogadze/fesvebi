@@ -1,0 +1,36 @@
+"use client";
+
+import { getOperatorSchoolsListQueryKey, operatorSchoolsList } from "@fesvebi/api-client";
+import type { SchoolStatus } from "@fesvebi/shared/school";
+import { useTranslations } from "next-intl";
+import { ItemList } from "@/components/item-list";
+import { useFormatDay } from "@/lib/format-day";
+
+interface OperatorSchoolListProps {
+  status: SchoolStatus;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}
+
+export function OperatorSchoolList({ status, selectedId, onSelect }: OperatorSchoolListProps) {
+  const t = useTranslations("operatorSchools");
+  const formatDay = useFormatDay();
+  return (
+    <ItemList
+      queryKey={getOperatorSchoolsListQueryKey({ status })}
+      loadPage={(cursor, signal) => operatorSchoolsList({ status, cursor }, { signal })}
+      texts={{
+        label: t("title"),
+        loading: t("listLoading"),
+        failed: t("listFailed"),
+        empty: t("empty"),
+      }}
+      describe={({ name, municipality, createdAt }) => ({
+        title: name,
+        details: t("addedTo", { municipality: municipality.nameKa, day: formatDay(createdAt) }),
+      })}
+      selectedId={selectedId}
+      onSelect={({ id }) => onSelect(id)}
+    />
+  );
+}

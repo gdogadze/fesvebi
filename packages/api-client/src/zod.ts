@@ -253,6 +253,225 @@ export const OperatorSuggestionsListResponse = zod.object({
 })
 
 
+export const operatorSchoolsListQueryCursorMin = 1;
+
+export const operatorSchoolsListQueryLimitDefault = 20;
+export const operatorSchoolsListQueryLimitMin = 1;
+export const operatorSchoolsListQueryLimitMax = 100;
+
+
+
+export const OperatorSchoolsListQueryParams = zod.object({
+  "cursor": zod.string().min(operatorSchoolsListQueryCursorMin).optional(),
+  "limit": zod.int().min(operatorSchoolsListQueryLimitMin).max(operatorSchoolsListQueryLimitMax).default(operatorSchoolsListQueryLimitDefault),
+  "status": zod.enum(['ACTIVE', 'SUSPENDED']).optional()
+})
+
+export const operatorSchoolsListResponseItemsItemCreatedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const OperatorSchoolsListResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['ACTIVE', 'SUSPENDED']),
+  "name": zod.string(),
+  "municipality": zod.object({
+  "id": zod.string(),
+  "nameKa": zod.string()
+}),
+  "createdAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsListResponseItemsItemCreatedAtRegExp)
+})),
+  "nextCursor": zod.string().nullable()
+})
+
+
+export const OperatorSchoolsDetailParams = zod.object({
+  "id": zod.string()
+})
+
+export const operatorSchoolsDetailResponseCreatedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const operatorSchoolsDetailResponseInvitationsItemExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const OperatorSchoolsDetailResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['ACTIVE', 'SUSPENDED']),
+  "name": zod.string(),
+  "municipality": zod.object({
+  "id": zod.string(),
+  "nameKa": zod.string()
+}),
+  "createdAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsDetailResponseCreatedAtRegExp),
+  "slug": zod.string(),
+  "registryCode": zod.string(),
+  "members": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
+  "isSelf": zod.boolean()
+})),
+  "invitations": zod.array(zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
+  "expiresAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsDetailResponseInvitationsItemExpiresAtRegExp)
+}))
+})
+
+
+export const OperatorSchoolsUpdateParams = zod.object({
+  "id": zod.string()
+})
+
+export const operatorSchoolsUpdateBodyNameMin = 1;
+export const operatorSchoolsUpdateBodyNameMax = 200;
+
+export const operatorSchoolsUpdateBodyRegistryCodeRegExp = new RegExp('^\\d{9}$');
+export const operatorSchoolsUpdateBodyMunicipalityIdMin = 1;
+
+
+
+export const OperatorSchoolsUpdateBody = zod.object({
+  "name": zod.string().min(operatorSchoolsUpdateBodyNameMin).max(operatorSchoolsUpdateBodyNameMax).optional(),
+  "registryCode": zod.string().regex(operatorSchoolsUpdateBodyRegistryCodeRegExp).optional(),
+  "municipalityId": zod.string().min(operatorSchoolsUpdateBodyMunicipalityIdMin).optional()
+})
+
+export const operatorSchoolsUpdateResponseCreatedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const operatorSchoolsUpdateResponseInvitationsItemExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const OperatorSchoolsUpdateResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['ACTIVE', 'SUSPENDED']),
+  "name": zod.string(),
+  "municipality": zod.object({
+  "id": zod.string(),
+  "nameKa": zod.string()
+}),
+  "createdAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsUpdateResponseCreatedAtRegExp),
+  "slug": zod.string(),
+  "registryCode": zod.string(),
+  "members": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
+  "isSelf": zod.boolean()
+})),
+  "invitations": zod.array(zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
+  "expiresAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsUpdateResponseInvitationsItemExpiresAtRegExp)
+}))
+})
+
+
+export const OperatorSchoolsSuspendParams = zod.object({
+  "id": zod.string()
+})
+
+export const operatorSchoolsSuspendResponseCreatedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const operatorSchoolsSuspendResponseInvitationsItemExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const OperatorSchoolsSuspendResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['ACTIVE', 'SUSPENDED']),
+  "name": zod.string(),
+  "municipality": zod.object({
+  "id": zod.string(),
+  "nameKa": zod.string()
+}),
+  "createdAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsSuspendResponseCreatedAtRegExp),
+  "slug": zod.string(),
+  "registryCode": zod.string(),
+  "members": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
+  "isSelf": zod.boolean()
+})),
+  "invitations": zod.array(zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
+  "expiresAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsSuspendResponseInvitationsItemExpiresAtRegExp)
+}))
+})
+
+
+export const OperatorSchoolsReactivateParams = zod.object({
+  "id": zod.string()
+})
+
+export const operatorSchoolsReactivateResponseCreatedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const operatorSchoolsReactivateResponseInvitationsItemExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const OperatorSchoolsReactivateResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['ACTIVE', 'SUSPENDED']),
+  "name": zod.string(),
+  "municipality": zod.object({
+  "id": zod.string(),
+  "nameKa": zod.string()
+}),
+  "createdAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsReactivateResponseCreatedAtRegExp),
+  "slug": zod.string(),
+  "registryCode": zod.string(),
+  "members": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
+  "isSelf": zod.boolean()
+})),
+  "invitations": zod.array(zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
+  "expiresAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsReactivateResponseInvitationsItemExpiresAtRegExp)
+}))
+})
+
+
+export const OperatorSchoolsInviteParams = zod.object({
+  "id": zod.string()
+})
+
+export const operatorSchoolsInviteBodyEmailMax = 254;
+
+
+export const operatorSchoolsInviteBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
+
+
+export const OperatorSchoolsInviteBody = zod.object({
+  "email": zod.email().max(operatorSchoolsInviteBodyEmailMax).regex(operatorSchoolsInviteBodyEmailRegExp)
+})
+
+export const operatorSchoolsInviteResponseExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const OperatorSchoolsInviteResponse = zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT']),
+  "expiresAt": zod.iso.datetime({"offset":true}).regex(operatorSchoolsInviteResponseExpiresAtRegExp)
+})
+
+
+export const OperatorSchoolsCancelInvitationParams = zod.object({
+  "id": zod.string(),
+  "invitationId": zod.string()
+})
+
+export const OperatorSchoolsCancelInvitationResponse = zod.void()
+
+
 export const schoolMembersListResponseInvitationsItemExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 
 
@@ -314,7 +533,8 @@ export const SchoolProfileFindResponse = zod.object({
   "slug": zod.string(),
   "address": zod.string().nullable(),
   "description": zod.string().nullable(),
-  "logoUrl": zod.url().nullable()
+  "logoUrl": zod.url().nullable(),
+  "status": zod.enum(['ACTIVE', 'SUSPENDED'])
 })
 
 
@@ -344,5 +564,6 @@ export const SchoolProfileUpdateResponse = zod.object({
   "slug": zod.string(),
   "address": zod.string().nullable(),
   "description": zod.string().nullable(),
-  "logoUrl": zod.url().nullable()
+  "logoUrl": zod.url().nullable(),
+  "status": zod.enum(['ACTIVE', 'SUSPENDED'])
 })
