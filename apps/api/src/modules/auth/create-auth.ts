@@ -7,7 +7,9 @@ import { defaultAc } from "better-auth/plugins/organization/access";
 import type { Env } from "../../common/config/env";
 import { PlatformRole, SchoolRole } from "../../generated/prisma/enums";
 import type { PrismaClient } from "../../generated/prisma/client";
+import type { AuditService } from "../audit/audit.service";
 import type { MailService } from "../notifications/mail.service";
+import { auditAcceptance, exposeTransactions } from "./audit-acceptance";
 import { INVITATION_HOURS, invitationEmail } from "./invitation-email";
 import { DISABLED_TWO_FACTOR_PATHS, limitTwoFactorAttempts, verifySession } from "./two-factor";
 
@@ -20,7 +22,7 @@ const MAGIC_LINK_MINUTES = 5;
 
 export type Auth = ReturnType<typeof createAuth>;
 
-export function createAuth(env: Env, prisma: PrismaClient, mail: MailService) {
+export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, audit: AuditService) {
   const logger = new Logger("BetterAuth");
   return betterAuth({
     secret: env.BETTER_AUTH_SECRET,
@@ -28,7 +30,10 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService) {
     baseURL: env.BETTER_AUTH_URL,
     basePath: "/api/auth",
     trustedOrigins: [env.BETTER_AUTH_URL],
-    database: prismaAdapter(prisma, { provider: "postgresql", transaction: true }),
+    database: prismaAdapter(exposeTransactions(prisma), {
+      provider: "postgresql",
+      transaction: true,
+    }),
     session: {
       expiresIn: SESSION_DAYS * 24 * 60 * 60,
       updateAge: VISIT_INTERVAL_MINUTES * 60,
@@ -70,6 +75,7 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService) {
             if (activeOrganizationId) return { data: { ...session, activeOrganizationId } };
           },
         },
+        update: { before: (session, ctx) => auditAcceptance(audit, session, ctx) },
       },
       account: {
         create: {

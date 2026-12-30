@@ -27,7 +27,7 @@ export const Audited = Reflector.createDecorator<AuditAction>();
 const reflector = new Reflector();
 
 /** `isIP` accepts any text after the `%` of an IPv6 zone ID, and the caller can choose that text. */
-function isPlainIp(value: string): boolean {
+export function isPlainIp(value: string): boolean {
   return isIP(value) !== 0 && !value.includes("%");
 }
 

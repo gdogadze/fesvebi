@@ -239,6 +239,63 @@ describe("accepting an invitation", () => {
     await accept(id, cookie).expect(status);
 
     expect(await test.prisma.member.count({ where: { userId } })).toBe(0);
+    expect(await test.prisma.auditLog.count({ where: { actorId: userId } })).toBe(0);
+  });
+
+  it("is audited with the member, the school and the role, but no email or token", async () => {
+    const { id: userId, email, cookie } = await signInAs();
+    const school = await createSchool(test.prisma);
+    const { id } = await createInvitation(test.prisma, {
+      email,
+      organizationId: school.organizationId,
+      role: "SCHOOL_ACCOUNTANT",
+    });
+
+    await accept(id, cookie).set("x-forwarded-for", "203.0.113.7, 10.0.0.1").expect(200);
+    // Activating a school is not a new membership.
+    await http()
+      .post("/api/auth/organization/set-active")
+      .set({ cookie, origin: "http://localhost:3000" })
+      .send({ organizationId: school.organizationId })
+      .expect(200);
+
+    const member = await test.prisma.member.findFirstOrThrow({ where: { userId } });
+    const entries = await test.prisma.auditLog.findMany({ where: { actorId: userId } });
+    expect(entries).toEqual([
+      {
+        id: expect.any(String) as string,
+        createdAt: expect.any(Date) as Date,
+        actorId: userId,
+        action: "member.join",
+        entityType: "member",
+        entityId: member.id,
+        before: null,
+        after: { schoolId: school.id, role: "SCHOOL_ACCOUNTANT" },
+        ip: "203.0.113.7",
+      },
+    ]);
+    for (const secret of [email, id]) expect(JSON.stringify(entries)).not.toContain(secret);
+  });
+
+  it("changes nothing when the audit entry cannot be written, and works afterwards", async () => {
+    const { id: userId, email, cookie } = await signInAs();
+    const { id } = await createInvitation(test.prisma, { email });
+
+    await test.prisma.$executeRawUnsafe(
+      `ALTER TABLE "audit_log" ADD CONSTRAINT "refuse_all" CHECK (false) NOT VALID`,
+    );
+    try {
+      await accept(id, cookie).expect(500);
+    } finally {
+      await test.prisma.$executeRawUnsafe(`ALTER TABLE "audit_log" DROP CONSTRAINT "refuse_all"`);
+    }
+
+    expect(await test.prisma.member.count({ where: { userId } })).toBe(0);
+    expect(await test.prisma.session.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      activeOrganizationId: null,
+    });
+    await accept(id, cookie).expect(200);
+    expect(await test.prisma.auditLog.count({ where: { actorId: userId } })).toBe(1);
   });
 
   it("works only once", async () => {
