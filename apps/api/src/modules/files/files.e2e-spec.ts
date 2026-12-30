@@ -163,6 +163,20 @@ describe("POST /files/presign", () => {
     await presign(logo(), (await signInToSchool("SCHOOL_ADMIN")).headers);
   });
 
+  it("takes no logo for a suspended school, not even one that was started before", async () => {
+    const { school, headers } = await signInToSchool("SCHOOL_ADMIN");
+    const started = await upload(logo(), photo, headers);
+    await test.prisma.school.update({ where: { id: school.id }, data: { status: "SUSPENDED" } });
+
+    for (const response of [
+      await post("presign", logo(), headers).expect(403),
+      await complete(started, headers).expect(403),
+    ]) {
+      expect(response.body).toMatchObject({ code: "SCHOOL_SUSPENDED" });
+    }
+    expect(await fileOf(started)).toBeNull();
+  });
+
   it("allows the PUT only under incoming/ in the private bucket", async () => {
     const { headers } = await signInToSchool("SCHOOL_ADMIN");
     const { id, uploadUrl } = await presign(logo(), headers);

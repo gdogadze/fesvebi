@@ -12,6 +12,7 @@ export default function OperatorLayout({ children }: { children: ReactNode }) {
       subtitle={t("subtitle")}
       items={[
         { href: "/operator/applications", label: t("applications") },
+        { href: "/operator/schools", label: t("schools") },
         { href: "/operator/suggestions", label: t("suggestions") },
       ]}
       signOut={<PanelSignOut />}

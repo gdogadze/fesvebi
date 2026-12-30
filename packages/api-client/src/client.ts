@@ -246,6 +246,128 @@ export interface SuggestionPageDtoOutput {
   nextCursor: string | null;
 }
 
+export type OperatorSchoolPageDtoOutputItemsItemStatus = typeof OperatorSchoolPageDtoOutputItemsItemStatus[keyof typeof OperatorSchoolPageDtoOutputItemsItemStatus];
+
+
+export const OperatorSchoolPageDtoOutputItemsItemStatus = {
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+} as const;
+
+export type OperatorSchoolPageDtoOutputItemsItemMunicipality = {
+  id: string;
+  nameKa: string;
+};
+
+export type OperatorSchoolPageDtoOutputItemsItem = {
+  id: string;
+  status: OperatorSchoolPageDtoOutputItemsItemStatus;
+  name: string;
+  municipality: OperatorSchoolPageDtoOutputItemsItemMunicipality;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+};
+
+export interface OperatorSchoolPageDtoOutput {
+  items: OperatorSchoolPageDtoOutputItemsItem[];
+  /** @nullable */
+  nextCursor: string | null;
+}
+
+export type OperatorSchoolDetailDtoOutputStatus = typeof OperatorSchoolDetailDtoOutputStatus[keyof typeof OperatorSchoolDetailDtoOutputStatus];
+
+
+export const OperatorSchoolDetailDtoOutputStatus = {
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+} as const;
+
+export type OperatorSchoolDetailDtoOutputMunicipality = {
+  id: string;
+  nameKa: string;
+};
+
+export type OperatorSchoolDetailDtoOutputMembersItemRole = typeof OperatorSchoolDetailDtoOutputMembersItemRole[keyof typeof OperatorSchoolDetailDtoOutputMembersItemRole];
+
+
+export const OperatorSchoolDetailDtoOutputMembersItemRole = {
+  SCHOOL_ADMIN: 'SCHOOL_ADMIN',
+  SCHOOL_ACCOUNTANT: 'SCHOOL_ACCOUNTANT',
+} as const;
+
+export type OperatorSchoolDetailDtoOutputMembersItem = {
+  id: string;
+  name: string;
+  email: string;
+  role: OperatorSchoolDetailDtoOutputMembersItemRole;
+  isSelf: boolean;
+};
+
+export type OperatorSchoolDetailDtoOutputInvitationsItemRole = typeof OperatorSchoolDetailDtoOutputInvitationsItemRole[keyof typeof OperatorSchoolDetailDtoOutputInvitationsItemRole];
+
+
+export const OperatorSchoolDetailDtoOutputInvitationsItemRole = {
+  SCHOOL_ADMIN: 'SCHOOL_ADMIN',
+  SCHOOL_ACCOUNTANT: 'SCHOOL_ACCOUNTANT',
+} as const;
+
+export type OperatorSchoolDetailDtoOutputInvitationsItem = {
+  id: string;
+  email: string;
+  role: OperatorSchoolDetailDtoOutputInvitationsItemRole;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  expiresAt: string;
+};
+
+export interface OperatorSchoolDetailDtoOutput {
+  id: string;
+  status: OperatorSchoolDetailDtoOutputStatus;
+  name: string;
+  municipality: OperatorSchoolDetailDtoOutputMunicipality;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  slug: string;
+  registryCode: string;
+  members: OperatorSchoolDetailDtoOutputMembersItem[];
+  invitations: OperatorSchoolDetailDtoOutputInvitationsItem[];
+}
+
+export interface OperatorSchoolUpdateDto {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name?: string;
+  /** @pattern ^\d{9}$ */
+  registryCode?: string;
+  /** @minLength 1 */
+  municipalityId?: string;
+}
+
+export interface OperatorInvitationDto {
+  /**
+     * @maxLength 254
+     * @pattern ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+     */
+  email: string;
+}
+
+export type PendingInvitationDtoOutputRole = typeof PendingInvitationDtoOutputRole[keyof typeof PendingInvitationDtoOutputRole];
+
+
+export const PendingInvitationDtoOutputRole = {
+  SCHOOL_ADMIN: 'SCHOOL_ADMIN',
+  SCHOOL_ACCOUNTANT: 'SCHOOL_ACCOUNTANT',
+} as const;
+
+export interface PendingInvitationDtoOutput {
+  id: string;
+  email: string;
+  role: PendingInvitationDtoOutputRole;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  expiresAt: string;
+}
+
 export type SchoolMembersDtoOutputMembersItemRole = typeof SchoolMembersDtoOutputMembersItemRole[keyof typeof SchoolMembersDtoOutputMembersItemRole];
 
 
@@ -300,21 +422,13 @@ export interface SchoolInvitationDto {
   role: SchoolInvitationDtoRole;
 }
 
-export type PendingInvitationDtoOutputRole = typeof PendingInvitationDtoOutputRole[keyof typeof PendingInvitationDtoOutputRole];
+export type SchoolProfileDtoOutputStatus = typeof SchoolProfileDtoOutputStatus[keyof typeof SchoolProfileDtoOutputStatus];
 
 
-export const PendingInvitationDtoOutputRole = {
-  SCHOOL_ADMIN: 'SCHOOL_ADMIN',
-  SCHOOL_ACCOUNTANT: 'SCHOOL_ACCOUNTANT',
+export const SchoolProfileDtoOutputStatus = {
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
 } as const;
-
-export interface PendingInvitationDtoOutput {
-  id: string;
-  email: string;
-  role: PendingInvitationDtoOutputRole;
-  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
-  expiresAt: string;
-}
 
 export interface SchoolProfileDtoOutput {
   name: string;
@@ -325,6 +439,7 @@ export interface SchoolProfileDtoOutput {
   description: string | null;
   /** @nullable */
   logoUrl: string | null;
+  status: SchoolProfileDtoOutputStatus;
 }
 
 export interface SchoolProfileUpdateDto {
@@ -384,6 +499,25 @@ export type OperatorSuggestionsListParams = {
    */
   limit?: number;
 };
+
+export type OperatorSchoolsListParams = {
+  /** @minLength 1 */
+  cursor?: string;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  status?: OperatorSchoolsListStatus;
+};
+
+export type OperatorSchoolsListStatus = typeof OperatorSchoolsListStatus[keyof typeof OperatorSchoolsListStatus];
+
+
+export const OperatorSchoolsListStatus = {
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+} as const;
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
@@ -1625,6 +1759,666 @@ export function useOperatorSuggestionsList<TData = Awaited<ReturnType<typeof ope
 
 
 
+
+export const getOperatorSchoolsListUrl = (params?: OperatorSchoolsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/operator/schools?${stringifiedParams}` : `/api/v1/operator/schools`
+}
+
+export const operatorSchoolsList = async (params?: OperatorSchoolsListParams, options?: RequestInit): Promise<OperatorSchoolPageDtoOutput> => {
+
+  const res = await fetch(getOperatorSchoolsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: OperatorSchoolPageDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getOperatorSchoolsListQueryKey = (params?: OperatorSchoolsListParams,) => {
+    const queryKey = [
+    `/api/v1/operator/schools`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof operatorSchoolsList>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getOperatorSchoolsListQueryOptions = <TData = Awaited<ReturnType<typeof operatorSchoolsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(params?: OperatorSchoolsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorSchoolsList>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOperatorSchoolsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof operatorSchoolsList>>> = ({ signal }) => operatorSchoolsList(params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof operatorSchoolsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSchoolsList>>, TError> }
+}
+
+export type OperatorSchoolsListQueryResult = NonNullable<Awaited<ReturnType<typeof operatorSchoolsList>>>
+export type OperatorSchoolsListQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useOperatorSchoolsList<TData = Awaited<ReturnType<typeof operatorSchoolsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params: undefined |  OperatorSchoolsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorSchoolsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof operatorSchoolsList>>,
+          TError,
+          Awaited<ReturnType<typeof operatorSchoolsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSchoolsList>>, TError> }
+export function useOperatorSchoolsList<TData = Awaited<ReturnType<typeof operatorSchoolsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: OperatorSchoolsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorSchoolsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof operatorSchoolsList>>,
+          TError,
+          Awaited<ReturnType<typeof operatorSchoolsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSchoolsList>>, TError> }
+export function useOperatorSchoolsList<TData = Awaited<ReturnType<typeof operatorSchoolsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: OperatorSchoolsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorSchoolsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSchoolsList>>, TError> }
+export function useOperatorSchoolsList<TData = Awaited<ReturnType<typeof operatorSchoolsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: OperatorSchoolsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorSchoolsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSchoolsList>>, TError> } {
+
+  const queryOptions = getOperatorSchoolsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSchoolsList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getOperatorSchoolsDetailUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/operator/schools/${id}`
+}
+
+export const operatorSchoolsDetail = async (id: string, options?: RequestInit): Promise<OperatorSchoolDetailDtoOutput> => {
+
+  const res = await fetch(getOperatorSchoolsDetailUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: OperatorSchoolDetailDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getOperatorSchoolsDetailQueryKey = (id: string,) => {
+    const queryKey = [
+    `/api/v1/operator/schools/${id}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof operatorSchoolsDetail>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getOperatorSchoolsDetailQueryOptions = <TData = Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError = globalThis.Error & { info?: unknown; status?: number }>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOperatorSchoolsDetailQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof operatorSchoolsDetail>>> = ({ signal }) => operatorSchoolsDetail(id, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError> }
+}
+
+export type OperatorSchoolsDetailQueryResult = NonNullable<Awaited<ReturnType<typeof operatorSchoolsDetail>>>
+export type OperatorSchoolsDetailQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useOperatorSchoolsDetail<TData = Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof operatorSchoolsDetail>>,
+          TError,
+          Awaited<ReturnType<typeof operatorSchoolsDetail>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError> }
+export function useOperatorSchoolsDetail<TData = Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof operatorSchoolsDetail>>,
+          TError,
+          Awaited<ReturnType<typeof operatorSchoolsDetail>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError> }
+export function useOperatorSchoolsDetail<TData = Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError> }
+export function useOperatorSchoolsDetail<TData = Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError> } {
+
+  const queryOptions = getOperatorSchoolsDetailQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSchoolsDetail>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getOperatorSchoolsUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/operator/schools/${id}`
+}
+
+export const operatorSchoolsUpdate = async (id: string,
+    operatorSchoolUpdateDto: OperatorSchoolUpdateDto, options?: RequestInit): Promise<OperatorSchoolDetailDtoOutput> => {
+
+  const res = await fetch(getOperatorSchoolsUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(operatorSchoolUpdateDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: OperatorSchoolDetailDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getOperatorSchoolsUpdateMutationKey = () => ['operatorSchoolsUpdate'] as const;
+
+export const getOperatorSchoolsUpdateMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorSchoolsUpdate>>, TError,OperatorSchoolsUpdateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof operatorSchoolsUpdate>>, TError,OperatorSchoolsUpdateMutationVariables, TContext> => {
+
+const mutationKey = getOperatorSchoolsUpdateMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof operatorSchoolsUpdate>>, OperatorSchoolsUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  operatorSchoolsUpdate(id,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OperatorSchoolsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof operatorSchoolsUpdate>>>
+    export type OperatorSchoolsUpdateMutationBody = OperatorSchoolUpdateDto
+    export type OperatorSchoolsUpdateMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type OperatorSchoolsUpdateMutationVariables = {id: string;data: OperatorSchoolUpdateDto}
+
+    export const useOperatorSchoolsUpdate = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorSchoolsUpdate>>, TError,OperatorSchoolsUpdateMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof operatorSchoolsUpdate>>,
+        TError,
+        OperatorSchoolsUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOperatorSchoolsUpdateMutationOptions(options), queryClient);
+    }
+
+export const getOperatorSchoolsSuspendUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/operator/schools/${id}/suspend`
+}
+
+export const operatorSchoolsSuspend = async (id: string, options?: RequestInit): Promise<OperatorSchoolDetailDtoOutput> => {
+
+  const res = await fetch(getOperatorSchoolsSuspendUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: OperatorSchoolDetailDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getOperatorSchoolsSuspendMutationKey = () => ['operatorSchoolsSuspend'] as const;
+
+export const getOperatorSchoolsSuspendMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorSchoolsSuspend>>, TError,OperatorSchoolsSuspendMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof operatorSchoolsSuspend>>, TError,OperatorSchoolsSuspendMutationVariables, TContext> => {
+
+const mutationKey = getOperatorSchoolsSuspendMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof operatorSchoolsSuspend>>, OperatorSchoolsSuspendMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  operatorSchoolsSuspend(id,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OperatorSchoolsSuspendMutationResult = NonNullable<Awaited<ReturnType<typeof operatorSchoolsSuspend>>>
+
+    export type OperatorSchoolsSuspendMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type OperatorSchoolsSuspendMutationVariables = {id: string}
+
+    export const useOperatorSchoolsSuspend = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorSchoolsSuspend>>, TError,OperatorSchoolsSuspendMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof operatorSchoolsSuspend>>,
+        TError,
+        OperatorSchoolsSuspendMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOperatorSchoolsSuspendMutationOptions(options), queryClient);
+    }
+
+export const getOperatorSchoolsReactivateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/operator/schools/${id}/reactivate`
+}
+
+export const operatorSchoolsReactivate = async (id: string, options?: RequestInit): Promise<OperatorSchoolDetailDtoOutput> => {
+
+  const res = await fetch(getOperatorSchoolsReactivateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: OperatorSchoolDetailDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getOperatorSchoolsReactivateMutationKey = () => ['operatorSchoolsReactivate'] as const;
+
+export const getOperatorSchoolsReactivateMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorSchoolsReactivate>>, TError,OperatorSchoolsReactivateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof operatorSchoolsReactivate>>, TError,OperatorSchoolsReactivateMutationVariables, TContext> => {
+
+const mutationKey = getOperatorSchoolsReactivateMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof operatorSchoolsReactivate>>, OperatorSchoolsReactivateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  operatorSchoolsReactivate(id,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OperatorSchoolsReactivateMutationResult = NonNullable<Awaited<ReturnType<typeof operatorSchoolsReactivate>>>
+
+    export type OperatorSchoolsReactivateMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type OperatorSchoolsReactivateMutationVariables = {id: string}
+
+    export const useOperatorSchoolsReactivate = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorSchoolsReactivate>>, TError,OperatorSchoolsReactivateMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof operatorSchoolsReactivate>>,
+        TError,
+        OperatorSchoolsReactivateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOperatorSchoolsReactivateMutationOptions(options), queryClient);
+    }
+
+export const getOperatorSchoolsInviteUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/operator/schools/${id}/invitations`
+}
+
+export const operatorSchoolsInvite = async (id: string,
+    operatorInvitationDto: OperatorInvitationDto, options?: RequestInit): Promise<PendingInvitationDtoOutput> => {
+
+  const res = await fetch(getOperatorSchoolsInviteUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(operatorInvitationDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: PendingInvitationDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getOperatorSchoolsInviteMutationKey = () => ['operatorSchoolsInvite'] as const;
+
+export const getOperatorSchoolsInviteMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorSchoolsInvite>>, TError,OperatorSchoolsInviteMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof operatorSchoolsInvite>>, TError,OperatorSchoolsInviteMutationVariables, TContext> => {
+
+const mutationKey = getOperatorSchoolsInviteMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof operatorSchoolsInvite>>, OperatorSchoolsInviteMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  operatorSchoolsInvite(id,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OperatorSchoolsInviteMutationResult = NonNullable<Awaited<ReturnType<typeof operatorSchoolsInvite>>>
+    export type OperatorSchoolsInviteMutationBody = OperatorInvitationDto
+    export type OperatorSchoolsInviteMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type OperatorSchoolsInviteMutationVariables = {id: string;data: OperatorInvitationDto}
+
+    export const useOperatorSchoolsInvite = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorSchoolsInvite>>, TError,OperatorSchoolsInviteMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof operatorSchoolsInvite>>,
+        TError,
+        OperatorSchoolsInviteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOperatorSchoolsInviteMutationOptions(options), queryClient);
+    }
+
+export const getOperatorSchoolsCancelInvitationUrl = (id: string,
+    invitationId: string,) => {
+
+
+
+
+  return `/api/v1/operator/schools/${id}/invitations/${invitationId}`
+}
+
+export const operatorSchoolsCancelInvitation = async (id: string,
+    invitationId: string, options?: RequestInit): Promise<void> => {
+
+  const res = await fetch(getOperatorSchoolsCancelInvitationUrl(id,invitationId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: void = body ? JSON.parse(body) : undefined
+  return data
+}
+
+
+
+
+
+export const getOperatorSchoolsCancelInvitationMutationKey = () => ['operatorSchoolsCancelInvitation'] as const;
+
+export const getOperatorSchoolsCancelInvitationMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorSchoolsCancelInvitation>>, TError,OperatorSchoolsCancelInvitationMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof operatorSchoolsCancelInvitation>>, TError,OperatorSchoolsCancelInvitationMutationVariables, TContext> => {
+
+const mutationKey = getOperatorSchoolsCancelInvitationMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof operatorSchoolsCancelInvitation>>, OperatorSchoolsCancelInvitationMutationVariables> = (props) => {
+          const {id,invitationId} = props ?? {};
+
+          return  operatorSchoolsCancelInvitation(id,invitationId,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OperatorSchoolsCancelInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof operatorSchoolsCancelInvitation>>>
+
+    export type OperatorSchoolsCancelInvitationMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type OperatorSchoolsCancelInvitationMutationVariables = {id: string;invitationId: string}
+
+    export const useOperatorSchoolsCancelInvitation = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorSchoolsCancelInvitation>>, TError,OperatorSchoolsCancelInvitationMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof operatorSchoolsCancelInvitation>>,
+        TError,
+        OperatorSchoolsCancelInvitationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOperatorSchoolsCancelInvitationMutationOptions(options), queryClient);
+    }
 
 export const getSchoolMembersListUrl = () => {
 

@@ -14,7 +14,7 @@ import { ENV } from "../../common/config/config.module";
 import type { Env } from "../../common/config/env";
 import type { AuditContext } from "../../common/decorators/audited.decorator";
 import type { Visitor } from "../../common/decorators/optional-session.decorator";
-import { findActiveSchool } from "../../common/guards/active-school";
+import { findActiveSchool, refuseSuspended } from "../../common/guards/active-school";
 import { PrismaService } from "../../common/prisma.service";
 import type { FileObject, Prisma } from "../../generated/prisma/client";
 import { AuditService } from "../audit/audit.service";
@@ -114,6 +114,8 @@ export class FilesService {
     if (!userId) throw new UnauthorizedException();
     const school = await findActiveSchool(this.prisma, userId, activeOrganizationId, [uploader]);
     if (!school) throw new ForbiddenException();
+    // A logo belongs to the profile, which a suspended school cannot change.
+    refuseSuspended(school);
     return school.id;
   }
 

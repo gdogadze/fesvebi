@@ -16,9 +16,9 @@ export class SchoolProfileService {
   ) {}
 
   async describe(school: School): Promise<SchoolProfileDto> {
-    const { name, slug, address, description, logoFileId } = school;
+    const { name, slug, address, description, logoFileId, status } = school;
     const logoUrl = logoFileId ? await this.files.getPublicUrl(logoFileId) : null;
-    return { name, slug, address, description, logoUrl };
+    return { name, slug, address, description, logoUrl, status };
   }
 
   async update(

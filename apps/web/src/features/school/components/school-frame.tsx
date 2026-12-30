@@ -12,6 +12,7 @@ import { LOGIN_PATH, withCallback } from "@/features/auth/callback-path";
 import { PanelSignOut } from "@/features/auth/components/panel-sign-out";
 import { failureOf } from "@/features/auth/failure-of";
 import { SchoolChoice } from "@/features/school/components/school-choice";
+import { SuspensionNote } from "@/features/school/components/suspension-note";
 import { LeaveSchoolContext } from "@/features/school/leave-school";
 import { loadSchoolContext } from "@/features/school/load-school-context";
 import { authClient } from "@/lib/auth-client";
@@ -80,6 +81,7 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
     // Nothing that was loaded for one school may show in another.
     return (
       <QueryProvider key={active.id}>
+        <SuspensionNote />
         <LeaveSchoolContext value={leave}>{children}</LeaveSchoolContext>
       </QueryProvider>
     );

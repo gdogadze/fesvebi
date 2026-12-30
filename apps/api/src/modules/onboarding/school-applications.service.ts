@@ -1,10 +1,10 @@
 import { AUTHORIZATION_LETTER_UNUSABLE } from "@fesvebi/shared/school-application";
 import { Injectable, UnprocessableEntityException } from "@nestjs/common";
 import { isUniqueViolation } from "../../common/errors/is-unique-violation";
+import { requireMunicipality } from "../../common/require-municipality";
 import { type DomainEvent, TransactionService } from "../../common/transaction.service";
 import { FilesService } from "../files/files.service";
 import type { ApplicationStateDto, SchoolApplicationDto } from "./dto/school-application.dto";
-import { requireMunicipality } from "./require-municipality";
 
 interface ApplicationSubmitted extends DomainEvent {
   name: "application.submitted";

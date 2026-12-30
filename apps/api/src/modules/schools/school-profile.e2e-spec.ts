@@ -99,6 +99,7 @@ describe("GET /school", () => {
       address: null,
       description: null,
       logoUrl: null,
+      status: "ACTIVE",
     });
   });
 });
@@ -115,6 +116,7 @@ describe("PATCH /school", () => {
       name: school.name,
       ...texts,
       logoUrl: `${buckets.env.PUBLIC_FILES_BASE_URL}/${key}`,
+      status: "ACTIVE",
     };
     expect(response.body).toEqual(profile);
     await get(cookie).expect(200, profile);

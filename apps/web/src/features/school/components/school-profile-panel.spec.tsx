@@ -24,6 +24,7 @@ const PROFILE: SchoolProfileDtoOutput = {
   address: "სატესტო ქუჩა 1",
   description: null,
   logoUrl: "https://storage.example/public/old-logo",
+  status: "ACTIVE",
 };
 
 /** The profile that the API has, and the bodies of the changes it received. */

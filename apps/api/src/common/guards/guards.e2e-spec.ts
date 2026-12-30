@@ -1,4 +1,4 @@
-import { Controller, Get, Module, NotFoundException, Param, Patch } from "@nestjs/common";
+import { Controller, Get, Module, NotFoundException, Param, Patch, Post } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
@@ -8,7 +8,8 @@ import { createSession } from "../../../test/factories/session.factory";
 import { createUser } from "../../../test/factories/user.factory";
 import { sessionCookie } from "../../../test/session-cookie";
 import type { School } from "../../generated/prisma/client";
-import type { SchoolRole } from "../../generated/prisma/enums";
+import type { SchoolRole, SchoolStatus } from "../../generated/prisma/enums";
+import { AllowWhenSuspended } from "../decorators/allow-when-suspended.decorator";
 import { CurrentUser } from "../decorators/current-user.decorator";
 import { Public } from "../decorators/public.decorator";
 import { RequirePlatformRole } from "../decorators/require-platform-role.decorator";
@@ -49,6 +50,13 @@ class ProbeSchoolController {
 
   @Patch()
   update(@CurrentSchool() school: School) {
+    return { id: school.id };
+  }
+
+  @Post("confirmation")
+  @AllowWhenSuspended()
+  @RequireSchoolRole("SCHOOL_ACCOUNTANT")
+  confirm(@CurrentSchool() school: School) {
     return { id: school.id };
   }
 
@@ -216,6 +224,53 @@ describe("@RequireSchoolRole", () => {
     await test.prisma.member.delete({ where: { id: member.id } });
 
     await get("school", cookie).expect(403, FORBIDDEN);
+  });
+});
+
+describe("a suspended school", () => {
+  const SCHOOL_SUSPENDED = { ...FORBIDDEN, code: "SCHOOL_SUSPENDED" };
+  const patch = (cookie: string) => http().patch("/api/v1/probe/school").set({ cookie });
+  const confirm = (cookie: string) =>
+    http().post("/api/v1/probe/school/confirmation").set({ cookie });
+
+  async function signInToSuspended(role: SchoolRole) {
+    const member = await signInToSchool(role);
+    await setStatus(member.school, "SUSPENDED");
+    return member;
+  }
+  const setStatus = ({ id }: School, status: SchoolStatus) =>
+    test.prisma.school.update({ where: { id }, data: { status } });
+
+  it("can be read but not changed by its members", async () => {
+    const { school, cookie } = await signInToSuspended("SCHOOL_ADMIN");
+
+    await get("school", cookie).expect(200, { id: school.id });
+    await http().head("/api/v1/probe/school").set({ cookie }).expect(200);
+    await patch(cookie).expect(403, SCHOOL_SUSPENDED);
+  });
+
+  it("allows a change that is marked as allowed, to the same roles as always", async () => {
+    const { school, cookie } = await signInToSuspended("SCHOOL_ACCOUNTANT");
+    const { cookie: admin } = await signInToSuspended("SCHOOL_ADMIN");
+
+    await confirm(cookie).expect(201, { id: school.id });
+    await confirm(admin).expect(403, FORBIDDEN);
+  });
+
+  it("does not tell strangers that it is suspended", async () => {
+    const { school } = await signInToSuspended("SCHOOL_ADMIN");
+    const { id } = await createUser(test.prisma);
+
+    await patch(await signInAs(id, school.organizationId)).expect(403, FORBIDDEN);
+  });
+
+  it("can be changed again after it is reactivated", async () => {
+    const { school, cookie } = await signInToSuspended("SCHOOL_ADMIN");
+    await patch(cookie).expect(403);
+
+    await setStatus(school, "ACTIVE");
+
+    await patch(cookie).expect(200, { id: school.id });
   });
 });
 

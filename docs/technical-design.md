@@ -585,7 +585,7 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 
 - SCHOOL_ADMIN ცვლის `slug`-ს, `address`-ს, `description`-სა და ლოგოს. `PATCH /school` მხოლოდ გამოგზავნილ ველებს ცვლის; `null` შლის მისამართს ან აღწერას.
 - ლოგო მიიღება, თუ ატვირთვა დასრულებულია, purpose არის `SCHOOL_LOGO` და ფაილი ამავე სკოლისაა; სხვაგვარად 422 `SCHOOL_LOGO_UNUSABLE` (მიზეზი არ ზუსტდება).
-- `name`, `registryCode` და `municipalityId` უფლებამოსილების წერილით არის გადამოწმებული, ამიტომ მათ მხოლოდ ოპერატორი ასწორებს.
+- `name`, `registryCode` და `municipalityId` უფლებამოსილების წერილით არის გადამოწმებული, ამიტომ მათ მხოლოდ ოპერატორი ასწორებს. `PATCH /operator/schools/:id` მხოლოდ გამოგზავნილ ველებს ცვლის; დაკავებული კოდი — 409 `SCHOOL_ALREADY_EXISTS`, უცნობი მუნიციპალიტეტი — 422 `MUNICIPALITY_NOT_FOUND`. ახალი სახელი organization-შიც იწერება, რადგან მოწვევის წერილი და სკოლის პანელი სახელს იქიდან იღებს.
 
 **slug** (`/schools/[slug]`):
 
@@ -691,7 +691,12 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 - **სკოლის წევრები** შედიან და ყველაფერს ხედავენ, რასაც მათი როლი ნებას რთავს. ცვლილება შეუძლიათ მხოლოდ დაწყებული ფინანსური საქმის დასასრულებლად: §8.3-ის ოპერაციები (pledge-ის შექმნის გარდა), მათი მტკიცებულების ატვირთვა და რაუნდის გადასვლა `DISBURSING`, `SUSPENDED` ან `CLOSED` მდგომარეობაში, §8.2-ის წესით. პროფილი, რეკვიზიტები, წევრები, პოსტები და რაუნდის პირობები მხოლოდ იკითხება.
 - **ოპერატორის** უფლებები არ იცვლება.
 
-`@RequireSchoolRole` შეჩერებული სკოლის ყოველ ცვლილებას ნაგულისხმევად უარყოფს (403, `SCHOOL_SUSPENDED`); ზემოთ ჩამოთვლილი endpoint-ები ცხადად მოინიშნება დაშვებულად.
+`@RequireSchoolRole` შეჩერებული სკოლის ყოველ ცვლილებას ნაგულისხმევად უარყოფს (403, `SCHOOL_SUSPENDED`); ზემოთ ჩამოთვლილი endpoint-ები ცხადად მოინიშნება დაშვებულად (`@AllowWhenSuspended()`, მხოლოდ მეთოდზე). როლი პირველი მოწმდება, ამიტომ უცხო სკოლის შეჩერებას ვერ იგებს.
+
+- ფაილის ატვირთვა ამ guard-ს არ გადის, ამიტომ იმავეს `FilesService` ამოწმებს: შეჩერებული სკოლა ლოგოს ვერ ტვირთავს.
+- მოლოდინში მყოფი მოწვევა შეჩერებულ სკოლაშიც მიიღება: მოწვეული ჯერ წევრი არ არის, ოპერატორმა კი უადმინოდ დარჩენილ სკოლას ადმინი შეჩერების დროსაც უნდა დაუბრუნოს.
+- შეჩერებისა და აღდგენის გამეორება არაფერს ცვლის და აუდიტშიც მეორედ არ იწერება.
+- სკოლის პანელი ყოველ გვერდზე შეჩერების შენიშვნას აჩვენებს (`GET /school`-ის `status`).
 
 ---
 
@@ -837,7 +842,7 @@ GET   /school/audit-log
 ```
 GET   /operator/applications?status=  ·  GET /operator/applications/:id   # დეტალი: კონტაქტი და წერილის signed URL
 POST  /operator/applications/:id/approve  ·  POST /operator/applications/:id/reject {reviewNote}
-GET   /operator/schools  ·  GET/PATCH /operator/schools/:id   # დეტალი: წევრები, მოწვევები, რეკვიზიტები
+GET   /operator/schools?status=  ·  GET/PATCH /operator/schools/:id   # დეტალი: წევრები, მოწვევები, რეკვიზიტები
 POST  /operator/schools/:id/suspend|reactivate
 POST  /operator/schools/:id/invitations  ·  DELETE /operator/schools/:id/invitations/:invitationId
 POST  /operator/recipients/:id/verify
@@ -975,7 +980,7 @@ GET   /health
 
 - `AuditLog` — ყოველი ცვლილება სკოლის/ოპერატორის მხრიდან: გადასვლები, დადასტურებები, გაცემები, ფაილების ნახვა (private), წევრების ცვლილება, პოსტის დამალვა. `@Audited('<entity>.<action>')` დეკორატორი + `AuditService.record()` ტრანზაქციაში.
   - `@Audited` მხოლოდ ქმედებას ასახელებს. კონტექსტს (`actorId`, `action`, `ip`) controller-ის მეთოდი `@CurrentAuditContext()`-ით იღებს და service-ს გადასცემს, რომელიც `record(tx, …)`-ს ცვლილების ტრანზაქციაში იძახებს. ორივე დეკორატორი `src/common/decorators/`-შია, რადგან მოდული სხვა მოდულიდან მხოლოდ service-სა და module-ს იღებს.
-  - `before`/`after`-ში მხოლოდ `fields`-ში ცხადად ჩამოთვლილი ველები ინახება, დამატებით საერთო `redact`-ით გავლილი. `redact` ვერ ცნობს სახელს, ტელეფონის ნომერსა და პირად ნომერს, ამიტომ ასეთი ველი სიაში არასდროს შედის, ისევე როგორც თავისუფალი ტექსტი: `schoolInternalRef`, მიზეზი, პოსტის სათაური ან ტექსტი, სკოლის მისამართი და აღწერა. `school.update`-ში ამიტომ მხოლოდ `slug` და `logoFileId` ჩანს.
+  - `before`/`after`-ში მხოლოდ `fields`-ში ცხადად ჩამოთვლილი ველები ინახება, დამატებით საერთო `redact`-ით გავლილი. `redact` ვერ ცნობს სახელს, ტელეფონის ნომერსა და პირად ნომერს, ამიტომ ასეთი ველი სიაში არასდროს შედის, ისევე როგორც თავისუფალი ტექსტი: `schoolInternalRef`, მიზეზი, პოსტის სათაური ან ტექსტი, სკოლის სახელი, მისამართი და აღწერა. `school.update`-ში ამიტომ სკოლის ცვლილებიდან მხოლოდ `slug` და `logoFileId` ჩანს, ოპერატორისგან კი — `registryCode` და `municipalityId`; `school.suspend` და `school.reactivate` სტატუსს ინახავს.
   - `member.invite` და `invitation.cancel` სკოლაზე იწერება (`entityType: school`) და მხოლოდ როლს ინახავს: მოწვევის `id` ბმულის ტოკენია, მისამართი კი ელფოსტაა. `member.remove` ინახავს წევრის `id`-ს, `userId`-ს, სკოლასა და როლს.
   - `ip` არის `X-Forwarded-For`-ის პირველი მისამართი (`trust proxy`). მას Vercel ადგენს, მაგრამ ვინც API-ს პირდაპირ Render-ზე მიმართავს, შეუძლია გააყალბოს, ამიტომ მინიშნებაა და არა მტკიცებულება.
 - Request ID (`x-request-id`) ყოველ ლოგსა და Sentry event-ში.

@@ -233,7 +233,7 @@ describe("removing a member", () => {
     const dialog = await openRemoval(ACCOUNTANT.email);
     expect(dialog.textContent).toContain(text.removeText.replace("{email}", ACCOUNTANT.email));
     // The harmless button has the focus.
-    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: text.back }));
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: panel.back }));
 
     fireEvent.keyDown(dialog, { key: "Escape" });
 
@@ -269,7 +269,7 @@ describe("removing a member", () => {
     await waitFor(() =>
       expect(within(dialog).getByRole("alert").textContent).toBe(errors.LAST_SCHOOL_ADMIN),
     );
-    fireEvent.click(within(dialog).getByRole("button", { name: text.back }));
+    fireEvent.click(within(dialog).getByRole("button", { name: panel.back }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(leaveSchool).not.toHaveBeenCalled();
   });
