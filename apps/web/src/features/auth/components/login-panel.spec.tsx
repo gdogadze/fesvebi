@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
+import { sessionStoreClosed } from "@/features/auth/session-store-closed";
 
 const EMAIL = "donor@example.com";
 const PASSWORD = "test-password";
@@ -70,6 +71,8 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+
+afterAll(sessionStoreClosed);
 
 describe("signing in with a password", () => {
   it("sends the email and the password, and stays blocked while the next page opens", async () => {

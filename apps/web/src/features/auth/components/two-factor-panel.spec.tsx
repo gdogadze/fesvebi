@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
+import { sessionStoreClosed } from "@/features/auth/session-store-closed";
 
 const { twoFactor, errors, panel } = messages;
 const TOTP_URI = "otpauth://totp/Fesvebi:operator%40example.com?secret=TESTKEY234&issuer=Fesvebi";
@@ -75,6 +76,8 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+
+afterAll(sessionStoreClosed);
 
 describe("an operator without 2FA", () => {
   it("scans the code, sees the key and the backup codes, and confirms with a code", async () => {
