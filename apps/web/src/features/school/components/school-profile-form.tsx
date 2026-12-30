@@ -12,10 +12,10 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
+import { ActionButton } from "@/components/action-button";
 import { FormSection } from "@/components/form-section";
 import { Note } from "@/components/note";
 import { TextField } from "@/components/text-field";
-import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { FileUpload } from "@/features/files/components/file-upload";
@@ -46,7 +46,7 @@ export function SchoolProfileForm({ profile, onSaved }: SchoolProfileFormProps) 
     resolver: zodResolver(schoolProfileUpdateSchema),
     defaultValues: formValues(profile),
   });
-  const { errors, isSubmitting, isDirty } = formState;
+  const { errors, dirtyFields, isSubmitting, isDirty } = formState;
   const logoUrl = newLogoUrl ?? profile.logoUrl;
 
   function slugError() {
@@ -54,7 +54,11 @@ export function SchoolProfileForm({ profile, onSaved }: SchoolProfileFormProps) 
     return errors.slug.type === SLUG_UNAVAILABLE ? tErrors(SCHOOL_SLUG_TAKEN) : t("slugInvalid");
   }
 
-  async function submit(changes: SchoolProfileUpdate) {
+  /** Only what was changed: the other fields may have newer values from another administrator. */
+  async function submit(profileUpdate: SchoolProfileUpdate) {
+    const changes = Object.fromEntries(
+      Object.entries(profileUpdate).filter(([name]) => name in dirtyFields),
+    );
     setIsSaved(false);
     setFailure(null);
     try {
@@ -143,7 +147,10 @@ export function SchoolProfileForm({ profile, onSaved }: SchoolProfileFormProps) 
                 field.onChange(fileId || undefined);
                 setNewLogoUrl(publicUrl);
               }}
-              onUploadingChange={setIsUploading}
+              onUploadingChange={(uploading) => {
+                setIsUploading(uploading);
+                setIsSaved(false);
+              }}
               error={fieldState.error && tErrors(SCHOOL_LOGO_UNUSABLE)}
               disabled={isSubmitting}
               buttonRef={field.ref}
@@ -152,9 +159,9 @@ export function SchoolProfileForm({ profile, onSaved }: SchoolProfileFormProps) 
         />
       </FormSection>
       <div>
-        <Button type="submit" disabled={isSubmitting || isUploading}>
+        <ActionButton type="submit" isBlocked={isSubmitting || isUploading}>
           {t(isSubmitting ? "saving" : "save")}
-        </Button>
+        </ActionButton>
         <div aria-live="polite">
           {failure && (
             <div className="pt-5">
@@ -172,7 +179,7 @@ export function SchoolProfileForm({ profile, onSaved }: SchoolProfileFormProps) 
   );
 }
 
-/** Without a new logo the field is not sent, and the school keeps the one it has. */
+/** The form does not have the ID of the logo that the school has now. */
 function formValues({ slug, address, description }: SchoolProfileDtoOutput): SchoolProfileUpdate {
   return { slug, address, description, logoFileId: undefined };
 }

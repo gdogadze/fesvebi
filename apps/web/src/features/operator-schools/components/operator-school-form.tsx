@@ -8,9 +8,9 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
+import { ActionButton } from "@/components/action-button";
 import { Note } from "@/components/note";
 import { TextField } from "@/components/text-field";
-import { Button } from "@/components/ui/button";
 import { MunicipalitySelect } from "@/features/onboarding/components/municipality-select";
 import { apiErrorCode, useApiErrorText } from "@/lib/api-error";
 
@@ -99,9 +99,9 @@ export function OperatorSchoolForm({ school, onSaved }: OperatorSchoolFormProps)
         )}
       />
       <div>
-        <Button type="submit" disabled={isSubmitting}>
+        <ActionButton type="submit" isBlocked={isSubmitting}>
           {t(isSubmitting ? "saving" : "save")}
-        </Button>
+        </ActionButton>
         <div aria-live="polite">
           {failure && (
             <div className="pt-5">

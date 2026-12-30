@@ -16,19 +16,15 @@ import { OperatorRecipients } from "@/features/operator-schools/components/opera
 import { OperatorSchoolForm } from "@/features/operator-schools/components/operator-school-form";
 import { OperatorSchoolPeople } from "@/features/operator-schools/components/operator-school-people";
 import { SchoolStatusChange } from "@/features/operator-schools/components/school-status-change";
-import { useApiErrorText } from "@/lib/api-error";
 import { useFormatDay } from "@/lib/format-day";
 
 export function OperatorSchoolDetail({ id }: { id: string }) {
   const t = useTranslations("operatorSchools");
-  const apiErrorText = useApiErrorText();
   const { data, error, refetch } = useOperatorSchoolsDetail(id);
 
   if (data) return <School school={data} reload={refetch} />;
   if (error) {
-    return (
-      <LoadFailure message={apiErrorText(error, t("loadFailed"))} retry={() => void refetch()} />
-    );
+    return <LoadFailure error={error} fallback={t("loadFailed")} retry={() => void refetch()} />;
   }
   return <p role="status">{t("loading")}</p>;
 }

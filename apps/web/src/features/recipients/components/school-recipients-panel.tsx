@@ -14,7 +14,6 @@ import { Note } from "@/components/note";
 import { Button } from "@/components/ui/button";
 import { RecipientDetails } from "@/features/recipients/components/recipient-details";
 import { RecipientForm } from "@/features/recipients/components/recipient-form";
-import { useApiErrorText } from "@/lib/api-error";
 import { focusOnMount } from "@/lib/focus-on-mount";
 
 /** The form that is open. Without a recipient it adds a new one. */
@@ -30,7 +29,6 @@ interface ClosedForm extends OpenForm {
 /** The bank details of the active school, or the form for one of them. */
 export function SchoolRecipientsPanel() {
   const t = useTranslations("recipients");
-  const apiErrorText = useApiErrorText();
   const queryClient = useQueryClient();
   const { data, error, refetch } = useSchoolRecipientsList();
   const [form, setForm] = useState<OpenForm | null>(null);
@@ -58,9 +56,7 @@ export function SchoolRecipientsPanel() {
 
   if (!data) {
     if (!error) return <p role="status">{t("loading")}</p>;
-    return (
-      <LoadFailure message={apiErrorText(error, t("loadFailed"))} retry={() => void refetch()} />
-    );
+    return <LoadFailure error={error} fallback={t("loadFailed")} retry={() => void refetch()} />;
   }
   if (form) {
     return (

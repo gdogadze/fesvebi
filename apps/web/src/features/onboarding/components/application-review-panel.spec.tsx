@@ -5,7 +5,7 @@ import { setupServer } from "msw/node";
 import { NextIntlClientProvider } from "next-intl";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
-import { OperatorQueryProvider } from "@/features/auth/components/operator-query-provider";
+import { QueryProvider } from "@/features/auth/components/query-provider";
 import { ApplicationReviewPanel } from "./application-review-panel";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
@@ -81,6 +81,13 @@ function review(id: string, status: string) {
   );
 }
 
+// The day of the test data, so its dates need no year. Only the clock is fake, not the timers.
+beforeEach(
+  () => void vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-02-12T08:00:00.000Z") }),
+);
+
+afterEach(() => void vi.useRealTimers());
+
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 
 beforeEach(() => {
@@ -105,14 +112,14 @@ afterAll(() => server.close());
 function renderPanel() {
   render(
     <NextIntlClientProvider locale="ka" messages={messages} timeZone="Asia/Tbilisi">
-      <OperatorQueryProvider>
+      <QueryProvider>
         <ApplicationReviewPanel />
-      </OperatorQueryProvider>
+      </QueryProvider>
     </NextIntlClientProvider>,
   );
 }
 
-const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+const button = (name: string) => screen.getByRole("button", { name });
 const listed = () =>
   within(screen.getByRole("list", { name: text.list }))
     .getAllByRole("button")
@@ -129,9 +136,12 @@ describe("the list", () => {
   it("shows the waiting applications with their day, page by page", async () => {
     renderPanel();
 
-    fireEvent.click(await screen.findByRole("button", { name: panel.showMore }));
+    const showMore = await screen.findByRole("button", { name: panel.showMore });
+    showMore.focus();
+    fireEvent.click(showMore);
 
     await waitFor(() => expect(listed()).toHaveLength(3));
+    expect(document.activeElement?.textContent).toBe(listed()[2]);
     expect(listed()[0]).toBe("სატესტო სკოლა 1სატესტო მუნიციპალიტეტი, 10 იანვარი");
     expect(screen.queryByRole("button", { name: panel.showMore })).toBeNull();
     // Opening an application is recorded, so none is opened by itself.
@@ -152,24 +162,73 @@ describe("the list", () => {
     expect(screen.queryByRole("heading")).toBeNull();
   });
 
-  it("says when there is nothing", async () => {
-    applications = [];
+  it("announces an empty list after a change of the filter, without a hint to choose", async () => {
     renderPanel();
+    expect(await screen.findByText(text.choose)).toBeTruthy();
+    const status = screen.getByRole("status");
 
-    expect(await screen.findByText(text.empty)).toBeTruthy();
+    fireEvent.click(button(text.statuses.REJECTED));
+
+    await waitFor(() => expect(status.textContent).toBe(text.empty));
+    // The same element: a new live region is not announced.
+    expect(status.isConnected).toBe(true);
+    expect(screen.queryByText(text.choose)).toBeNull();
+  });
+
+  it("moves the focus to the detail at once, and brings it into view on a phone", async () => {
+    let answerDetail = () => {};
+    server.use(
+      http.get(`${API}/:id`, async () => {
+        await new Promise<void>((resolve) => (answerDetail = resolve));
+        return undefined;
+      }),
+    );
+    renderPanel();
+    const item = await screen.findByRole("button", { name: /^სატესტო სკოლა 1/ });
+    const scrollIntoView = vi.fn();
+    const area = screen.getByText(text.choose).parentElement as HTMLElement;
+    area.scrollIntoView = scrollIntoView;
+    area.getBoundingClientRect = () => new DOMRect(0, 2_000);
+    item.focus();
+
+    fireEvent.click(item);
+
+    expect(screen.getByText(text.loading).parentElement).toBe(area);
+    expect(document.activeElement).toBe(area);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      answerDetail();
+      expect(screen.getByRole("heading")).toBeTruthy();
+    });
+
+    // Also when the open item is chosen again.
+    item.focus();
+    fireEvent.click(item);
+    expect(document.activeElement).toBe(screen.getByRole("heading"));
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
   });
 
   it("explains a failure and loads again", async () => {
-    server.use(http.get(API, () => HttpResponse.json({ code: "FORBIDDEN" }, { status: 403 })));
+    server.use(http.get(API, () => HttpResponse.json({}, { status: 500 })));
     renderPanel();
 
     const alert = await screen.findByRole("alert", {}, { timeout: 10_000 });
-    expect(alert.textContent).toContain(errors.FORBIDDEN);
+    expect(alert.textContent).toContain(text.listFailed);
     server.resetHandlers();
+    button(panel.retry).focus();
     fireEvent.click(button(panel.retry));
 
+    expect(document.activeElement).not.toBe(document.body);
     await waitFor(() => expect(listed()).toHaveLength(2));
   }, 15_000);
+
+  it("explains a refusal at once, without a button that cannot help", async () => {
+    server.use(http.get(API, () => HttpResponse.json({ code: "FORBIDDEN" }, { status: 403 })));
+    renderPanel();
+
+    expect((await screen.findByRole("alert")).textContent).toBe(errors.FORBIDDEN);
+    expect(screen.queryByRole("button", { name: panel.retry })).toBeNull();
+  });
 });
 
 describe("an open application", () => {
@@ -187,6 +246,29 @@ describe("an open application", () => {
     expect(letter.target).toBe("_blank");
   });
 
+  it("gets a new link to the letter when the tab was hidden for long", async () => {
+    let answerDetail: (() => void) | undefined;
+    renderPanel();
+    await open(1);
+    server.use(
+      http.get(`${API}/:id`, async () => {
+        await new Promise<void>((resolve) => (answerDetail = resolve));
+        return undefined;
+      }),
+    );
+
+    vi.setSystemTime(Date.now() + 6 * 60_000);
+    fireEvent(window, new Event("visibilitychange"));
+
+    const refreshing = await screen.findByRole("button", { name: text.refreshingLetter });
+    expect(refreshing.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.queryByRole("link", { name: text.viewLetter })).toBeNull();
+    await waitFor(() => expect(answerDetail).toBeDefined());
+    answerDetail?.();
+    expect(await screen.findByRole("link", { name: text.viewLetter })).toBeTruthy();
+    expect(detailRequests).toBe(2);
+  });
+
   it("does not take the focus from the note while it is written", async () => {
     renderPanel();
     await open(1);
@@ -200,11 +282,26 @@ describe("an open application", () => {
   });
 
   it("is approved without a note and leaves the list", async () => {
+    let decide = () => {};
+    server.use(
+      http.post(`${API}/:id/approve`, async () => {
+        await new Promise<void>((resolve) => (decide = resolve));
+        return undefined;
+      }),
+    );
     renderPanel();
     const heading = await open(1);
     button(text.approve).focus();
 
     fireEvent.click(button(text.approve));
+    const approving = await screen.findByRole("button", { name: text.approving });
+    expect(document.activeElement).toBe(approving);
+    fireEvent.click(approving);
+    fireEvent.click(button(text.reject));
+    await waitFor(() => {
+      decide();
+      expect(sent).toHaveLength(1);
+    });
 
     const result = await screen.findByText(text.approved.replace("{day}", "12 თებერვალი"));
     expect(result.closest("[aria-live=polite]")).toBeTruthy();
@@ -251,12 +348,17 @@ describe("an open application", () => {
     renderPanel();
     await open(1);
     fireEvent.change(screen.getByLabelText(text.note), { target: { value: NOTE } });
+    button(text.approve).focus();
 
     fireEvent.click(button(text.approve));
 
-    await screen.findByText(message);
-    expect(screen.getByLabelText<HTMLTextAreaElement>(text.note).value).toBe(NOTE);
-    await waitFor(() => expect(button(text.approve).disabled).toBe(false));
+    const note = await screen.findByText(message);
+    // The error is next to the buttons, below the note.
+    const field = screen.getByLabelText<HTMLTextAreaElement>(text.note);
+    expect(field.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(field.value).toBe(NOTE);
+    await waitFor(() => expect(button(text.approve).getAttribute("aria-disabled")).toBeNull());
+    expect(document.activeElement).toBe(button(text.approve));
   });
 
   it("shows the decision of another operator who was faster", async () => {

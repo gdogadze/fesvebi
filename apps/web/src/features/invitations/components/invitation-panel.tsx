@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { ActionButton } from "@/components/action-button";
 import { LoadFailure } from "@/components/load-failure";
 import { Note } from "@/components/note";
 import { Button } from "@/components/ui/button";
@@ -22,10 +23,9 @@ import { apiErrorCode, useApiErrorText } from "@/lib/api-error";
 import { authClient } from "@/lib/auth-client";
 
 const SCHOOL_PATH = "/school";
-const MAX_RETRIES = 3;
 
-/** Answers that trying again does not change. */
-const FINAL_ERRORS: (string | undefined)[] = [
+/** Answers that explain themselves instead of the invitation. */
+const REFUSALS: (string | undefined)[] = [
   INVITATION_NOT_FOUND,
   INVITATION_EMAIL_MISMATCH,
   INVITATION_ALREADY_ACCEPTED,
@@ -33,7 +33,7 @@ const FINAL_ERRORS: (string | undefined)[] = [
   SCHOOL_MEMBER_EXISTS,
 ];
 
-const isFinal = (error: unknown) => FINAL_ERRORS.includes(apiErrorCode(error));
+const isRefused = (error: unknown) => REFUSALS.includes(apiErrorCode(error));
 
 /** Shows an invitation to a school and accepts it, once the visitor is signed in. */
 export function InvitationPanel({ token }: { token: string }) {
@@ -45,7 +45,9 @@ export function InvitationPanel({ token }: { token: string }) {
     if (session) {
       return <Invitation token={token} email={session.user.email} loginPath={loginPath} />;
     }
-    if (error) return <LoadFailure message={t("loadFailed")} retry={() => void refetch()} />;
+    if (error) {
+      return <LoadFailure error={error} fallback={t("loadFailed")} retry={() => void refetch()} />;
+    }
     if (isPending) return <p>{t("loading")}</p>;
     return (
       <>
@@ -76,10 +78,7 @@ function Invitation({ token, email, loginPath }: InvitationProps) {
   const router = useRouter();
   const [isAccepting, setIsAccepting] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
-  const { data, error, refetch } = useInvitationsFind(
-    { token },
-    { query: { retry: (failures, reason) => !isFinal(reason) && failures < MAX_RETRIES } },
-  );
+  const { data, error, refetch } = useInvitationsFind({ token });
 
   async function accept() {
     setIsAccepting(true);
@@ -87,7 +86,7 @@ function Invitation({ token, email, loginPath }: InvitationProps) {
     const errorCode = await failureOf(
       authClient.organization.acceptInvitation({ invitationId: token }),
     );
-    // The button stays disabled while the panel opens.
+    // The button stays blocked while the panel opens.
     if (!errorCode) return router.replace(SCHOOL_PATH);
     // The invitation may have expired or been accepted meanwhile, and then it says so itself.
     await refetch();
@@ -95,7 +94,7 @@ function Invitation({ token, email, loginPath }: InvitationProps) {
     setIsAccepting(false);
   }
 
-  if (error && isFinal(error)) {
+  if (error && isRefused(error)) {
     const code = apiErrorCode(error);
     return (
       <>
@@ -115,7 +114,8 @@ function Invitation({ token, email, loginPath }: InvitationProps) {
     if (!error) return <p>{t("invitation.loading")}</p>;
     return (
       <LoadFailure
-        message={apiErrorText(error, t("invitation.loadFailed"))}
+        error={error}
+        fallback={t("invitation.loadFailed")}
         retry={() => void refetch()}
       />
     );
@@ -133,9 +133,9 @@ function Invitation({ token, email, loginPath }: InvitationProps) {
         </div>
       </dl>
       <p className="wrap-anywhere">{t("invitation.account", { email })}</p>
-      <Button size="lg" disabled={isAccepting} onClick={() => void accept()}>
+      <ActionButton size="lg" isBlocked={isAccepting} onClick={() => void accept()}>
         {t(isAccepting ? "invitation.accepting" : "invitation.accept")}
-      </Button>
+      </ActionButton>
       {hasFailed && <Note variant="warning">{t("invitation.acceptFailed")}</Note>}
     </>
   );
@@ -147,9 +147,9 @@ function ChangeAccount({ email, onSignedOut }: { email: string; onSignedOut: () 
   return (
     <>
       <p className="wrap-anywhere">{t("account", { email })}</p>
-      <Button variant="outline" size="lg" disabled={isPending} onClick={signOut}>
+      <ActionButton variant="outline" size="lg" isBlocked={isPending} onClick={signOut}>
         {t("changeAccount")}
-      </Button>
+      </ActionButton>
       {hasFailed && <Note variant="warning">{t("signOutFailed")}</Note>}
     </>
   );

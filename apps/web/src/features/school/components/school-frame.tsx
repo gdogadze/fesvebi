@@ -1,15 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { LoadFailure } from "@/components/load-failure";
 import { Note } from "@/components/note";
-import { PanelFrame } from "@/components/panel-frame";
-import { QueryProvider } from "@/components/query-provider";
+import { isWithin, PanelFrame } from "@/components/panel-frame";
 import { LOGIN_PATH, withCallback } from "@/features/auth/callback-path";
 import { PanelSignOut } from "@/features/auth/components/panel-sign-out";
+import { QueryProvider } from "@/features/auth/components/query-provider";
 import { failureOf } from "@/features/auth/failure-of";
 import { SchoolChoice } from "@/features/school/components/school-choice";
 import { SuspensionNote } from "@/features/school/components/suspension-note";
@@ -21,7 +21,11 @@ import { authClient } from "@/lib/auth-client";
 export function SchoolFrame({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const router = useRouter();
-  const [isChoosing, setIsChoosing] = useState(false);
+  const pathname = usePathname();
+  // The page on which the user has asked for another school.
+  const [choosingAt, setChoosingAt] = useState<string | null>(null);
+  // Going to a page, also with the Back button, takes the choice away.
+  if (choosingAt !== null && choosingAt !== pathname) setChoosingAt(null);
   const [departures, setDepartures] = useState(0);
   const { data, error, refetch } = useQuery({
     queryKey: ["school-context"],
@@ -29,6 +33,14 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
   });
   const active = data?.active ?? null;
   const isSignedOut = data === null;
+  const isAdmin = active?.role === "SCHOOL_ADMIN";
+  // The ticket of each page adds its item.
+  const adminPages = [
+    { href: "/school/members", label: t("schoolMembers.title") },
+    { href: "/school/recipients", label: t("recipients.title") },
+    { href: "/school/settings", label: t("schoolProfile.title") },
+  ];
+  const refusedPage = isAdmin ? undefined : adminPages.find(({ href }) => isWithin(pathname, href));
 
   useEffect(() => {
     if (!isSignedOut) return;
@@ -56,7 +68,7 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
       // The open page can belong to the previous school.
       if (active) router.push("/school");
     }
-    setIsChoosing(false);
+    setChoosingAt(null);
     // The list is gone together with the focused button.
     document.getElementById("content")?.focus();
     return true;
@@ -65,7 +77,9 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
   function content() {
     if (!data) {
       if (!error) return null;
-      return <LoadFailure message={t("school.loadFailed")} retry={() => void refetch()} />;
+      return (
+        <LoadFailure error={error} fallback={t("school.loadFailed")} retry={() => void refetch()} />
+      );
     }
     if (data.schools.length === 0) {
       return (
@@ -75,8 +89,16 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
         </>
       );
     }
-    if (!active || isChoosing) {
+    if (!active || choosingAt !== null) {
       return <SchoolChoice schools={data.schools} activeId={active?.id} onChoose={choose} />;
+    }
+    if (refusedPage) {
+      return (
+        <>
+          <h1 className="text-[32px] leading-tight font-bold">{refusedPage.label}</h1>
+          <Note variant="warning">{t("errors.FORBIDDEN")}</Note>
+        </>
+      );
     }
     // Nothing that was loaded for one school may show in another.
     return (
@@ -94,19 +116,11 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
       subtitle={active ? t(`schoolRoles.${active.role}`) : undefined}
       action={
         active && data && data.schools.length > 1
-          ? { label: t("school.change"), onClick: () => setIsChoosing(true) }
+          ? { label: t("school.change"), onClick: () => setChoosingAt(pathname) }
           : undefined
       }
-      // The ticket of each page adds its item.
-      items={
-        active?.role === "SCHOOL_ADMIN"
-          ? [
-              { href: "/school/members", label: t("schoolMembers.title") },
-              { href: "/school/recipients", label: t("recipients.title") },
-              { href: "/school/settings", label: t("schoolProfile.title") },
-            ]
-          : []
-      }
+      items={isAdmin ? adminPages : []}
+      onNavigate={() => setChoosingAt(null)}
       signOut={<PanelSignOut />}
     >
       <p role="status" className={isLoading ? undefined : "sr-only"}>

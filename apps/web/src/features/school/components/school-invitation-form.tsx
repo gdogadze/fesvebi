@@ -11,9 +11,9 @@ import { useTranslations } from "next-intl";
 import { type ComponentProps, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
+import { ActionButton } from "@/components/action-button";
 import { Note } from "@/components/note";
 import { TextField } from "@/components/text-field";
-import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { apiErrorCode, useApiErrorText } from "@/lib/api-error";
@@ -29,23 +29,26 @@ const USUAL_ROLE: SchoolRole = "SCHOOL_ACCOUNTANT";
 
 interface SchoolInvitationFormProps {
   invite: (invitation: SchoolInvitation) => Promise<{ email: string }>;
-  onSent: () => void;
+  /** The address of the last invitation, until another action makes the note about it outdated. */
+  sentTo: string | null;
+  /** Receives `null` when a new invitation is on its way. */
+  onSentToChange: (email: string | null) => void;
   /** The only role that can be invited. Without it the form asks for one. */
   onlyRole?: SchoolRole;
   /** Next to another filled button this one is an outline. */
-  buttonVariant?: ComponentProps<typeof Button>["variant"];
+  buttonVariant?: ComponentProps<typeof ActionButton>["variant"];
 }
 
 /** Invites someone to a school. */
 export function SchoolInvitationForm({
   invite,
-  onSent,
+  sentTo,
+  onSentToChange,
   onlyRole,
   buttonVariant,
 }: SchoolInvitationFormProps) {
   const t = useTranslations();
   const apiErrorText = useApiErrorText();
-  const [sentTo, setSentTo] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const { register, handleSubmit, setError, reset, formState } = useForm({
     resolver: zodResolver(schoolInvitationSchema),
@@ -60,13 +63,12 @@ export function SchoolInvitationForm({
   }
 
   async function send(invitation: SchoolInvitation) {
-    setSentTo(null);
+    onSentToChange(null);
     setFailure(null);
     try {
       const { email } = await invite(invitation);
       reset();
-      setSentTo(email);
-      onSent();
+      onSentToChange(email);
     } catch (error) {
       const refusal = emailRefusal(apiErrorCode(error));
       if (refusal) return setError("email", { type: refusal }, { shouldFocus: true });
@@ -104,9 +106,9 @@ export function SchoolInvitationForm({
         </Field>
       )}
       <div>
-        <Button type="submit" variant={buttonVariant} disabled={isSubmitting}>
+        <ActionButton type="submit" variant={buttonVariant} isBlocked={isSubmitting}>
           {t(isSubmitting ? "schoolMembers.sending" : "schoolMembers.send")}
-        </Button>
+        </ActionButton>
         <div aria-live="polite">
           {failure && (
             <div className="pt-5">

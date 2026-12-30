@@ -4,8 +4,8 @@ import { backupCodeSchema, totpCodeSchema } from "@fesvebi/shared/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
+import { ActionButton } from "@/components/action-button";
 import { FieldErrorText } from "@/components/field-error-text";
-import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { failureOf } from "@/features/auth/failure-of";
@@ -18,6 +18,8 @@ const KINDS = {
     label: "totpLabel",
     invalid: "totpInvalid",
     inputMode: "numeric",
+    autoComplete: "one-time-code",
+    className: "tabular-nums",
   },
   backup: {
     schema: backupCodeSchema,
@@ -25,6 +27,9 @@ const KINDS = {
     label: "backupLabel",
     invalid: "backupInvalid",
     inputMode: "text",
+    // A phone would offer the code of the app or of a message.
+    autoComplete: "off",
+    className: "font-mono",
   },
 } as const;
 
@@ -47,7 +52,7 @@ interface TwoFactorCodeFormProps {
 
 export function TwoFactorCodeForm({ kind, onPassed }: TwoFactorCodeFormProps) {
   const t = useTranslations();
-  const { schema, verify, label, invalid, inputMode } = KINDS[kind];
+  const { schema, verify, label, invalid, ...input } = KINDS[kind];
   const { register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { code: "" },
@@ -76,11 +81,9 @@ export function TwoFactorCodeForm({ kind, onPassed }: TwoFactorCodeFormProps) {
         <Input
           id="code"
           type="text"
-          inputMode={inputMode}
-          autoComplete="one-time-code"
           autoCapitalize="none"
           spellCheck={false}
-          className="tabular-nums"
+          {...input}
           aria-invalid={Boolean(error)}
           aria-describedby={error && "code-error"}
           {...register("code")}
@@ -92,9 +95,9 @@ export function TwoFactorCodeForm({ kind, onPassed }: TwoFactorCodeFormProps) {
           </FieldErrorText>
         )}
       </Field>
-      <Button type="submit" size="lg" disabled={formState.isSubmitting}>
+      <ActionButton type="submit" size="lg" isBlocked={formState.isSubmitting}>
         {t(formState.isSubmitting ? "twoFactor.confirming" : "twoFactor.confirm")}
-      </Button>
+      </ActionButton>
     </form>
   );
 }

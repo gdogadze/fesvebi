@@ -30,7 +30,11 @@ export function LoginPanel({ callbackPath, initialError }: LoginFormProps) {
       {session ? (
         <SignedIn
           email={session.user.email}
-          needsTwoFactor={session.user.platformRole === "OPERATOR" && !isTwoFactorVerified(session)}
+          operator={
+            session.user.platformRole === "OPERATOR"
+              ? { isVerified: isTwoFactorVerified(session) }
+              : undefined
+          }
           onSignedOut={() => setEndedSessionId(session.session.id)}
         />
       ) : (

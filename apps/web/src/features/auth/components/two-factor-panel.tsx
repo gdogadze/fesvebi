@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { LoadFailure } from "@/components/load-failure";
 import { Note } from "@/components/note";
 import { Button } from "@/components/ui/button";
 import { LOGIN_PATH, TWO_FACTOR_PATH, withCallback } from "@/features/auth/callback-path";
@@ -36,14 +37,11 @@ export function TwoFactorPanel({ callbackPath }: TwoFactorPanelProps) {
 
   if (!data && error) {
     return (
-      <>
-        <div role="alert">
-          <Note variant="warning">{t("twoFactor.loadFailed")}</Note>
-        </div>
-        <Button size="lg" onClick={() => void refetch()}>
-          {t("twoFactor.retry")}
-        </Button>
-      </>
+      <LoadFailure
+        error={error}
+        fallback={t("twoFactor.loadFailed")}
+        retry={() => void refetch()}
+      />
     );
   }
   if (!data || nextPath) return <p role="status">{t("twoFactor.loading")}</p>;

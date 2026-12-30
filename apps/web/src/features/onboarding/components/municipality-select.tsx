@@ -25,6 +25,11 @@ export function MunicipalitySelect({
 }: MunicipalitySelectProps) {
   const t = useTranslations("municipality");
   const { data, isPending, isError, refetch } = useMunicipalitiesList();
+  /** The button is gone when the list loads again, so the focus moves to the select. */
+  function retry() {
+    document.getElementById(id)?.focus();
+    void refetch();
+  }
   const shownError = isError ? t("loadFailed") : error;
 
   return (
@@ -47,7 +52,7 @@ export function MunicipalitySelect({
       </NativeSelect>
       {shownError && <FieldErrorText id={`${id}-error`}>{shownError}</FieldErrorText>}
       {isError && (
-        <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
+        <Button type="button" variant="outline" size="sm" onClick={retry}>
           {t("retry")}
         </Button>
       )}

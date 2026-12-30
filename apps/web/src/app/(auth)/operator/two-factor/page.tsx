@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { toCallbackPath } from "@/features/auth/callback-path";
+import { PageTitle } from "@/components/page-title";
+import { OPERATOR_PATH, toCallbackPath } from "@/features/auth/callback-path";
 import { TwoFactorPanel } from "@/features/auth/components/two-factor-panel";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,8 +18,8 @@ export default async function TwoFactorPage({ searchParams }: TwoFactorPageProps
   const { callbackURL } = await searchParams;
   return (
     <div className="flex max-w-160 flex-col gap-4.5 text-[17px]">
-      <h1 className="text-4xl leading-[1.15] font-bold tracking-[-0.01em]">{t("title")}</h1>
-      <TwoFactorPanel callbackPath={toCallbackPath(callbackURL)} />
+      <PageTitle>{t("title")}</PageTitle>
+      <TwoFactorPanel callbackPath={toCallbackPath(callbackURL, OPERATOR_PATH)} />
     </div>
   );
 }

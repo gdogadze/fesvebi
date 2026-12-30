@@ -3,9 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import { NextIntlClientProvider } from "next-intl";
-import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
-import { OperatorQueryProvider } from "@/features/auth/components/operator-query-provider";
+import { QueryProvider } from "@/features/auth/components/query-provider";
 import { SuggestionPanel } from "./suggestion-panel";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
@@ -41,6 +41,13 @@ const server = setupServer(
   ),
 );
 
+// The day of the test data, so its dates need no year. Only the clock is fake, not the timers.
+beforeEach(
+  () => void vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-02-12T08:00:00.000Z") }),
+);
+
+afterEach(() => void vi.useRealTimers());
+
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 
 afterEach(() => {
@@ -53,9 +60,9 @@ afterAll(() => server.close());
 function renderPanel() {
   render(
     <NextIntlClientProvider locale="ka" messages={messages} timeZone="Asia/Tbilisi">
-      <OperatorQueryProvider>
+      <QueryProvider>
         <SuggestionPanel />
-      </OperatorQueryProvider>
+      </QueryProvider>
     </NextIntlClientProvider>,
   );
 }
@@ -101,6 +108,13 @@ it("shows what the visitor sent, moves the focus there and leaves out empty rows
 
   expect(document.activeElement).toBe(screen.getByRole("heading", { name: SHORT.schoolName }));
   expect(details()).toEqual(["7 იანვარი"]);
+});
+
+it("adds the year to a day of another year", async () => {
+  vi.setSystemTime(new Date("2028-01-02T08:00:00.000Z"));
+  renderPanel();
+
+  await screen.findByText("სატესტო მუნიციპალიტეტი, 10 იანვარი, 2027");
 });
 
 it("says when there is nothing", async () => {

@@ -95,14 +95,17 @@ describe("LoginPanel", () => {
     answers["/sign-in/magic-link"] = () => new Promise((resolve) => (finish = resolve));
     await renderPanel();
 
+    screen.getByRole("button", { name: login.sendLink }).focus();
     submitEmail(EMAIL);
 
-    const button = await screen.findByRole<HTMLButtonElement>("button", { name: login.sending });
-    expect(button.disabled).toBe(true);
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: login.google }).disabled).toBe(
-      true,
-    );
+    const button = await screen.findByRole("button", { name: login.sending });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    fireEvent.click(screen.getByRole("button", { name: login.google }));
     await waitFor(() => expect(requestsTo("/sign-in/magic-link")).toHaveLength(1));
+    await settle();
+    expect(requests.filter(({ path }) => path.startsWith("/sign-in"))).toHaveLength(1);
     finish(Response.json({ status: true }));
     await screen.findByRole("button", { name: login.sendLink });
   });
@@ -145,18 +148,18 @@ describe("LoginPanel", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("stays disabled while Google's page opens, but not when Back restores it", async () => {
+  it("stays blocked while Google's page opens, but not when Back restores it", async () => {
     answers["/sign-in/social"] = () => Response.json({ url: "https://accounts.google.com" });
     await renderPanel();
-    const button = screen.getByRole<HTMLButtonElement>("button", { name: login.google });
+    const button = screen.getByRole("button", { name: login.google });
 
     fireEvent.click(button);
     await waitFor(() => expect(requestsTo("/sign-in/social")).toHaveLength(1));
     await settle();
-    expect(button.disabled).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
 
     fireEvent(window, Object.assign(new Event("pageshow"), { persisted: true }));
-    expect(button.disabled).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBeNull();
   });
 
   it("shows who is signed in and returns to the form after signing out", async () => {
@@ -181,15 +184,20 @@ describe("LoginPanel", () => {
   });
 
   it.each([
-    ["an operator who has not passed 2FA", { platformRole: "OPERATOR" }, {}, true],
     [
-      "an operator who has passed it",
+      "an operator who has not passed 2FA to that step",
+      { platformRole: "OPERATOR" },
+      {},
+      [login.twoFactor, "/operator/two-factor"],
+    ],
+    [
+      "an operator who has passed it to the panel",
       { platformRole: "OPERATOR", twoFactorEnabled: true },
       { twoFactorVerified: true },
-      false,
+      [login.operatorPanel, "/operator/applications"],
     ],
-    ["a donor", { platformRole: null }, {}, false],
-  ])("offers the 2FA step only when it is needed: %s", async (_name, user, session, isOffered) => {
+    ["a donor nowhere", { platformRole: null }, {}, null],
+  ])("leads %s", async (_name, user, session, target) => {
     answers["/get-session"] = () =>
       Response.json({
         session: { id: "1", ...session },
@@ -198,8 +206,10 @@ describe("LoginPanel", () => {
     await renderPanel();
 
     await screen.findByRole("button", { name: login.signOut });
-    const link = screen.queryByRole("link", { name: login.twoFactor });
-    expect(link?.getAttribute("href")).toBe(isOffered ? "/operator/two-factor" : undefined);
+    const links = screen
+      .queryAllByRole("link")
+      .map((link) => [link.textContent, link.getAttribute("href")]);
+    expect(links).toEqual(target ? [target] : []);
   });
 
   it("returns to the form after signing out even if the session cannot be reloaded", async () => {
@@ -214,11 +224,11 @@ describe("LoginPanel", () => {
     };
     await renderPanel();
 
-    const button = await screen.findByRole<HTMLButtonElement>("button", { name: login.signOut });
+    const button = await screen.findByRole("button", { name: login.signOut });
     fireEvent.click(button);
 
     expect(await screen.findByLabelText(login.email)).toBeTruthy();
-    expect(button.disabled).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     await waitFor(() => expect(requestsTo("/get-session").length).toBeGreaterThan(1));
     await settle();
     expect(screen.queryByText(login.signedInTitle)).toBeNull();
@@ -233,8 +243,8 @@ describe("LoginPanel", () => {
     fireEvent.click(await screen.findByRole("button", { name: login.signOut }));
 
     await waitFor(() => expect(liveText()).toBe(login.signOutFailed));
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: login.signOut }).disabled).toBe(
-      false,
-    );
+    expect(
+      screen.getByRole("button", { name: login.signOut }).getAttribute("aria-disabled"),
+    ).toBeNull();
   });
 });

@@ -1,6 +1,5 @@
 "use client";
 
-import { Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -16,12 +15,26 @@ interface PanelFrameProps {
   /** Changes who or where: a button under the subtitle. */
   action?: { label: string; onClick: () => void };
   items: { href: string; label: string }[];
+  /** An item was chosen, also the one of the page that is already open. */
+  onNavigate?: () => void;
   signOut: ReactNode;
   children: ReactNode;
 }
 
+/** Whether the open page is the one at `href` or below it. */
+export const isWithin = (pathname: string, href: string) =>
+  pathname === href || pathname.startsWith(`${href}/`);
+
 /** The sidebar and the content of a panel. On a phone a button opens the sidebar as a menu. */
-export function PanelFrame({ title, subtitle, action, items, signOut, children }: PanelFrameProps) {
+export function PanelFrame({
+  title,
+  subtitle,
+  action,
+  items,
+  onNavigate,
+  signOut,
+  children,
+}: PanelFrameProps) {
   const t = useTranslations("panel");
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
@@ -40,7 +53,17 @@ export function PanelFrame({ title, subtitle, action, items, signOut, children }
               onClick={() => setIsOpen(!isOpen)}
               className="flex size-12 items-center justify-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:hidden"
             >
-              <Menu aria-hidden="true" className="size-6" />
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.25}
+                strokeLinecap="round"
+                className="size-6"
+              >
+                <path d="M4 8h16M4 16h16" />
+              </svg>
             </button>
           </div>
           <div
@@ -66,29 +89,34 @@ export function PanelFrame({ title, subtitle, action, items, signOut, children }
                 </button>
               )}
             </div>
-            <nav aria-label={t("nav")} className="flex flex-col gap-0.5 pr-4">
-              {items.map(({ href, label }) => {
-                const isActive = pathname === href || pathname.startsWith(`${href}/`);
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={() => setIsOpen(false)}
-                    className={cn(
-                      "flex min-h-11 items-center gap-3 rounded-r-[10px] pr-3.5 font-medium outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50",
-                      isActive && "font-bold text-primary",
-                    )}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={cn("h-7 w-2.5 rounded-r-[5px]", isActive && "bg-primary")}
-                    />
-                    {label}
-                  </Link>
-                );
-              })}
-            </nav>
+            {items.length > 0 && (
+              <nav aria-label={t("nav")} className="flex flex-col gap-0.5 pr-4">
+                {items.map(({ href, label }) => {
+                  const isActive = isWithin(pathname, href);
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      aria-current={isActive ? "page" : undefined}
+                      onClick={() => {
+                        setIsOpen(false);
+                        onNavigate?.();
+                      }}
+                      className={cn(
+                        "flex min-h-11 items-center gap-3 rounded-r-[10px] pr-3.5 font-medium outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50",
+                        isActive && "font-bold text-primary",
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn("h-7 w-2.5 rounded-r-[5px]", isActive && "bg-primary")}
+                      />
+                      {label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
             <div className="px-6 lg:mt-auto lg:px-5.5">{signOut}</div>
           </div>
         </div>

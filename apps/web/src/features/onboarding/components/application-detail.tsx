@@ -12,40 +12,92 @@ import { APPLICATION_ALREADY_REVIEWED } from "@fesvebi/shared/school-application
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
+import { ActionButton } from "@/components/action-button";
 import { DetailRow, ItemDetail } from "@/components/item-detail";
 import { LoadFailure } from "@/components/load-failure";
 import { Note } from "@/components/note";
 import { ApplicationReviewForm } from "@/features/onboarding/components/application-review-form";
 import { apiErrorCode, useApiErrorText } from "@/lib/api-error";
+import { focusOnMountIfLost } from "@/lib/focus-on-mount";
 import { useFormatDay } from "@/lib/format-day";
 
 /** The link to the letter works for 5 minutes, so an open application gets a new one before that. */
 const LETTER_REFRESH_MS = 4 * 60 * 1_000;
+/** From here on the link may stop working while it opens. */
+const LETTER_LIFETIME_MS = 4.5 * 60 * 1_000;
 
 export function ApplicationDetail({ id }: { id: string }) {
   const t = useTranslations("applicationReview");
-  const apiErrorText = useApiErrorText();
-  const { data, error, refetch } = useOperatorApplicationsDetail(id, {
+  const { data, error, refetch, isStale, isFetching } = useOperatorApplicationsDetail(id, {
     query: {
-      staleTime: LETTER_REFRESH_MS,
+      staleTime: LETTER_LIFETIME_MS,
       refetchInterval: LETTER_REFRESH_MS,
+      // The interval does not run in a hidden tab.
+      refetchOnWindowFocus: ({ state }) =>
+        Date.now() - state.dataUpdatedAt >= LETTER_REFRESH_MS && "always",
       // A kept copy would show a link that no longer works.
       gcTime: 0,
     },
   });
 
-  if (data) return <Application application={data} />;
-  if (error) {
+  const reload = () => void refetch();
+  if (data) {
     return (
-      <LoadFailure message={apiErrorText(error, t("loadFailed"))} retry={() => void refetch()} />
+      <Application
+        application={data}
+        letter={
+          <Letter
+            url={data.letterUrl}
+            isExpired={isStale}
+            isRefreshing={isFetching}
+            onRefresh={reload}
+          />
+        }
+      />
     );
   }
+  if (error) return <LoadFailure error={error} fallback={t("loadFailed")} retry={reload} />;
   return <p role="status">{t("loading")}</p>;
 }
 
-function Application({ application }: { application: ApplicationDetailDtoOutput }) {
-  const { id, status, schoolName, municipality, contactPhone, letterUrl } = application;
+interface LetterProps {
+  url: string;
+  isExpired: boolean;
+  isRefreshing: boolean;
+  onRefresh: () => void;
+}
+
+/** The link to the letter, or a button that gets a new one while the old one may not work. */
+function Letter({ url, isExpired, isRefreshing, onRefresh }: LetterProps) {
+  const t = useTranslations("applicationReview");
+  if (isExpired) {
+    return (
+      <ActionButton variant="outline" size="sm" isBlocked={isRefreshing} onClick={onRefresh}>
+        {t(isRefreshing ? "refreshingLetter" : "refreshLetter")}
+      </ActionButton>
+    );
+  }
+  return (
+    <a
+      ref={focusOnMountIfLost}
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex min-h-11 items-center rounded font-semibold text-primary underline outline-none hover:text-primary-hover focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      {t("viewLetter")}
+    </a>
+  );
+}
+
+interface ApplicationProps {
+  application: ApplicationDetailDtoOutput;
+  letter: ReactNode;
+}
+
+function Application({ application, letter }: ApplicationProps) {
+  const { id, status, schoolName, municipality, contactPhone } = application;
   const t = useTranslations("applicationReview");
   const apiErrorText = useApiErrorText();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -54,7 +106,7 @@ function Application({ application }: { application: ApplicationDetailDtoOutput 
   // The operator has just chosen this application. On a phone it is below the list.
   useEffect(() => headingRef.current?.focus(), []);
 
-  /** The buttons stay disabled until the result is on the page. */
+  /** The buttons stay blocked until the result is on the page. */
   async function showResult() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: getOperatorApplicationsDetailQueryKey(id) }),
@@ -71,7 +123,9 @@ function Application({ application }: { application: ApplicationDetailDtoOutput 
   };
   const approval = useOperatorApplicationsApprove({ mutation });
   const rejection = useOperatorApplicationsReject({ mutation });
-  const failure = approval.error ?? rejection.error;
+  const error = approval.error ?? rejection.error;
+  const failure = error === null ? null : apiErrorText(error, t("failed"));
+  const isOpen = status === "SUBMITTED";
 
   function approve() {
     rejection.reset();
@@ -92,35 +146,33 @@ function Application({ application }: { application: ApplicationDetailDtoOutput 
           <DetailRow name={t("contactName")}>{application.contactName}</DetailRow>
           <DetailRow name={t("contactEmail")}>{application.contactEmail}</DetailRow>
           {contactPhone && <DetailRow name={t("contactPhone")}>{contactPhone}</DetailRow>}
-          <DetailRow name={t("letter")}>
-            <a
-              href={letterUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded font-semibold text-primary underline outline-none hover:text-primary-hover focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {t("viewLetter")}
-            </a>
-          </DetailRow>
+          <DetailRow name={t("letter")}>{letter}</DetailRow>
         </dl>
         <div aria-live="polite">
-          {failure !== null && (
+          {/* Someone else has decided meanwhile. */}
+          {!isOpen && failure && (
             <div className="pt-5">
-              <Note variant="warning">{apiErrorText(failure, t("failed"))}</Note>
+              <Note variant="warning">{failure}</Note>
             </div>
           )}
-          {status !== "SUBMITTED" && <Decision application={application} />}
+          {!isOpen && <Decision application={application} />}
         </div>
       </div>
-      {status === "SUBMITTED" && (
+      {isOpen && (
         <ApplicationReviewForm
-          isPending={approval.isPending || rejection.isPending}
+          pending={pendingDecision(approval.isPending, rejection.isPending)}
+          failure={failure}
           onApprove={approve}
           onReject={reject}
         />
       )}
     </ItemDetail>
   );
+}
+
+function pendingDecision(isApproving: boolean, isRejecting: boolean) {
+  if (isApproving) return "approve";
+  return isRejecting ? "reject" : null;
 }
 
 function Decision({ application }: { application: ApplicationDetailDtoOutput }) {

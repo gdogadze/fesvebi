@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Note } from "@/components/note";
 import type { MemberSchool } from "@/features/school/load-school-context";
+import { blockable } from "@/lib/blockable";
 
 interface SchoolChoiceProps {
   schools: MemberSchool[];
@@ -46,9 +47,8 @@ export function SchoolChoice({ schools, activeId, onChoose }: SchoolChoiceProps)
             <button
               type="button"
               aria-current={id === activeId ? "true" : undefined}
-              disabled={isPending}
-              onClick={() => void choose(id)}
-              className="w-full rounded-2xl border px-5 py-4 text-left wrap-anywhere outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+              {...blockable(isPending, () => void choose(id))}
+              className="w-full rounded-2xl border px-5 py-4 text-left wrap-anywhere outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:opacity-50"
             >
               <strong className="block text-[17px]">{name}</strong>
               {id === activeId && (

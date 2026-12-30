@@ -4,12 +4,12 @@ import { type RecipientDetailDtoOutput, useOperatorRecipientsVerify } from "@fes
 import { formatIban } from "@fesvebi/shared/iban";
 import { RECIPIENT_CHANGED } from "@fesvebi/shared/recipient";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
-import { Note } from "@/components/note";
+import { useState } from "react";
+import { type Outcome, OutcomeNote } from "@/components/outcome-note";
 import { QuestionDialog } from "@/components/question-dialog";
 import { Button } from "@/components/ui/button";
 import { RecipientDetails } from "@/features/recipients/components/recipient-details";
-import { apiErrorCode, useApiErrorText } from "@/lib/api-error";
+import { apiErrorCode } from "@/lib/api-error";
 
 interface OperatorRecipientsProps {
   recipients: RecipientDetailDtoOutput[];
@@ -21,23 +21,26 @@ interface OperatorRecipientsProps {
 /** The bank details of a school in full. The operator verifies them one by one. */
 export function OperatorRecipients({ recipients, onVerified, reload }: OperatorRecipientsProps) {
   const t = useTranslations("operatorSchools");
-  const apiErrorText = useApiErrorText();
+  const tErrors = useTranslations("errors");
   const verification = useOperatorRecipientsVerify();
-  const [outcome, setOutcome] = useState<{ text: string; hasFailed?: boolean } | null>(null);
-  const outcomeRef = useRef<HTMLDivElement>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [known, setKnown] = useState(recipients);
 
-  // The dialog is gone together with the button that opened it.
-  useEffect(() => {
-    if (outcome) outcomeRef.current?.focus();
-  }, [outcome]);
+  // The school can change its details at any time, also while the operator reads them.
+  if (known !== recipients) {
+    setKnown(recipients);
+    if (hasNewRevision(known, recipients)) {
+      setOutcome({ text: tErrors(RECIPIENT_CHANGED), hasFailed: true, isUnasked: true });
+    }
+  }
 
   async function verify({ id, revision, legalName: name }: RecipientDetailDtoOutput) {
     try {
       onVerified(await verification.mutateAsync({ id, data: { revision } }));
       setOutcome({ text: t("verification.done", { name }) });
     } catch (error) {
+      // The new details bring their own warning, and close the question about the old ones.
       if (apiErrorCode(error) !== RECIPIENT_CHANGED || (await reload()).isError) throw error;
-      setOutcome({ text: apiErrorText(error, t("verification.failed")), hasFailed: true });
     }
   }
 
@@ -46,9 +49,7 @@ export function OperatorRecipients({ recipients, onVerified, reload }: OperatorR
   }
   return (
     <>
-      <div ref={outcomeRef} tabIndex={-1} className="outline-none empty:hidden">
-        {outcome && <Note variant={outcome.hasFailed ? "warning" : "info"}>{outcome.text}</Note>}
-      </div>
+      <OutcomeNote outcome={outcome} />
       <ul aria-label={t("recipients")} className="flex flex-col gap-7">
         {recipients.map((recipient) => (
           <li key={recipient.id} className="flex flex-col gap-3">
@@ -86,4 +87,10 @@ export function OperatorRecipients({ recipients, onVerified, reload }: OperatorR
       </ul>
     </>
   );
+}
+
+/** Whether the details of a recipient that was already here have changed. */
+function hasNewRevision(before: RecipientDetailDtoOutput[], now: RecipientDetailDtoOutput[]) {
+  const revisions = new Map(before.map(({ id, revision }) => [id, revision]));
+  return now.some(({ id, revision }) => revisions.has(id) && revisions.get(id) !== revision);
 }

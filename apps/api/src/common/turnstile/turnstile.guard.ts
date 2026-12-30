@@ -4,7 +4,7 @@ import {
   ForbiddenException,
   Injectable,
 } from "@nestjs/common";
-import { TURNSTILE_TOKEN_HEADER } from "@fesvebi/shared/turnstile";
+import { TURNSTILE_FAILED, TURNSTILE_TOKEN_HEADER } from "@fesvebi/shared/turnstile";
 import type { Request } from "express";
 import type { GuardedRequest } from "../guards/request-session";
 import { TurnstileService } from "./turnstile.service";
@@ -17,7 +17,7 @@ export class TurnstileGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const token = context.switchToHttp().getRequest<Request>().get(TURNSTILE_TOKEN_HEADER);
     if (!token || !(await this.turnstile.verify(token))) {
-      throw new ForbiddenException({ code: "TURNSTILE_FAILED" });
+      throw new ForbiddenException({ code: TURNSTILE_FAILED });
     }
     return true;
   }

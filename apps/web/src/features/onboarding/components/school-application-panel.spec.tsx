@@ -7,7 +7,9 @@ import { setupServer } from "msw/node";
 import { NextIntlClientProvider } from "next-intl";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/ka.json";
-import { QueryProvider } from "@/components/query-provider";
+import { QueryProvider } from "@/features/auth/components/query-provider";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 
 const { schoolApplication: text, municipality, fileUpload, errors } = messages;
 const API = `${location.origin}/api/v1`;
@@ -63,12 +65,14 @@ const server = setupServer(
 /** Cloudflare's script. It gives a new token on start and after every reset. */
 let tokens: number;
 let giveToken: () => void;
+let failToken: () => void;
 const turnstileApi = {
   render: (_container: HTMLElement, options: Turnstile.RenderParameters) => {
     giveToken = () => {
       tokens += 1;
       options.callback?.(`token-${tokens}`);
     };
+    failToken = () => void options["error-callback"]?.("300010");
     return "widget";
   },
   reset: () => void setTimeout(() => giveToken()),
@@ -216,18 +220,16 @@ describe("SchoolApplicationPanel", () => {
 
     await screen.findByText(fileUpload.uploading.replace("{name}", LETTER.name));
     expect(letterButton().getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: text.submit }).disabled).toBe(
-      true,
-    );
+    const submit = screen.getByRole("button", { name: text.submit });
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(submit);
     expect(sent).toEqual([]);
 
     act(() => giveToken());
 
     await uploaded();
     expect(steps()).toEqual(["presign", "put", "complete"]);
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: text.submit }).disabled).toBe(
-      false,
-    );
+    expect(submit.getAttribute("aria-disabled")).toBeNull();
   });
 
   it.each([
@@ -247,6 +249,38 @@ describe("SchoolApplicationPanel", () => {
     chooseLetter();
     await uploaded();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("gives the upload back when Turnstile is blocked", async () => {
+    vi.stubGlobal("turnstile", undefined);
+    await renderPanel({ hasToken: false });
+    await fillIn();
+
+    chooseLetter();
+
+    expect((await screen.findByRole("alert")).textContent).toBe(errors.TURNSTILE_FAILED);
+    expect(letterButton().getAttribute("aria-disabled")).toBe("false");
+    expect(screen.getByLabelText<HTMLInputElement>(text.schoolName).value).toBe("სატესტო სკოლა");
+    expect(sent).toEqual([]);
+  });
+
+  it("gives the form back when Turnstile fails after the upload", async () => {
+    vi.stubGlobal("turnstile", { ...turnstileApi, reset: () => failToken() });
+    await renderPanel();
+    await fillIn();
+    chooseLetter();
+    await uploaded();
+    const submit = screen.getByRole("button", { name: text.submit });
+    submit.focus();
+
+    send();
+
+    const note = await screen.findByText(errors.TURNSTILE_FAILED);
+    expect(note.closest("[aria-live=polite]")).toBeTruthy();
+    expect(submit.getAttribute("aria-disabled")).toBeNull();
+    expect(document.activeElement).toBe(submit);
+    expect(screen.getByLabelText<HTMLInputElement>(text.schoolName).value).toBe("სატესტო სკოლა");
+    expect(steps()).toEqual(["presign", "put", "complete"]);
   });
 
   it("asks for the letter again when the API cannot use it", async () => {

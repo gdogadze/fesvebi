@@ -13,7 +13,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/action-button";
 import { useApiErrorText } from "@/lib/api-error";
 
 interface QuestionDialogProps {
@@ -21,7 +21,11 @@ interface QuestionDialogProps {
   trigger: ReactNode;
   title: string;
   text: string;
-  action: { label: string; pending: string; variant?: ComponentProps<typeof Button>["variant"] };
+  action: {
+    label: string;
+    pending: string;
+    variant?: ComponentProps<typeof ActionButton>["variant"];
+  };
   /** Explains a failure that has no text of its own. */
   failed: string;
   /** Does what was asked about. After it the caller takes the dialog away. */
@@ -72,14 +76,14 @@ export function QuestionDialog({
           {failure && <Note variant="warning">{failure}</Note>}
         </div>
         <AlertDialogFooter>
-          <Button
+          <ActionButton
             variant={action.variant}
-            disabled={isPending}
+            isBlocked={isPending}
             onClick={() => void confirm()}
             className="sm:flex-1"
           >
             {isPending ? action.pending : action.label}
-          </Button>
+          </ActionButton>
           <AlertDialogCancel disabled={isPending}>{t("back")}</AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>

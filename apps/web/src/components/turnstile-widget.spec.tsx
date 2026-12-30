@@ -10,11 +10,13 @@ const SITE_KEY = "test-site-key";
 const WIDGET_ID = "widget-1";
 
 const api = {
-  render: vi.fn<(container: HTMLElement, options: Turnstile.RenderParameters) => string>(),
+  render:
+    vi.fn<(container: HTMLElement, options: Turnstile.RenderParameters) => string | undefined>(),
   reset: vi.fn<(widgetId: string) => void>(),
   remove: vi.fn<(widgetId: string) => void>(),
 };
 const onTokenChange = vi.fn<(token: string | null) => void>();
+const onFailure = vi.fn<() => void>();
 
 async function renderWidget() {
   // next/script remembers loaded scripts, so every test gets fresh modules.
@@ -23,7 +25,7 @@ async function renderWidget() {
   const view = render(
     <StrictMode>
       <NextIntlClientProvider locale="ka" messages={messages}>
-        <TurnstileWidget ref={ref} onTokenChange={onTokenChange} />
+        <TurnstileWidget ref={ref} onTokenChange={onTokenChange} onFailure={onFailure} />
       </NextIntlClientProvider>
     </StrictMode>,
   );
@@ -106,8 +108,11 @@ describe("TurnstileWidget", () => {
       await renderWidget();
       await finishScript("load");
       expect(alertText()).toBe("");
+      expect(onFailure).not.toHaveBeenCalled();
 
       act(() => widgetOptions()[callback]?.("300010"));
+
+      expect(onFailure).toHaveBeenCalledTimes(1);
 
       expect(alertText()).toBe(messages.turnstile.error);
       expect(onTokenChange).toHaveBeenLastCalledWith(null);
@@ -124,6 +129,20 @@ describe("TurnstileWidget", () => {
     await finishScript("error");
 
     expect(alertText()).toBe(messages.turnstile.error);
+    expect(onFailure).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["gives no widget", () => api.render.mockReturnValue(undefined)],
+    ["was replaced by a blocker", () => vi.stubGlobal("turnstile", undefined)],
+  ])("reports a loaded script that %s", async (_name, block) => {
+    block();
+    await renderWidget();
+
+    await finishScript("load");
+
+    expect(alertText()).toBe(messages.turnstile.error);
+    expect(onFailure).toHaveBeenCalled();
   });
 
   it("removes every widget it rendered", async () => {

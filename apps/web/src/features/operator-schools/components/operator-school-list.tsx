@@ -3,6 +3,7 @@
 import { getOperatorSchoolsListQueryKey, operatorSchoolsList } from "@fesvebi/api-client";
 import type { SchoolStatus } from "@fesvebi/shared/school";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { ItemList } from "@/components/item-list";
 import { useFormatDay } from "@/lib/format-day";
 
@@ -10,9 +11,16 @@ interface OperatorSchoolListProps {
   status: SchoolStatus;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** The detail of the selected one. */
+  children: ReactNode;
 }
 
-export function OperatorSchoolList({ status, selectedId, onSelect }: OperatorSchoolListProps) {
+export function OperatorSchoolList({
+  status,
+  selectedId,
+  onSelect,
+  children,
+}: OperatorSchoolListProps) {
   const t = useTranslations("operatorSchools");
   const formatDay = useFormatDay();
   return (
@@ -24,6 +32,7 @@ export function OperatorSchoolList({ status, selectedId, onSelect }: OperatorSch
         loading: t("listLoading"),
         failed: t("listFailed"),
         empty: t("empty"),
+        choose: t("choose"),
       }}
       describe={({ name, municipality, createdAt, hasUnverifiedRecipient }) => ({
         title: name,
@@ -32,6 +41,8 @@ export function OperatorSchoolList({ status, selectedId, onSelect }: OperatorSch
       })}
       selectedId={selectedId}
       onSelect={({ id }) => onSelect(id)}
-    />
+    >
+      {children}
+    </ItemList>
   );
 }
