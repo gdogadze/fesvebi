@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { SchoolProfile } from "@/features/schools/components/school-profile";
+import { SchoolRounds } from "@/features/schools/components/school-rounds";
 import { loadSchool } from "@/features/schools/load-school";
 
 interface SchoolPageProps {
@@ -26,8 +27,9 @@ export default async function SchoolPage({ params }: SchoolPageProps) {
   // Temporary, because the school can take the old slug back: browsers remember a permanent one.
   if (school.slug !== slug) redirect(`/schools/${school.slug}`);
   return (
-    <div className="max-w-160">
+    <div className="flex max-w-160 flex-col gap-8.5">
       <SchoolProfile school={school} />
+      <SchoolRounds school={school} />
     </div>
   );
 }

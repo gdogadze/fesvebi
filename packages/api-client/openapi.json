@@ -427,6 +427,137 @@
         ]
       }
     },
+    "/api/v1/operator/rounds": {
+      "get": {
+        "operationId": "OperatorRounds_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "IN_REVIEW",
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "IN_REVIEW",
+                "READY",
+                "FUNDRAISING",
+                "DISBURSING",
+                "CLOSED",
+                "SUSPENDED",
+                "CANCELLED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorRoundPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OperatorRounds"
+        ]
+      }
+    },
+    "/api/v1/operator/rounds/{id}/transitions": {
+      "post": {
+        "operationId": "OperatorRounds_transition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoundTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolRoundDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OperatorRounds"
+        ]
+      }
+    },
+    "/api/v1/rounds/{id}": {
+      "get": {
+        "operationId": "Rounds_find",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicRoundDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Rounds"
+        ]
+      }
+    },
     "/api/v1/school/programs": {
       "get": {
         "operationId": "SchoolPrograms_list",
@@ -650,107 +781,6 @@
         },
         "tags": [
           "SchoolRounds"
-        ]
-      }
-    },
-    "/api/v1/operator/rounds": {
-      "get": {
-        "operationId": "OperatorRounds_list",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": "IN_REVIEW",
-              "type": "string",
-              "enum": [
-                "DRAFT",
-                "IN_REVIEW",
-                "READY",
-                "FUNDRAISING",
-                "DISBURSING",
-                "CLOSED",
-                "SUSPENDED",
-                "CANCELLED"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OperatorRoundPageDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "OperatorRounds"
-        ]
-      }
-    },
-    "/api/v1/operator/rounds/{id}/transitions": {
-      "post": {
-        "operationId": "OperatorRounds_transition",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RoundTransitionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SchoolRoundDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "OperatorRounds"
         ]
       }
     },
@@ -1366,7 +1396,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PublicSchoolDto_Output"
+                  "$ref": "#/components/schemas/PublicSchoolDto"
                 }
               }
             }
@@ -1837,397 +1867,6 @@
         ],
         "additionalProperties": false
       },
-      "ProgramDetailDto_Output": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "slug": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "slug",
-          "title",
-          "description"
-        ],
-        "additionalProperties": false
-      },
-      "ProgramDto": {
-        "type": "object",
-        "properties": {
-          "slug": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 60,
-            "pattern": "^[a-z\\d]+(-[a-z\\d]+)*$"
-          },
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "description": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000
-          }
-        },
-        "required": [
-          "slug",
-          "title",
-          "description"
-        ]
-      },
-      "ProgramUpdateDto": {
-        "type": "object",
-        "properties": {
-          "slug": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 60,
-            "pattern": "^[a-z\\d]+(-[a-z\\d]+)*$"
-          },
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "description": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000
-          }
-        }
-      },
-      "SchoolRoundDto": {
-        "type": "object",
-        "properties": {
-          "goalTetri": {
-            "type": "string",
-            "pattern": "^(0|-?[1-9]\\d*)$",
-            "nullable": true
-          },
-          "minScholarshipNetTetri": {
-            "type": "string",
-            "pattern": "^(0|-?[1-9]\\d*)$",
-            "nullable": true
-          },
-          "selectionCriteria": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000,
-            "nullable": true
-          },
-          "eligibleGroup": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500,
-            "nullable": true
-          },
-          "allocationRule": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500,
-            "nullable": true
-          },
-          "taxNote": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000,
-            "nullable": true
-          },
-          "refundPolicy": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000,
-            "nullable": true
-          },
-          "feePolicy": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000,
-            "nullable": true
-          },
-          "fundraisingStartsAt": {
-            "type": "string",
-            "allOf": [
-              {
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              {
-                "pattern": "^2"
-              }
-            ],
-            "nullable": true
-          },
-          "fundraisingEndsAt": {
-            "type": "string",
-            "allOf": [
-              {
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              {
-                "pattern": "^2"
-              }
-            ],
-            "nullable": true
-          },
-          "disbursementDeadline": {
-            "type": "string",
-            "allOf": [
-              {
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              {
-                "pattern": "^2"
-              }
-            ],
-            "nullable": true
-          },
-          "carryoverDeadline": {
-            "type": "string",
-            "allOf": [
-              {
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              {
-                "pattern": "^2"
-              }
-            ],
-            "nullable": true
-          },
-          "recipientId": {
-            "type": "string",
-            "minLength": 1,
-            "nullable": true
-          },
-          "disburserId": {
-            "type": "string",
-            "minLength": 1,
-            "nullable": true
-          },
-          "previousRoundId": {
-            "type": "string",
-            "minLength": 1,
-            "nullable": true
-          },
-          "id": {
-            "type": "string"
-          },
-          "number": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "DRAFT",
-              "IN_REVIEW",
-              "READY",
-              "FUNDRAISING",
-              "DISBURSING",
-              "CLOSED",
-              "SUSPENDED",
-              "CANCELLED"
-            ]
-          },
-          "statusBeforeSuspend": {
-            "type": "string",
-            "enum": [
-              "DRAFT",
-              "IN_REVIEW",
-              "READY",
-              "FUNDRAISING",
-              "DISBURSING",
-              "CLOSED",
-              "SUSPENDED",
-              "CANCELLED",
-              null
-            ],
-            "nullable": true
-          },
-          "statusReason": {
-            "type": "string",
-            "nullable": true
-          },
-          "reviewNote": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "goalTetri",
-          "minScholarshipNetTetri",
-          "selectionCriteria",
-          "eligibleGroup",
-          "allocationRule",
-          "taxNote",
-          "refundPolicy",
-          "feePolicy",
-          "fundraisingStartsAt",
-          "fundraisingEndsAt",
-          "disbursementDeadline",
-          "carryoverDeadline",
-          "recipientId",
-          "disburserId",
-          "previousRoundId",
-          "id",
-          "number",
-          "status",
-          "statusBeforeSuspend",
-          "statusReason",
-          "reviewNote"
-        ]
-      },
-      "RoundDraftDto": {
-        "type": "object",
-        "properties": {
-          "goalTetri": {
-            "type": "string",
-            "pattern": "^(0|-?[1-9]\\d*)$",
-            "nullable": true
-          },
-          "minScholarshipNetTetri": {
-            "type": "string",
-            "pattern": "^(0|-?[1-9]\\d*)$",
-            "nullable": true
-          },
-          "selectionCriteria": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000,
-            "nullable": true
-          },
-          "eligibleGroup": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500,
-            "nullable": true
-          },
-          "allocationRule": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500,
-            "nullable": true
-          },
-          "taxNote": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000,
-            "nullable": true
-          },
-          "refundPolicy": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000,
-            "nullable": true
-          },
-          "feePolicy": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000,
-            "nullable": true
-          },
-          "fundraisingStartsAt": {
-            "type": "string",
-            "allOf": [
-              {
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              {
-                "pattern": "^2"
-              }
-            ],
-            "nullable": true
-          },
-          "fundraisingEndsAt": {
-            "type": "string",
-            "allOf": [
-              {
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              {
-                "pattern": "^2"
-              }
-            ],
-            "nullable": true
-          },
-          "disbursementDeadline": {
-            "type": "string",
-            "allOf": [
-              {
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              {
-                "pattern": "^2"
-              }
-            ],
-            "nullable": true
-          },
-          "carryoverDeadline": {
-            "type": "string",
-            "allOf": [
-              {
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              {
-                "pattern": "^2"
-              }
-            ],
-            "nullable": true
-          },
-          "recipientId": {
-            "type": "string",
-            "minLength": 1,
-            "nullable": true
-          },
-          "disburserId": {
-            "type": "string",
-            "minLength": 1,
-            "nullable": true
-          },
-          "previousRoundId": {
-            "type": "string",
-            "minLength": 1,
-            "nullable": true
-          }
-        }
-      },
-      "RoundTransitionDto": {
-        "type": "object",
-        "properties": {
-          "to": {
-            "type": "string",
-            "enum": [
-              "DRAFT",
-              "IN_REVIEW",
-              "READY",
-              "FUNDRAISING",
-              "DISBURSING",
-              "CLOSED",
-              "SUSPENDED",
-              "CANCELLED"
-            ]
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 1000
-          }
-        },
-        "required": [
-          "to"
-        ]
-      },
       "OperatorRoundPageDto": {
         "type": "object",
         "properties": {
@@ -2515,6 +2154,625 @@
           "items",
           "nextCursor"
         ]
+      },
+      "RoundTransitionDto": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "IN_REVIEW",
+              "READY",
+              "FUNDRAISING",
+              "DISBURSING",
+              "CLOSED",
+              "SUSPENDED",
+              "CANCELLED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "to"
+        ]
+      },
+      "SchoolRoundDto": {
+        "type": "object",
+        "properties": {
+          "goalTetri": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9]\\d*)$",
+            "nullable": true
+          },
+          "minScholarshipNetTetri": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9]\\d*)$",
+            "nullable": true
+          },
+          "selectionCriteria": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "eligibleGroup": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "nullable": true
+          },
+          "allocationRule": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "nullable": true
+          },
+          "taxNote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "refundPolicy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "feePolicy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "fundraisingStartsAt": {
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "pattern": "^2"
+              }
+            ],
+            "nullable": true
+          },
+          "fundraisingEndsAt": {
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "pattern": "^2"
+              }
+            ],
+            "nullable": true
+          },
+          "disbursementDeadline": {
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "pattern": "^2"
+              }
+            ],
+            "nullable": true
+          },
+          "carryoverDeadline": {
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "pattern": "^2"
+              }
+            ],
+            "nullable": true
+          },
+          "recipientId": {
+            "type": "string",
+            "minLength": 1,
+            "nullable": true
+          },
+          "disburserId": {
+            "type": "string",
+            "minLength": 1,
+            "nullable": true
+          },
+          "previousRoundId": {
+            "type": "string",
+            "minLength": 1,
+            "nullable": true
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "IN_REVIEW",
+              "READY",
+              "FUNDRAISING",
+              "DISBURSING",
+              "CLOSED",
+              "SUSPENDED",
+              "CANCELLED"
+            ]
+          },
+          "statusBeforeSuspend": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "IN_REVIEW",
+              "READY",
+              "FUNDRAISING",
+              "DISBURSING",
+              "CLOSED",
+              "SUSPENDED",
+              "CANCELLED",
+              null
+            ],
+            "nullable": true
+          },
+          "statusReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "reviewNote": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "goalTetri",
+          "minScholarshipNetTetri",
+          "selectionCriteria",
+          "eligibleGroup",
+          "allocationRule",
+          "taxNote",
+          "refundPolicy",
+          "feePolicy",
+          "fundraisingStartsAt",
+          "fundraisingEndsAt",
+          "disbursementDeadline",
+          "carryoverDeadline",
+          "recipientId",
+          "disburserId",
+          "previousRoundId",
+          "id",
+          "number",
+          "status",
+          "statusBeforeSuspend",
+          "statusReason",
+          "reviewNote"
+        ]
+      },
+      "PublicRoundDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "IN_REVIEW",
+              "READY",
+              "FUNDRAISING",
+              "DISBURSING",
+              "CLOSED",
+              "SUSPENDED",
+              "CANCELLED"
+            ]
+          },
+          "statusReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "goalTetri": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9]\\d*)$",
+            "nullable": true
+          },
+          "minScholarshipNetTetri": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9]\\d*)$",
+            "nullable": true
+          },
+          "selectionCriteria": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "eligibleGroup": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "nullable": true
+          },
+          "allocationRule": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "nullable": true
+          },
+          "taxNote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "refundPolicy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "feePolicy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "fundraisingStartsAt": {
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "pattern": "^2"
+              }
+            ],
+            "nullable": true
+          },
+          "fundraisingEndsAt": {
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "pattern": "^2"
+              }
+            ],
+            "nullable": true
+          },
+          "disbursementDeadline": {
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "pattern": "^2"
+              }
+            ],
+            "nullable": true
+          },
+          "carryoverDeadline": {
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "pattern": "^2"
+              }
+            ],
+            "nullable": true
+          },
+          "program": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "description"
+            ]
+          },
+          "school": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "suspended": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "slug",
+              "suspended"
+            ]
+          },
+          "recipient": {
+            "type": "object",
+            "properties": {
+              "legalName": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "SCHOOL",
+                  "PARTNER"
+                ]
+              }
+            },
+            "required": [
+              "legalName",
+              "type"
+            ],
+            "nullable": true
+          },
+          "disburser": {
+            "type": "object",
+            "properties": {
+              "legalName": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "SCHOOL",
+                  "PARTNER"
+                ]
+              }
+            },
+            "required": [
+              "legalName",
+              "type"
+            ],
+            "nullable": true
+          },
+          "pledgeAllowed": {
+            "type": "boolean"
+          },
+          "termsLocked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "statusReason",
+          "goalTetri",
+          "minScholarshipNetTetri",
+          "selectionCriteria",
+          "eligibleGroup",
+          "allocationRule",
+          "taxNote",
+          "refundPolicy",
+          "feePolicy",
+          "fundraisingStartsAt",
+          "fundraisingEndsAt",
+          "disbursementDeadline",
+          "carryoverDeadline",
+          "program",
+          "school",
+          "recipient",
+          "disburser",
+          "pledgeAllowed",
+          "termsLocked"
+        ]
+      },
+      "ProgramDetailDto_Output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "ProgramDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 60,
+            "pattern": "^[a-z\\d]+(-[a-z\\d]+)*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "description"
+        ]
+      },
+      "ProgramUpdateDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 60,
+            "pattern": "^[a-z\\d]+(-[a-z\\d]+)*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        }
+      },
+      "RoundDraftDto": {
+        "type": "object",
+        "properties": {
+          "goalTetri": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9]\\d*)$",
+            "nullable": true
+          },
+          "minScholarshipNetTetri": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9]\\d*)$",
+            "nullable": true
+          },
+          "selectionCriteria": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "eligibleGroup": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "nullable": true
+          },
+          "allocationRule": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "nullable": true
+          },
+          "taxNote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "refundPolicy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "feePolicy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "fundraisingStartsAt": {
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "pattern": "^2"
+              }
+            ],
+            "nullable": true
+          },
+          "fundraisingEndsAt": {
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "pattern": "^2"
+              }
+            ],
+            "nullable": true
+          },
+          "disbursementDeadline": {
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "pattern": "^2"
+              }
+            ],
+            "nullable": true
+          },
+          "carryoverDeadline": {
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "pattern": "^2"
+              }
+            ],
+            "nullable": true
+          },
+          "recipientId": {
+            "type": "string",
+            "minLength": 1,
+            "nullable": true
+          },
+          "disburserId": {
+            "type": "string",
+            "minLength": 1,
+            "nullable": true
+          },
+          "previousRoundId": {
+            "type": "string",
+            "minLength": 1,
+            "nullable": true
+          }
+        }
       },
       "RecipientVerificationDto": {
         "type": "object",
@@ -3235,7 +3493,7 @@
         ],
         "additionalProperties": false
       },
-      "PublicSchoolDto_Output": {
+      "PublicSchoolDto": {
         "type": "object",
         "properties": {
           "slug": {
@@ -3253,8 +3511,7 @@
             },
             "required": [
               "nameKa"
-            ],
-            "additionalProperties": false
+            ]
           },
           "logoUrl": {
             "type": "string",
@@ -3271,6 +3528,84 @@
           },
           "suspended": {
             "type": "boolean"
+          },
+          "rounds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "DRAFT",
+                    "IN_REVIEW",
+                    "READY",
+                    "FUNDRAISING",
+                    "DISBURSING",
+                    "CLOSED",
+                    "SUSPENDED",
+                    "CANCELLED"
+                  ]
+                },
+                "goalTetri": {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9]\\d*)$",
+                  "nullable": true
+                },
+                "fundraisingStartsAt": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "pattern": "^2"
+                    }
+                  ],
+                  "nullable": true
+                },
+                "fundraisingEndsAt": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "pattern": "^2"
+                    }
+                  ],
+                  "nullable": true
+                },
+                "program": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "number",
+                "status",
+                "goalTetri",
+                "fundraisingStartsAt",
+                "fundraisingEndsAt",
+                "program"
+              ]
+            }
           }
         },
         "required": [
@@ -3280,9 +3615,9 @@
           "logoUrl",
           "address",
           "description",
-          "suspended"
-        ],
-        "additionalProperties": false
+          "suspended",
+          "rounds"
+        ]
       }
     }
   }

@@ -4,7 +4,7 @@ import { toPage } from "../../common/pagination";
 import { PrismaService } from "../../common/prisma.service";
 import { Prisma } from "../../generated/prisma/client";
 import { FilesService } from "../files/files.service";
-import type { PublicSchoolDto } from "./dto/public-school.dto";
+import { RoundsService } from "../rounds/rounds.service";
 import type { SchoolPageDto, SchoolSearchQueryDto } from "./dto/school-search.dto";
 
 /**
@@ -26,6 +26,7 @@ export class SchoolsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly files: FilesService,
+    private readonly rounds: RoundsService,
   ) {}
 
   /** The best matches come first; without a name the list is alphabetical. */
@@ -66,7 +67,7 @@ export class SchoolsService {
   }
 
   /** Also finds a school by an old slug, and a suspended one: its page stays open. */
-  async findBySlug(slug: string): Promise<PublicSchoolDto> {
+  async findBySlug(slug: string) {
     const school = await this.prisma.school.findFirst({
       where: { slugs: { some: { slug } } },
       include: { municipality: true },
@@ -81,6 +82,7 @@ export class SchoolsService {
       description,
       logoUrl: logoFileId ? await this.files.getPublicUrl(logoFileId) : null,
       suspended: status === "SUSPENDED",
+      rounds: await this.rounds.listPublic(school.id),
     };
   }
 }
