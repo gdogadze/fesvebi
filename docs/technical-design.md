@@ -316,18 +316,19 @@ model Round {
   programId String; number Int
   status RoundStatus @default(DRAFT)
   statusBeforeSuspend RoundStatus?
-  // პირობები — იყინება termsLockedAt-ის შემდეგ
-  goalTetri BigInt
-  minScholarshipNetTetri BigInt                      // „ხელზე მისაღები“ მინიმუმი
-  selectionCriteria String; eligibleGroup String; allocationRule String
-  taxNote String; refundPolicy String; feePolicy String
-  fundraisingStartsAt DateTime; fundraisingEndsAt DateTime
-  disbursementDeadline DateTime; carryoverDeadline DateTime
-  pledgeExpiryDays Int @default(14)
-  recipientId String; disburserId String
+  statusReason String?                               // შეჩერების ან გაუქმების მიზეზი; საჯაროა (§8.2)
+  // პირობები — იყინება termsLockedAt-ის შემდეგ; მონახაზში შეიძლება null იყოს (§9.2)
+  goalTetri BigInt?
+  minScholarshipNetTetri BigInt?                     // „ხელზე მისაღები“ მინიმუმი
+  selectionCriteria String?; eligibleGroup String?; allocationRule String?
+  taxNote String?; refundPolicy String?; feePolicy String?
+  fundraisingStartsAt DateTime?; fundraisingEndsAt DateTime?
+  disbursementDeadline DateTime?; carryoverDeadline DateTime?
+  pledgeExpiryDays Int @default(14)                  // ყოველთვის 14, ფორმაში არ ჩანს
+  recipientId String?; disburserId String?
   termsLockedAt DateTime?
   previousRoundId String? @unique                    // ერთ რაუნდს მაქს. ერთი წინამორბედი
-  reviewNote String?
+  reviewNote String?                                 // ოპერატორის შენიშვნა სკოლისთვის; საჯარო არ არის
   @@unique([programId, number])
 }
 
@@ -491,7 +492,7 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 ### 7.4 წესები
 
 - **დონაციის დადასტურება:** `receivedTetri` შეიძლება განსხვავდებოდეს pledge-ისგან — ledger-ში იწერება რეალურად მიღებული. pledge `CONFIRMED`; ერთ pledge-ს ერთი დადასტურება აქვს (თუ დონორმა ორჯერ გადარიცხა — მეორე ჩარიცხვა გამონაკლისია, §9.8).
-- **ვადის შემდეგ ჩარიცხვა:** თუ `bankDate > fundraisingEndsAt`, ჩვეულებრივი დადასტურება იბლოკება → გამონაკლისის პროცესი.
+- **ვადის შემდეგ ჩარიცხვა:** თუ `bankDate > fundraisingEndsAt`, ჩვეულებრივი დადასტურება იბლოკება → გამონაკლისის პროცესი. შეგროვების ადრე დახურვა ამ თარიღს არ ცვლის (§8.2).
 - **გაცემის რიგი:** `DISBURSEMENT` ჯერ `CARRIED` ნაშთს ხარჯავს, შემდეგ `NEW`-ს (ძველი თანხა, რომელიც ვეღარ გადავა, პირველი იხარჯება). წესი ქვეყნდება რაუნდის პირობებში. თუ ერთი გაცემა ორივე origin-ს ხარჯავს, იქმნება ორი ჩანაწერი.
 - **გადატანა:** მხოლოდ `NEW` ნაშთი; მხოლოდ იმავე პროგრამის შემდეგ რაუნდში (`toRound.previousRoundId = fromRound.id`); მხოლოდ `carryoverDeadline`-მდე; სამიზნე რაუნდი `DRAFT`…`FUNDRAISING`-შია. ერთი რაუნდიდან გადატანა ერთხელ.
 - **დაბრუნების გეგმა:** `RefundService.plan(roundId)` ითვლის თითოეული origin-ის ნაშთს და ანაწილებს **პროპორციულად** შენატანებზე:
@@ -518,16 +519,16 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 
 ### 8.1 მდგომარეობები
 
-| სტატუსი       | PRD                    | საჯაროა?                 | pledge?                  |
-| ------------- | ---------------------- | ------------------------ | ------------------------ |
-| `DRAFT`       | მოსამზადებელი          | არა                      | არა                      |
-| `IN_REVIEW`   | (ოპერატორის შემოწმება) | არა                      | არა                      |
-| `READY`       | მზადაა დონაციისთვის    | კი                       | არა (დაწყების თარიღამდე) |
-| `FUNDRAISING` | თანხის შეგროვება       | კი                       | **კი**                   |
-| `DISBURSING`  | შეჯერება და გაცემა     | კი                       | არა                      |
-| `CLOSED`      | დახურული               | კი (საბოლოო ანგარიში)    | არა                      |
-| `SUSPENDED`   | შეჩერებული             | კი (შეჩერების შენიშვნით) | არა                      |
-| `CANCELLED`   | გაუქმებული             | კი                       | არა                      |
+| სტატუსი       | PRD                    | საჯაროა?                                | pledge?                  |
+| ------------- | ---------------------- | --------------------------------------- | ------------------------ |
+| `DRAFT`       | მოსამზადებელი          | არა                                     | არა                      |
+| `IN_REVIEW`   | (ოპერატორის შემოწმება) | არა                                     | არა                      |
+| `READY`       | მზადაა დონაციისთვის    | კი                                      | არა (დაწყების თარიღამდე) |
+| `FUNDRAISING` | თანხის შეგროვება       | კი                                      | **კი**                   |
+| `DISBURSING`  | შეჯერება და გაცემა     | კი                                      | არა                      |
+| `CLOSED`      | დახურული               | კი (საბოლოო ანგარიში)                   | არა                      |
+| `SUSPENDED`   | შეჩერებული             | კი (შეჩერების შენიშვნითა და მიზეზით)    | არა                      |
+| `CANCELLED`   | გაუქმებული             | კი (მიზეზით; შეუვსებელი პირობა არ ჩანს) | არა                      |
 
 ### 8.2 გადასვლები
 
@@ -535,18 +536,22 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 
 | საიდან                                          | სად                   | ვინ                          | პირობა                                                                                              |
 | ----------------------------------------------- | --------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| DRAFT                                           | IN_REVIEW             | SCHOOL_ADMIN                 | ყველა პირობა შევსებულია; recipient და disburser `verifiedAt != null`; თარიღები თანმიმდევრულია       |
-| IN_REVIEW                                       | DRAFT                 | OPERATOR                     | `reviewNote` სავალდებულო                                                                            |
+| DRAFT                                           | IN_REVIEW             | SCHOOL_ADMIN                 | ყველა პირობა შევსებულია და §9.2-ის წესებს აკმაყოფილებს; recipient და disburser `verifiedAt != null` |
+| IN_REVIEW, READY                                | DRAFT                 | OPERATOR                     | `reviewNote` სავალდებულო                                                                            |
 | IN_REVIEW                                       | READY                 | OPERATOR                     | —                                                                                                   |
 | READY                                           | FUNDRAISING           | system / SCHOOL_ADMIN        | `now ≥ fundraisingStartsAt`                                                                         |
-| FUNDRAISING                                     | DISBURSING            | system / SCHOOL_ADMIN        | `now ≥ fundraisingEndsAt` ან ადრე დახურვა                                                           |
+| FUNDRAISING                                     | DISBURSING            | system / SCHOOL_ADMIN        | system: `now ≥ fundraisingEndsAt`; SCHOOL_ADMIN: ნებისმიერ დროს (ადრე დახურვა)                      |
 | DISBURSING                                      | CLOSED                | SCHOOL_ACCOUNTANT / OPERATOR | `available = 0`, `PLANNED` დაბრუნება არ არის, `PENDING` pledge არ არის; ქმნის `RoundReportSnapshot` |
-| READY, FUNDRAISING                              | SUSPENDED             | OPERATOR, SCHOOL_ADMIN       | მიზეზი სავალდებულო; ინახება `statusBeforeSuspend`                                                   |
-| SUSPENDED                                       | `statusBeforeSuspend` | OPERATOR                     | —                                                                                                   |
-| DRAFT, IN_REVIEW, READY, FUNDRAISING, SUSPENDED | CANCELLED             | OPERATOR                     | მიზეზი სავალდებულო                                                                                  |
+| READY, FUNDRAISING                              | SUSPENDED             | OPERATOR, SCHOOL_ADMIN       | მიზეზი სავალდებულო (`statusReason`); ინახება `statusBeforeSuspend`                                  |
+| SUSPENDED                                       | `statusBeforeSuspend` | OPERATOR                     | `statusReason` იშლება                                                                               |
+| DRAFT, IN_REVIEW, READY, FUNDRAISING, SUSPENDED | CANCELLED             | OPERATOR                     | მიზეზი სავალდებულო (`statusReason`)                                                                 |
 | CANCELLED                                       | CLOSED                | SCHOOL_ACCOUNTANT / OPERATOR | იგივე, რაც DISBURSING→CLOSED                                                                        |
 
 შეჩერებული სკოლის (`School.status = SUSPENDED`) რაუნდი ვერ გადადის `IN_REVIEW`, `READY` და `FUNDRAISING` მდგომარეობაში (§9.11).
+
+- **მიზეზი:** `statusReason` რაუნდის საჯარო გვერდზე ჩანს. ამიტომ სკოლისა და ოპერატორის ფორმაში წერია, რომ ტექსტი საჯარო გახდება და ბავშვის ამოსაცნობი დეტალი არ უნდა შეიცავდეს (§9.10). აუდიტში მიზეზი არ იწერება (§16).
+- **დამტკიცებული რაუნდის დაბრუნება:** `READY → DRAFT` ასწორებს შეცდომას, რომელიც დამტკიცების შემდეგ აღმოჩნდა. რაუნდი საჯარო აღარ არის და ხელახლა გადის შემოწმებას.
+- **ადრე დახურვა:** მიზეზი არ ეთითება და გადასვლა შეუქცევადია, ამიტომ UI ჯერ დასტურს ითხოვს. `fundraisingEndsAt` არ იცვლება. ახალი pledge აღარ მიიღება; `PENDING` pledge ვადის გასვლამდე ძალაში რჩება და ჩარიცხვა ისევ დასტურდება, თუ `bankDate ≤ fundraisingEndsAt`.
 
 ყოველი გადასვლა → `AuditLog` + მოვლენა `round.transitioned` → revalidate + ელფოსტა (საჭიროებისას).
 
@@ -614,10 +619,18 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
 
 ### 9.2 რაუნდის მომზადება
 
-1. SCHOOL_ADMIN ქმნის `ScholarshipProgram`-ს (ერთხელ) და `Round`-ს (`DRAFT`).
-2. ავსებს პირობებს; ფორმა იყენებს `roundTermsSchema`-ს `packages/shared`-დან.
+1. SCHOOL_ADMIN ქმნის `ScholarshipProgram`-ს და `Round`-ს (`DRAFT`). სკოლას ერთი პროგრამა აქვს: მეორის შექმნას API უარყოფს.
+2. ავსებს პირობებს; ფორმა იყენებს `roundTermsSchema`-ს `packages/shared`-დან. მონახაზი ნაწილობრივ შევსებულიც ინახება, სრული სქემა კი `IN_REVIEW`-ზე გადასვლისას მოწმდება.
 3. თუ არსებობს წინა რაუნდი ნაშთით, `previousRoundId` ეთითება.
 4. `IN_REVIEW` → ოპერატორი → `READY` → თარიღზე `FUNDRAISING`.
+
+პირობების წესები:
+
+- **რედაქტირება** მხოლოდ `DRAFT`-შია შესაძლებელი.
+- **თარიღები:** `fundraisingStartsAt < fundraisingEndsAt < disbursementDeadline < carryoverDeadline`. `IN_REVIEW`-ზე გადასვლისას შეგროვების დაწყება დღეს ან უფრო გვიანაა.
+- **დღეები:** ფორმაში თარიღი მთელი დღეა, `Asia/Tbilisi` დროით. შეგროვება პირველი დღის დასაწყისში იწყება, ყოველი ბოლო ვადა კი თავის დღესაც მოიცავს.
+- **თანხა:** `minScholarshipNetTetri ≤ goalTetri`.
+- **pledge-ის ვადა** ყოველთვის 14 დღეა და სკოლა მას ვერ ცვლის.
 
 ### 9.3 დონაცია (pledge)
 
@@ -777,6 +790,7 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 | რეკვიზიტები (რედაქტირება)                           |          |       | ✓               |                         |                                    |
 | რეკვიზიტების ვერიფიკაცია                            |          |       |                 |                         | ✓                                  |
 | რაუნდის შექმნა/რედაქტირება/გაგზავნა                 |          |       | ✓               |                         |                                    |
+| შეგროვების ადრე დახურვა                             |          |       | ✓               |                         |                                    |
 | რაუნდის დამტკიცება/უარყოფა/შეჩერება/გაუქმება        |          |       | შეჩერება        |                         | ✓                                  |
 | pledge-ების ნახვა (დონორის ელფოსტით)                |          |       |                 | ✓                       | ✓                                  |
 | ჩარიცხვის დადასტურება                               |          |       |                 | ✓                       |                                    |
@@ -982,7 +996,7 @@ GET   /health
 | `refund.planned`, `refund.completed`                          | შესაბამისი დონორი                                                                                                                                         |
 | `pledge.expiring` (1 დღით ადრე)                               | დონორი                                                                                                                                                    |
 | `application.submitted`, `round.submitted`, `post.flagged`    | ყველა ოპერატორი (`platformRole = OPERATOR`), თითოეულს ცალკე წერილი; `application.submitted`-ის წერილში მხოლოდ პანელის ბმულია, განაცხადის მონაცემის გარეშე |
-| `application.approved/rejected`, `round.approved/rejected`    | სკოლის კონტაქტი / SCHOOL_ADMIN; `application.rejected`-ის წერილში ოპერატორის შენიშვნაა, დამტკიცებისას კი მოწვევა ცალკე წერილად მიდის                      |
+| `application.approved/rejected`, `round.approved/rejected`    | სკოლის კონტაქტი / SCHOOL_ADMIN; `application.rejected`-ის წერილში ოპერატორის შენიშვნაა, დამტკიცებისას კი მოწვევა ცალკე წერილად მიდის; `round.rejected` რაუნდის ყოველ დაბრუნებაზე იგზავნება (`→ DRAFT`), `reviewNote`-ით                      |
 
 ---
 
