@@ -16,6 +16,7 @@ import { FakeTurnstileService } from "./fake-turnstile.service";
 import { STORAGE_CREDENTIALS } from "./storage-credentials";
 
 export const TEST_AUTH_SECRET = "test-only-secret-of-32-characters";
+export const TEST_JOB_SECRET = "test-only-job-secret-of-32-or-more";
 
 export interface TestApp {
   app: INestApplication<App>;
@@ -50,6 +51,7 @@ export async function createTestApp(
     TURNSTILE_SECRET_KEY: "unused",
     WEB_REVALIDATE_URL: "http://unused.invalid",
     WEB_REVALIDATE_SECRET: "unused-unused-unused-unused-unused",
+    JOB_SECRET: TEST_JOB_SECRET,
   });
   const mail = new FakeMailTransport();
   const module = await Test.createTestingModule({ imports: [AppModule, ...probes] })

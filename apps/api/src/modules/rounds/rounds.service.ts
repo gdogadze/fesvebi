@@ -24,6 +24,7 @@ import {
   UnprocessableEntityException,
 } from "@nestjs/common";
 import { ZodValidationException } from "nestjs-zod";
+import { Clock } from "../../common/clock";
 import type { AuditContext } from "../../common/decorators/audited.decorator";
 import { refuseSuspended } from "../../common/guards/active-school";
 import { isUniqueViolation } from "../../common/errors/is-unique-violation";
@@ -41,6 +42,9 @@ import type { RoundTransitioned } from "./round-transitioned";
 export type TransitionActor =
   { role: SchoolRole; schoolId: string } | { role: "OPERATOR" | "SYSTEM"; schoolId?: undefined };
 
+/** Where the scheduled job moves rounds when their date comes. */
+export type ScheduledStatus = "FUNDRAISING" | "DISBURSING";
+
 /** A suspended school does not begin to take new money (§9.11). */
 const CLOSED_TO_SUSPENDED_SCHOOL: readonly RoundStatus[] = ["IN_REVIEW", "READY", "FUNDRAISING"];
 
@@ -54,6 +58,7 @@ export class RoundsService {
     private readonly prisma: PrismaService,
     private readonly transactions: TransactionService,
     private readonly audit: AuditService,
+    private readonly clock: Clock,
   ) {}
 
   /** The newest round first. */
@@ -85,6 +90,22 @@ export class RoundsService {
       disburser: disburser && withIsoTime(disburser),
       previousRoundNumber: previousRound?.number ?? null,
     }));
+  }
+
+  /** The IDs of the rounds that the scheduled job has to move to `to` now (§8.2). */
+  async listDue(to: ScheduledStatus): Promise<string[]> {
+    const reached = { lte: this.clock.now() };
+    const due: Record<ScheduledStatus, Prisma.RoundWhereInput> = {
+      // The round of a suspended school waits until the school is active again.
+      FUNDRAISING: {
+        status: "READY",
+        fundraisingStartsAt: reached,
+        program: { school: { status: { not: "SUSPENDED" } } },
+      },
+      DISBURSING: { status: "FUNDRAISING", fundraisingEndsAt: reached },
+    };
+    const rounds = await this.prisma.round.findMany({ where: due[to], select: { id: true } });
+    return rounds.map(({ id }) => id);
   }
 
   /** Adds a draft to the program of the school. */
@@ -151,7 +172,7 @@ export class RoundsService {
       // Closing needs the balance and the report, which do not exist yet.
       if (to === "CLOSED") throw new ConflictException({ code: ROUND_TRANSITION_NOT_AVAILABLE });
       if (CLOSED_TO_SUSPENDED_SCHOOL.includes(to)) refuseSuspended(before.program.school);
-      const errors = unmetConditions(before, to, role, new Date());
+      const errors = unmetConditions(before, to, role, this.clock.now());
       if (errors.length > 0) {
         throw new ConflictException({ code: ROUND_TRANSITION_CONDITION_NOT_MET, errors });
       }
