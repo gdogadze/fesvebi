@@ -140,10 +140,11 @@ export class FilesService {
   private async checkedContent({ fileId, purpose, mimeType }: Upload): Promise<Buffer> {
     const received = await this.storage.read(incoming(fileId), filePurposes[purpose].maxBytes);
     if (received === "MISSING") throw new ConflictException({ code: "FILE_NOT_UPLOADED" });
-    if (received === "TOO_LARGE") throw unacceptable("FILE_TOO_LARGE");
-    const content = await cleanContent(received, mimeType);
-    if (!content) throw unacceptable("FILE_CONTENT_INVALID");
-    return content;
+    const content = received === "TOO_LARGE" ? null : await cleanContent(received, mimeType);
+    if (content) return content;
+    // Whatever it is, it can hold personal data, and nobody will ask for it again.
+    await this.discardIncoming(fileId);
+    throw unacceptable(received === "TOO_LARGE" ? "FILE_TOO_LARGE" : "FILE_CONTENT_INVALID");
   }
 
   private async register(
@@ -164,7 +165,7 @@ export class FilesService {
     }
   }
 
-  /** The file is already stored, so a failure here must not fail the request. */
+  /** The answer is already decided, so a failure here must not change it. */
   private async discardIncoming(id: string): Promise<void> {
     try {
       await this.storage.delete(incoming(id));

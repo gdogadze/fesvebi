@@ -15,6 +15,7 @@ import { sessionCookie } from "../../../test/session-cookie";
 import type { AuditContext } from "../../common/decorators/audited.decorator";
 import type { SchoolRole } from "../../generated/prisma/enums";
 import { FilesService } from "./files.service";
+import { StorageService } from "./storage.service";
 
 const PDF = Buffer.from("%PDF-1.7\n%test document\n%%EOF\n");
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -258,6 +259,25 @@ describe("POST /files/:id/complete", () => {
 
     expect(response.body).toMatchObject({ code: "FILE_CONTENT_INVALID" });
     expect(await fileOf(presigned)).toBeNull();
+    expect(await privateKeys()).not.toContain(`incoming/${presigned.id}`);
+  });
+
+  it("refuses content that is larger than announced and keeps nothing of it", async () => {
+    const presigned = await presign(letter(), GUEST);
+    // The signed URL allows only the announced size, so this one goes past it.
+    await test.app
+      .get(StorageService)
+      .write(
+        { bucket: "PRIVATE", key: `incoming/${presigned.id}` },
+        Buffer.alloc(10 * 1024 * 1024 + 1),
+        "application/pdf",
+      );
+    expect(await privateKeys()).toContain(`incoming/${presigned.id}`);
+
+    const response = await complete(presigned).expect(422);
+
+    expect(response.body).toMatchObject({ code: "FILE_TOO_LARGE" });
+    expect(await privateKeys()).not.toContain(`incoming/${presigned.id}`);
   });
 
   it("refuses an upload that has not arrived", async () => {
