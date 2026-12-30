@@ -7,6 +7,7 @@ import {
   INVITATION_EXPIRED,
   INVITATION_NOT_FOUND,
 } from "@fesvebi/shared/invitation";
+import { SCHOOL_MEMBER_EXISTS } from "@fesvebi/shared/school-members";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -29,6 +30,7 @@ const FINAL_ERRORS: (string | undefined)[] = [
   INVITATION_EMAIL_MISMATCH,
   INVITATION_ALREADY_ACCEPTED,
   INVITATION_EXPIRED,
+  SCHOOL_MEMBER_EXISTS,
 ];
 
 const isFinal = (error: unknown) => FINAL_ERRORS.includes(apiErrorCode(error));
@@ -101,7 +103,7 @@ function Invitation({ token, email, loginPath }: InvitationProps) {
         {code === INVITATION_EMAIL_MISMATCH && (
           <ChangeAccount email={email} onSignedOut={() => router.replace(loginPath)} />
         )}
-        {code === INVITATION_ALREADY_ACCEPTED && (
+        {(code === INVITATION_ALREADY_ACCEPTED || code === SCHOOL_MEMBER_EXISTS) && (
           <Button asChild size="lg">
             <Link href={SCHOOL_PATH}>{t("invitation.openPanel")}</Link>
           </Button>

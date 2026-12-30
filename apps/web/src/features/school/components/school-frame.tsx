@@ -12,6 +12,7 @@ import { LOGIN_PATH, withCallback } from "@/features/auth/callback-path";
 import { PanelSignOut } from "@/features/auth/components/panel-sign-out";
 import { failureOf } from "@/features/auth/failure-of";
 import { SchoolChoice } from "@/features/school/components/school-choice";
+import { LeaveSchoolContext } from "@/features/school/leave-school";
 import { loadSchoolContext } from "@/features/school/load-school-context";
 import { authClient } from "@/lib/auth-client";
 
@@ -20,6 +21,7 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const router = useRouter();
   const [isChoosing, setIsChoosing] = useState(false);
+  const [departures, setDepartures] = useState(0);
   const { data, error, refetch } = useQuery({
     queryKey: ["school-context"],
     queryFn: loadSchoolContext,
@@ -31,6 +33,18 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
     if (!isSignedOut) return;
     router.replace(withCallback(LOGIN_PATH, location.pathname + location.search));
   }, [isSignedOut, router]);
+
+  // Only after the page is gone: an open dialog would take the focus back.
+  useEffect(() => {
+    if (departures > 0) document.getElementById("content")?.focus();
+  }, [departures]);
+
+  /** For a page on which the user has given up the membership of the active school. */
+  async function leave() {
+    await refetch();
+    router.push("/school");
+    setDepartures((count) => count + 1);
+  }
 
   /** Tells whether the session now works with the chosen school. */
   async function choose(organizationId: string): Promise<boolean> {
@@ -64,7 +78,11 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
       return <SchoolChoice schools={data.schools} activeId={active?.id} onChoose={choose} />;
     }
     // Nothing that was loaded for one school may show in another.
-    return <QueryProvider key={active.id}>{children}</QueryProvider>;
+    return (
+      <QueryProvider key={active.id}>
+        <LeaveSchoolContext value={leave}>{children}</LeaveSchoolContext>
+      </QueryProvider>
+    );
   }
 
   const isLoading = !data && !error;
@@ -80,7 +98,10 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
       // The ticket of each page adds its item.
       items={
         active?.role === "SCHOOL_ADMIN"
-          ? [{ href: "/school/settings", label: t("schoolProfile.title") }]
+          ? [
+              { href: "/school/members", label: t("schoolMembers.title") },
+              { href: "/school/settings", label: t("schoolProfile.title") },
+            ]
           : []
       }
       signOut={<PanelSignOut />}

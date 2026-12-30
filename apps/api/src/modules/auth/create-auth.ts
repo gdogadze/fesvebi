@@ -11,6 +11,7 @@ import type { AuditService } from "../audit/audit.service";
 import type { MailService } from "../notifications/mail.service";
 import { auditAcceptance, exposeTransactions } from "./audit-acceptance";
 import { INVITATION_HOURS, invitationEmail } from "./invitation-email";
+import { DISABLED_MEMBERSHIP_PATHS, refuseSecondMembership } from "./membership";
 import { DISABLED_TWO_FACTOR_PATHS, limitTwoFactorAttempts, verifySession } from "./two-factor";
 
 const SESSION_DAYS = 30;
@@ -57,7 +58,7 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, au
       }),
       after: verifySession(prisma),
     },
-    disabledPaths: DISABLED_TWO_FACTOR_PATHS,
+    disabledPaths: [...DISABLED_TWO_FACTOR_PATHS, ...DISABLED_MEMBERSHIP_PATHS],
     user: {
       additionalFields: {
         // `input: false`: no request can set it.
@@ -108,6 +109,7 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, au
         // Only the owner of the invited address may accept, and Google can also sign in a user whose
         // address it has not verified.
         requireEmailVerificationOnInvitation: true,
+        organizationHooks: { beforeAcceptInvitation: refuseSecondMembership(prisma) },
         sendInvitationEmail: (invitation) => mail.send(invitationEmail(env, invitation)),
         // No permissions: members are managed only through our own audited endpoints, and Better
         // Auth's `/organization/*` endpoints would go around them.
