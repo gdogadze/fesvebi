@@ -43,7 +43,7 @@ it.each(["/operator/second", "/operator/second/1"])("marks the current page at %
 it("opens the menu with the button and closes it when a page is chosen", () => {
   pathname = "/operator/first";
   renderFrame();
-  const button = screen.getByRole("button", { name: messages.panel.menu });
+  const button = screen.getByRole("button", { name: messages.layout.menu });
   expect(button.getAttribute("aria-expanded")).toBe("false");
   expect(document.getElementById(button.getAttribute("aria-controls") ?? "")).toBeTruthy();
 
@@ -59,7 +59,7 @@ it("opens the menu with the button and closes it when a page is chosen", () => {
 it("closes the menu when its action takes over the page", () => {
   pathname = "/operator/first";
   renderFrame();
-  const button = screen.getByRole("button", { name: messages.panel.menu });
+  const button = screen.getByRole("button", { name: messages.layout.menu });
   fireEvent.click(button);
 
   fireEvent.click(screen.getByRole("button", { name: "Change" }));

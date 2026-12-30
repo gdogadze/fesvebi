@@ -10,7 +10,7 @@ export function SiteFrame({ children }: { children: ReactNode }) {
       <main
         id="content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 outline-none"
+        className="mx-auto w-full max-w-7xl flex-1 px-6 pt-5 pb-16 outline-none lg:px-20 lg:pt-8"
       >
         {children}
       </main>
