@@ -191,10 +191,31 @@ describe("the page of a round", () => {
     ] as const) {
       expect(term(rounds.terms[name])).toBe(ROUND[name]);
     }
-    expect(term(rounds.columns.fundraising)).toMatch(/^15 იანვარი.* – 15 თებერვალი/);
-    expect(term(text.disbursementDeadline)).toContain("15 მარტი");
-    expect(term(text.carryoverDeadline)).toContain("1 სექტემბერი");
+    expect(term(rounds.columns.fundraising)).toBe("15 იანვარი – 15 თებერვალი, 2027");
+    expect(term(text.disbursementDeadline)).toBe("15 მარტი, 2027");
+    expect(term(text.carryoverDeadline)).toBe("1 სექტემბერი, 2027");
     expect(term(rounds.terms.previousRoundId)).toBe("რაუნდი 1");
+  });
+
+  it("writes the year of the start when the period ends in another one", async () => {
+    await open({ fundraisingStartsAt: "2026-12-15" });
+
+    expect(term(rounds.columns.fundraising)).toBe("15 დეკემბერი, 2026 – 15 თებერვალი, 2027");
+  });
+
+  it("gives the focus to the title when the round has left the list meanwhile", async () => {
+    await open();
+    stored = [];
+    const answer = vi.fn(() => HttpResponse.json({ items: [], nextCursor: null }));
+    server.use(http.get(API, answer));
+    fireEvent(document, new Event("visibilitychange", { bubbles: true }));
+    await waitFor(() => expect(answer).toHaveBeenCalled());
+    // The page shows nothing of the new list, so there is no text to wait for.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    fireEvent.click(button(rounds.title));
+
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: rounds.title }));
   });
 
   it("tells what a draft lacks, and leaves it out of a cancelled round", async () => {
@@ -298,6 +319,36 @@ describe("the decision", () => {
     expect(sent).toEqual([{ id: "test-1", to, reason: NOTE }]);
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.getByText(rounds.stopped.reason.replace("{reason}", NOTE))).toBeTruthy();
+  });
+
+  it.each(roundStatusSchema.options.filter((status) => BUTTONS[status].includes(CANCELLED.action)))(
+    "in %s says whether cancelling makes the terms public",
+    async (status) => {
+      await open({ status, statusBeforeSuspend: status === "SUSPENDED" ? "READY" : null });
+
+      fireEvent.click(button(CANCELLED.action));
+
+      const dialog = within(await screen.findByRole("alertdialog"));
+      const isShown = dialog.queryByText(transitions.termsBecomePublic) !== null;
+      expect(isShown).toBe(status === "DRAFT" || status === "IN_REVIEW");
+    },
+  );
+
+  it("does not suspend or cancel while another decision is being saved", async () => {
+    const answer = vi.fn(() => new Promise<never>(() => {}));
+    server.use(http.post(`${API}/:id/transitions`, answer));
+    await open({ status: "READY" });
+    fireEvent.change(screen.getByLabelText(text.note), { target: { value: NOTE } });
+
+    fireEvent.click(button(text.return.action));
+
+    for (const { action } of [SUSPENDED, CANCELLED]) {
+      expect(button(action).ariaDisabled).toBe("true");
+      fireEvent.click(button(action));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    }
+    // Otherwise the next test would get the request.
+    await waitFor(() => expect(answer).toHaveBeenCalledOnce());
   });
 
   it("resumes a round where it was suspended", async () => {

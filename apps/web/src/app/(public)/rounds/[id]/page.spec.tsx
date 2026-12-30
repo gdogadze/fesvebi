@@ -124,17 +124,18 @@ describe("/rounds/[id]", () => {
     expect(donateLink()).toBeNull();
   });
 
-  it("says when an approved round starts", async () => {
+  it("says when an approved round starts, always with the year", async () => {
+    const year = new Date().getFullYear();
     answer({
       ...round,
       status: "READY",
       pledgeAllowed: false,
-      fundraisingStartsAt: "2099-01-15",
+      fundraisingStartsAt: `${year}-01-15`,
     });
 
     await open();
 
-    expect(screen.getByText("შეგროვება დაიწყება 15 იანვარს, 2099")).toBeTruthy();
+    expect(screen.getByText(`შეგროვება დაიწყება ${year} წლის 15 იანვარს`)).toBeTruthy();
     expect(donateLink()).toBeNull();
   });
 
@@ -151,21 +152,29 @@ describe("/rounds/[id]", () => {
 
   const { steps } = text;
   it.each([
-    ["READY", rounds.terms.fundraisingStartsAt, rounds.terms.fundraisingEndsAt, 0],
-    ["FUNDRAISING", steps.started, rounds.terms.fundraisingEndsAt, 1],
-    ["DISBURSING", steps.started, steps.ended, 2],
-    ["CLOSED", steps.started, steps.ended, -1],
-  ])("draws how far a round in %s has come", async (status, start, end, current) => {
+    [
+      "READY",
+      [rounds.terms.fundraisingStartsAt, rounds.terms.fundraisingEndsAt],
+      [steps.disbursement, steps.carryover],
+      0,
+    ],
+    [
+      "FUNDRAISING",
+      [steps.started, rounds.terms.fundraisingEndsAt],
+      [steps.disbursement, steps.carryover],
+      1,
+    ],
+    ["DISBURSING", [steps.started, steps.ended], [steps.disbursement, steps.carryover], 2],
+    ["CLOSED", [steps.started, steps.ended], [steps.disbursed, steps.carriedOver], -1],
+  ])("draws how far a round in %s has come", async (status, collecting, after, current) => {
     answer({ ...round, status, pledgeAllowed: false });
 
     await open();
 
     const items = section(rounds.terms.sections.dates).getAllByRole("listitem");
     expect(items.map((item) => within(item).getByRole("heading").textContent)).toEqual([
-      start,
-      end,
-      steps.disbursement,
-      steps.carryover,
+      ...collecting,
+      ...after,
     ]);
     expect(items[0]?.textContent).toContain("15 იანვარი, 2027");
     expect(items[2]?.textContent).toContain("15 მარტამდე, 2027");

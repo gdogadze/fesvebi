@@ -15,10 +15,13 @@ export function OperatorRoundTerms({ round }: { round: OperatorRound }) {
   const formatDay = useFormatDay();
   const { fundraisingStartsAt, fundraisingEndsAt, previousRoundNumber } = round;
 
-  const amount = (tetri: string) => <strong>{formatGel(BigInt(tetri))}</strong>;
+  const amount = (tetri: string) => (
+    <strong className="tabular-nums">{formatGel(BigInt(tetri))}</strong>
+  );
   const text = (value: string | null) =>
     value && <span className="whitespace-pre-line">{value}</span>;
-  const day = (value: string | null) => value && formatDay(value);
+  const day = (value: string | null) => value && formatDay(value, { hasYear: true });
+  const yearOf = (value: string) => value.slice(0, 4);
 
   const rows: [name: string, value: ReactNode][] = [
     [tRounds("columns.goal"), round.goalTetri && amount(round.goalTetri)],
@@ -40,8 +43,10 @@ export function OperatorRoundTerms({ round }: { round: OperatorRound }) {
       fundraisingStartsAt &&
         fundraisingEndsAt &&
         tRounds("period", {
-          start: formatDay(fundraisingStartsAt),
-          end: formatDay(fundraisingEndsAt),
+          start: formatDay(fundraisingStartsAt, {
+            hasYear: yearOf(fundraisingStartsAt) !== yearOf(fundraisingEndsAt),
+          }),
+          end: formatDay(fundraisingEndsAt, { hasYear: true }),
         }),
     ],
     [t("disbursementDeadline"), day(round.disbursementDeadline)],

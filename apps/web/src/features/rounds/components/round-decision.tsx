@@ -1,6 +1,6 @@
 import { operatorRoundsTransition, type SchoolRoundDto } from "@fesvebi/api-client";
 import type { RoundStatus } from "@fesvebi/shared/rounds/status";
-import { allowedTransitions, canResume } from "@fesvebi/shared/rounds/transitions";
+import { allowedTransitions, canResume, isPublicStatus } from "@fesvebi/shared/rounds/transitions";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ActionButton } from "@/components/action-button";
@@ -109,10 +109,19 @@ export function RoundDecision({ round, onChanged }: RoundDecisionProps) {
         </>
       )}
       {targets.includes("SUSPENDED") && (
-        <RoundStop to="SUSPENDED" onConfirm={(text) => move("SUSPENDED", text)} />
+        <RoundStop
+          to="SUSPENDED"
+          isBlocked={pending !== null}
+          onConfirm={(text) => move("SUSPENDED", text)}
+        />
       )}
       {targets.includes("CANCELLED") && (
-        <RoundStop to="CANCELLED" onConfirm={(text) => move("CANCELLED", text)} />
+        <RoundStop
+          to="CANCELLED"
+          isBlocked={pending !== null}
+          publishesTerms={!isPublicStatus(status)}
+          onConfirm={(text) => move("CANCELLED", text)}
+        />
       )}
       <div aria-live="polite" className="empty:sr-only">
         {failure && <Note variant="warning">{failure}</Note>}

@@ -24,7 +24,10 @@ export function PublicRoundTerms({ round }: { round: PublicRound }) {
     [
       tTerms("minScholarshipNetTetri"),
       minScholarshipNetTetri !== null &&
-        t.rich("inHand", { amount: formatGel(minScholarshipNetTetri), strong }),
+        t.rich("inHand", {
+          amount: formatGel(minScholarshipNetTetri),
+          strong: (chunks) => <strong className="tabular-nums">{chunks}</strong>,
+        }),
     ],
     [tTerms("selectionCriteria"), round.selectionCriteria],
     [tTerms("eligibleGroup"), round.eligibleGroup],

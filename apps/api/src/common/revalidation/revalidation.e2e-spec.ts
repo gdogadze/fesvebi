@@ -7,6 +7,7 @@ import { createTestApp, type TestApp } from "../../../test/create-test-app";
 import { createApplication } from "../../../test/factories/application.factory";
 import { createMember } from "../../../test/factories/member.factory";
 import { createProgram } from "../../../test/factories/program.factory";
+import { createRecipient } from "../../../test/factories/recipient.factory";
 import { createRound } from "../../../test/factories/round.factory";
 import { createSchool } from "../../../test/factories/school.factory";
 import { createSession } from "../../../test/factories/session.factory";
@@ -59,6 +60,7 @@ beforeEach(async () => {
   await test.prisma.schoolApplication.deleteMany();
   await test.prisma.round.deleteMany();
   await test.prisma.scholarshipProgram.deleteMany();
+  await test.prisma.recipientEntity.deleteMany();
   await test.prisma.schoolSlug.deleteMany();
   await test.prisma.school.deleteMany();
   received = [];
@@ -78,8 +80,9 @@ async function adminOf({ organizationId }: School): Promise<string> {
     await createSession(test.prisma, { userId, activeOrganizationId: organizationId }),
   );
 }
-const patchProfile = (body: object, cookie: string) =>
-  request(test.app.getHttpServer()).patch("/api/v1/school").set({ cookie }).send(body);
+const patchOwn = (path: string, body: object, cookie: string) =>
+  request(test.app.getHttpServer()).patch(`/api/v1/${path}`).set({ cookie }).send(body);
+const patchProfile = (body: object, cookie: string) => patchOwn("school", body, cookie);
 const operate = (method: "post" | "patch", path: string, body: object = {}) =>
   request(test.app.getHttpServer())
     [method](`/api/v1/operator/${path}`)
@@ -131,6 +134,36 @@ describe("PATCH /school", () => {
     await receive(1);
     await patchProfile({ address: "მეორე" }, cookie).expect(200);
     await receive(2);
+  });
+});
+
+describe("a text that the rounds of a school show", () => {
+  it.each([
+    ["the program", "title", "programs"],
+    ["the program", "description", "programs"],
+    ["the bank details", "legalName", "recipients"],
+  ])("refreshes the page and the rounds when %s get another %s", async (_name, field, path) => {
+    const school = await createSchool(test.prisma);
+    const program = await createProgram(test.prisma, { schoolId: school.id });
+    const recipient = await createRecipient(test.prisma, { schoolId: school.id });
+    const rounds = [
+      await createRound(test.prisma, { programId: program.id, status: "CLOSED" }),
+      await createRound(test.prisma, { programId: program.id, number: 2, status: "FUNDRAISING" }),
+    ];
+    const cookie = await adminOf(school);
+    const { id } = path === "programs" ? program : recipient;
+    const change = (text: string) =>
+      patchOwn(`school/${path}/${id}`, { [field]: text }, cookie).expect(200);
+
+    await change("პირველი");
+    await receive(1);
+    // Nothing changes, so only the request after it is sent.
+    await change("პირველი");
+    await change("მეორე");
+    await receive(2);
+
+    const tags = [`school:${school.slug}`, ...rounds.map((round) => `round:${round.id}`)];
+    for (const { tags: refreshed } of received) expect(refreshed.sort()).toEqual(tags.sort());
   });
 });
 

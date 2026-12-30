@@ -7,7 +7,7 @@ import { RevalidationService } from "./revalidation.service";
 
 /**
  * Refreshes the page of a school at every address that it has or once had, and the pages of its
- * rounds, which show its name and whether it is suspended.
+ * rounds, which show its name, its program, its organizations and whether it is suspended.
  */
 @Injectable()
 export class SchoolPagesListener {
@@ -17,6 +17,7 @@ export class SchoolPagesListener {
   ) {}
 
   @OnEvent("school.updated")
+  @OnEvent("program.updated")
   onUpdated({ schoolId }: { schoolId: string }): Promise<void> {
     return this.revalidate({ id: schoolId });
   }

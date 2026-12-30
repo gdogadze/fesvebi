@@ -1,3 +1,4 @@
+import { slugFromName } from "@fesvebi/shared/school-slug";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
@@ -142,20 +143,25 @@ describe("a program", () => {
   });
 
   it("is audited without its texts", async () => {
-    const { id } = (await create(PROGRAM).expect(201)).body as ScholarshipProgram;
-    await patch(id, { slug: "other-program", title: "TEST-OTHER" }).expect(200);
+    // The form makes the slug from the title.
+    const texts = (title: string) => ({ ...PROGRAM, title, slug: slugFromName(title) });
+    const { id } = (await create(texts("სატესტო სახელი")).expect(201)).body as ScholarshipProgram;
+    await patch(id, texts("სხვა სახელი")).expect(200);
+    await patch(id, texts("სხვა სახელი")).expect(200);
 
     const entries = await test.prisma.auditLog.findMany({
       where: { entityType: "program", entityId: id },
       orderBy: { createdAt: "asc" },
     });
 
-    const first = { schoolId: school.id, slug: PROGRAM.slug };
-    expect(entries).toMatchObject([
-      { action: "program.create", before: null, after: first },
-      { action: "program.update", before: first, after: { ...first, slug: "other-program" } },
+    const recorded = { schoolId: school.id };
+    expect(entries.map(({ action, before, after }) => ({ action, before, after }))).toEqual([
+      { action: "program.create", before: null, after: recorded },
+      { action: "program.update", before: recorded, after: recorded },
     ]);
     expect(entries.every(({ actorId }) => actorId !== null)).toBe(true);
-    expect(JSON.stringify(entries)).not.toContain("TEST-");
+    for (const text of ["სახელი", "sakheli", "TEST-"]) {
+      expect(JSON.stringify(entries)).not.toContain(text);
+    }
   });
 });

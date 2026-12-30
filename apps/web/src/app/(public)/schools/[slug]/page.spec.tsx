@@ -100,7 +100,7 @@ describe("/schools/[slug]", () => {
     const [first, second] = list.getAllByRole("listitem");
     expect(first?.textContent).toContain(messages.rounds.statuses.FUNDRAISING);
     expect(first?.textContent).toContain("500,00\u00a0₾");
-    expect(first?.textContent).toContain("შეგროვება სრულდება 15 თებერვალს, 2099");
+    expect(first?.textContent).toContain("შეგროვება სრულდება 2099 წლის 15 თებერვალს");
     expect(second?.textContent).toContain(messages.rounds.statuses.CLOSED);
     expect(second?.textContent).not.toContain("₾");
     expect(
@@ -112,7 +112,7 @@ describe("/schools/[slug]", () => {
   });
 
   it("says when a round starts, but not for a suspended school", async () => {
-    const starts = "შეგროვება დაიწყება 15 იანვარს, 2099";
+    const starts = "შეგროვება დაიწყება 2099 წლის 15 იანვარს";
     const rounds = [{ ...round, status: "READY" }];
 
     answer({ ...school, rounds });

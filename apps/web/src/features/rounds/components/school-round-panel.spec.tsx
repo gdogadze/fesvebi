@@ -3,16 +3,16 @@ import type { SchoolRoundDto } from "@fesvebi/api-client";
 import type { SchoolRole } from "@fesvebi/shared/auth";
 import { type RoundStatus, roundStatusSchema } from "@fesvebi/shared/rounds/status";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import { NextIntlClientProvider } from "next-intl";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SchoolRoleContext } from "@/features/school/school-role";
 import messages from "../../../../messages/ka.json";
 import { SchoolRoundPanel } from "./school-round-panel";
 
-const { rounds: text, errors } = messages;
+const { rounds: text, errors, panel } = messages;
 const { transitions, conditions } = text;
 const API = `${location.origin}/api/v1/school`;
 const PROGRAM = { id: "test-program", slug: "test", title: "სატესტო პროგრამა", description: "ა" };
@@ -72,8 +72,7 @@ afterEach(() => {
 
 afterAll(() => server.close());
 
-async function open(changes: Partial<SchoolRoundDto> = {}, role: SchoolRole = "SCHOOL_ADMIN") {
-  round = { ...ROUND, ...changes };
+function renderPanel(role: SchoolRole = "SCHOOL_ADMIN") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <NextIntlClientProvider locale="ka" messages={messages} timeZone="Asia/Tbilisi">
@@ -84,7 +83,12 @@ async function open(changes: Partial<SchoolRoundDto> = {}, role: SchoolRole = "S
       </QueryClientProvider>
     </NextIntlClientProvider>,
   );
-  await screen.findByRole("heading", { level: 1 });
+}
+
+async function open(changes: Partial<SchoolRoundDto> = {}, role?: SchoolRole) {
+  round = { ...ROUND, ...changes };
+  renderPanel(role);
+  await waitFor(() => expect(screen.queryByText(text.loading)).toBeNull());
 }
 
 const button = (name: string) => screen.getByRole("button", { name });
@@ -106,6 +110,17 @@ it("says that the school has no such round", async () => {
   await open({ id: "test-other" });
 
   expect(screen.getByText(text.notFound)).toBeTruthy();
+});
+
+it("has a title while it loads and when it cannot be loaded", async () => {
+  server.use(http.get(`${API}/rounds`, () => HttpResponse.json({}, { status: 500 })));
+  renderPanel();
+  const titleOf = () => screen.getByRole("heading", { level: 1 }).textContent;
+
+  expect(screen.getByText(text.loading)).toBeTruthy();
+  expect(titleOf()).toBe(text.roundTitle);
+  expect(await screen.findByText(text.loadFailed)).toBeTruthy();
+  expect(titleOf()).toBe(text.roundTitle);
 });
 
 describe("the buttons", () => {
@@ -201,8 +216,13 @@ it("suspends only with a reason, and warns that it is public", async () => {
   const reason = dialog.getByLabelText(transitions.reason);
 
   fireEvent.click(confirm);
-  expect(dialog.getByText(transitions.SUSPENDED.reasonMissing)).toBeTruthy();
+  const missing = dialog.getByText(transitions.SUSPENDED.reasonMissing);
   expect(document.activeElement).toBe(reason);
+  const described = reason.getAttribute("aria-describedby")?.split(" ") ?? [];
+  expect(described.map((id) => document.getElementById(id)?.textContent)).toEqual([
+    transitions.reasonIsPublic,
+    missing.textContent,
+  ]);
   expect(sent).toEqual([]);
   fireEvent.change(reason, { target: { value: "სატესტო მიზეზი" } });
   fireEvent.click(confirm);
@@ -211,6 +231,36 @@ it("suspends only with a reason, and warns that it is public", async () => {
   expect(sent).toEqual([{ to: "SUSPENDED", reason: "სატესტო მიზეზი" }]);
   expect(screen.getByText(text.stopped.SUSPENDED)).toBeTruthy();
   expect(screen.getByText(text.stopped.reason.replace("{reason}", "სატესტო მიზეზი"))).toBeTruthy();
+});
+
+it("opens the question about a reason again without the old error", async () => {
+  await open({ status: "READY" });
+  fireEvent.click(button(transitions.SUSPENDED.action));
+  const first = within(await screen.findByRole("alertdialog"));
+  fireEvent.click(first.getByRole("button", { name: transitions.SUSPENDED.action }));
+  expect(first.getByText(transitions.SUSPENDED.reasonMissing)).toBeTruthy();
+  fireEvent.click(first.getByRole("button", { name: panel.back }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+
+  fireEvent.click(button(transitions.SUSPENDED.action));
+
+  const second = within(await screen.findByRole("alertdialog"));
+  expect(second.queryByText(transitions.SUSPENDED.reasonMissing)).toBeNull();
+  expect(second.getByLabelText(transitions.reason).ariaInvalid).not.toBe("true");
+});
+
+it("does not suspend while the start is being saved", async () => {
+  const answer = vi.fn(() => new Promise<never>(() => {}));
+  server.use(http.post(`${API}/rounds/${ROUND.id}/transitions`, answer));
+  await open({ status: "READY" });
+
+  fireEvent.click(button(transitions.FUNDRAISING.action));
+  fireEvent.click(button(transitions.SUSPENDED.action));
+
+  expect(button(transitions.SUSPENDED.action).ariaDisabled).toBe("true");
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  // Otherwise the next test would get the request.
+  await waitFor(() => expect(answer).toHaveBeenCalledOnce());
 });
 
 describe("the operator's note", () => {

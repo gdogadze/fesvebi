@@ -17,6 +17,8 @@ export function useReason() {
     return isGiven;
   }
 
+  const forgetMissing = () => setIsMissing(false);
+
   const field = {
     maxLength: MAX_LENGTH,
     value: reason,
@@ -25,5 +27,5 @@ export function useReason() {
       setIsMissing(false);
     },
   };
-  return { reason, isMissing, checkReason, fieldRef, field };
+  return { reason, isMissing, checkReason, forgetMissing, fieldRef, field };
 }

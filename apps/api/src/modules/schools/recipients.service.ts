@@ -1,11 +1,13 @@
 import { RECIPIENT_CHANGED } from "@fesvebi/shared/recipient";
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { AuditContext } from "../../common/decorators/audited.decorator";
+import { hasChanges } from "../../common/has-changes";
 import { PrismaService } from "../../common/prisma.service";
 import { TransactionService } from "../../common/transaction.service";
 import type { Prisma, RecipientEntity } from "../../generated/prisma/client";
 import { AuditService } from "../audit/audit.service";
 import type { RecipientDetailDto, RecipientDto, RecipientUpdateDto } from "./dto/recipient.dto";
+import type { SchoolUpdated } from "./school-updated";
 
 /** The bank details to which donors send money. Only verified ones may be used in a round. */
 @Injectable()
@@ -44,7 +46,7 @@ export class RecipientsService {
     changes: RecipientUpdateDto,
     context: AuditContext,
   ): Promise<RecipientDetailDto> {
-    const updated = await this.transactions.run(async (tx) => {
+    const updated = await this.transactions.run(async (tx, emitAfterCommit) => {
       const before = await tx.recipientEntity.findFirst({ where: { id, schoolId } });
       if (!before) throw new NotFoundException();
       if (!hasChanges(before, changes)) return before;
@@ -58,6 +60,8 @@ export class RecipientsService {
         },
       });
       await this.record(tx, context, before, after);
+      // The public pages of the rounds show who receives and pays out the money.
+      emitAfterCommit<SchoolUpdated>({ name: "school.updated", schoolId });
       return after;
     });
     return describe(updated);
@@ -120,12 +124,6 @@ export class RecipientsService {
 /** The audit log has to show that the account changed, but never holds its full number. */
 function withAccountEnding(recipient: RecipientEntity) {
   return { ...recipient, accountEnding: recipient.iban.slice(-4) };
-}
-
-function hasChanges(recipient: RecipientEntity, changes: RecipientUpdateDto): boolean {
-  return Object.entries(changes).some(
-    ([field, value]) => value !== undefined && value !== recipient[field as keyof typeof changes],
-  );
 }
 
 function describe({

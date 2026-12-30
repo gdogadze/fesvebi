@@ -54,7 +54,7 @@ export function OperatorRoundPage({ round, onMoved, onClose }: OperatorRoundPage
       </div>
       <OutcomeNote outcome={outcome} />
       <RoundProgress round={round} />
-      <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-10 xl:grid-cols-[minmax(0,1fr)_340px]">
         <OperatorRoundTerms round={round} />
         <RoundDecision key={status} round={round} onChanged={showChanged} />
       </div>

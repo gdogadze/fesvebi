@@ -42,8 +42,14 @@ export function PublicRoundDates({ round }: { round: PublicRound }) {
           doneCount > 1
             ? [t("steps.ended"), day(fundraisingEndsAt, "by")]
             : [tTerms("fundraisingEndsAt"), day(fundraisingEndsAt)],
-          [t("steps.disbursement"), day(disbursementDeadline, "by")],
-          [t("steps.carryover"), day(carryoverDeadline, "by")],
+          [
+            t(doneCount > 2 ? "steps.disbursed" : "steps.disbursement"),
+            day(disbursementDeadline, "by"),
+          ],
+          [
+            t(doneCount > 3 ? "steps.carriedOver" : "steps.carryover"),
+            day(carryoverDeadline, "by"),
+          ],
         ];
   const filled = rows.filter(([, value]) => value !== null);
   if (filled.length === 0) return null;
