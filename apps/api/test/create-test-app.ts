@@ -48,6 +48,8 @@ export async function createTestApp(
     SMTP_URL: "smtp://unused.invalid",
     EMAIL_FROM: "noreply@example.com",
     TURNSTILE_SECRET_KEY: "unused",
+    WEB_REVALIDATE_URL: "http://unused.invalid",
+    WEB_REVALIDATE_SECRET: "unused",
   });
   const mail = new FakeMailTransport();
   const module = await Test.createTestingModule({ imports: [AppModule, ...probes] })

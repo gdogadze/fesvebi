@@ -639,6 +639,23 @@ export interface SchoolPageDtoOutput {
   nextCursor: string | null;
 }
 
+export type PublicSchoolDtoOutputMunicipality = {
+  nameKa: string;
+};
+
+export interface PublicSchoolDtoOutput {
+  slug: string;
+  name: string;
+  municipality: PublicSchoolDtoOutputMunicipality;
+  /** @nullable */
+  logoUrl: string | null;
+  /** @nullable */
+  address: string | null;
+  /** @nullable */
+  description: string | null;
+  suspended: boolean;
+}
+
 export type InvitationsFindParams = {
   /** @minLength 1 */
   token: string;
@@ -3649,6 +3666,118 @@ export function useSchoolsList<TData = Awaited<ReturnType<typeof schoolsList>>, 
   const queryOptions = getSchoolsListQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolsList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSchoolsFindUrl = (slug: string,) => {
+
+
+
+
+  return `/api/v1/schools/${slug}`
+}
+
+export const schoolsFind = async (slug: string, options?: RequestInit): Promise<PublicSchoolDtoOutput> => {
+
+  const res = await fetch(getSchoolsFindUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: PublicSchoolDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolsFindQueryKey = (slug: string,) => {
+    const queryKey = [
+    `/api/v1/schools/${slug}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof schoolsFind>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getSchoolsFindQueryOptions = <TData = Awaited<ReturnType<typeof schoolsFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolsFind>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSchoolsFindQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof schoolsFind>>> = ({ signal }) => schoolsFind(slug, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schoolsFind>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolsFind>>, TError> }
+}
+
+export type SchoolsFindQueryResult = NonNullable<Awaited<ReturnType<typeof schoolsFind>>>
+export type SchoolsFindQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useSchoolsFind<TData = Awaited<ReturnType<typeof schoolsFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ slug: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolsFind>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof schoolsFind>>,
+          TError,
+          Awaited<ReturnType<typeof schoolsFind>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolsFind>>, TError> }
+export function useSchoolsFind<TData = Awaited<ReturnType<typeof schoolsFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolsFind>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof schoolsFind>>,
+          TError,
+          Awaited<ReturnType<typeof schoolsFind>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolsFind>>, TError> }
+export function useSchoolsFind<TData = Awaited<ReturnType<typeof schoolsFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolsFind>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolsFind>>, TError> }
+export function useSchoolsFind<TData = Awaited<ReturnType<typeof schoolsFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolsFind>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolsFind>>, TError> } {
+
+  const queryOptions = getSchoolsFindQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolsFind>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

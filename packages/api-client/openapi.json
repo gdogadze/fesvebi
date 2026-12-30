@@ -1019,6 +1019,36 @@
           "Schools"
         ]
       }
+    },
+    "/api/v1/schools/{slug}": {
+      "get": {
+        "operationId": "Schools_find",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSchoolDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Schools"
+        ]
+      }
     }
   },
   "info": {
@@ -2196,6 +2226,55 @@
         "required": [
           "items",
           "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "PublicSchoolDto_Output": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "municipality": {
+            "type": "object",
+            "properties": {
+              "nameKa": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "nameKa"
+            ],
+            "additionalProperties": false
+          },
+          "logoUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "suspended": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "municipality",
+          "logoUrl",
+          "address",
+          "description",
+          "suspended"
         ],
         "additionalProperties": false
       }

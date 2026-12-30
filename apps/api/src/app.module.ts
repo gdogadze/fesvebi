@@ -7,6 +7,7 @@ import { ConfigModule } from "./common/config/config.module";
 import { AllExceptionsFilter } from "./common/errors/all-exceptions.filter";
 import { loggerOptions } from "./common/logging/logger-options";
 import { PrismaModule } from "./common/prisma.module";
+import { RevalidationModule } from "./common/revalidation/revalidation.module";
 import { TurnstileModule } from "./common/turnstile/turnstile.module";
 import { AuditModule } from "./modules/audit/audit.module";
 import { AuthModule } from "./modules/auth/auth.module";
@@ -23,6 +24,7 @@ import { SchoolsModule } from "./modules/schools/schools.module";
     LoggerModule.forRoot({ pinoHttp: loggerOptions }),
     EventEmitterModule.forRoot(),
     PrismaModule,
+    RevalidationModule,
     TurnstileModule,
     AuditModule,
     AuthModule,

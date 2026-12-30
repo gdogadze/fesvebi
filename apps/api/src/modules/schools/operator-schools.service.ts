@@ -18,6 +18,7 @@ import type {
 import type { PendingInvitationDto } from "./dto/school-members.dto";
 import { RecipientsService } from "./recipients.service";
 import { SchoolMembersService } from "./school-members.service";
+import type { SchoolUpdated } from "./school-updated";
 
 /** What the operator does with a school, suspended or not. The operator is not a member of it. */
 @Injectable()
@@ -66,7 +67,10 @@ export class OperatorSchoolsService {
     context: AuditContext,
   ): Promise<OperatorSchoolDetailDto> {
     try {
-      await this.transactions.run((tx) => this.correct(tx, id, changes, context));
+      await this.transactions.run(async (tx, emitAfterCommit) => {
+        await this.correct(tx, id, changes, context);
+        emitAfterCommit<SchoolUpdated>({ name: "school.updated", schoolId: id });
+      });
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       throw new ConflictException({ code: SCHOOL_ALREADY_EXISTS });
@@ -81,7 +85,7 @@ export class OperatorSchoolsService {
     operatorId: string,
     context: AuditContext,
   ): Promise<OperatorSchoolDetailDto> {
-    await this.transactions.run(async (tx) => {
+    await this.transactions.run(async (tx, emitAfterCommit) => {
       const before = await findSchool(tx, id);
       const [after] = await tx.school.updateManyAndReturn({
         where: { id, status: { not: status } },
@@ -96,6 +100,7 @@ export class OperatorSchoolsService {
         before,
         after,
       });
+      emitAfterCommit<SchoolUpdated>({ name: "school.updated", schoolId: id });
     });
     return this.detail(id, operatorId);
   }

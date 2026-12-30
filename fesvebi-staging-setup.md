@@ -82,6 +82,8 @@ postgresql://postgres.<project-ref>:<password>@<pooler-host>:5432/postgres
 | `S3_SECRET_KEY` | Secret access key from Supabase |
 | `PUBLIC_FILES_BASE_URL` | `https://<project-ref>.supabase.co/storage/v1/object/public/public-files` |
 | `RESEND_API_KEY` | From Resend |
+| `WEB_REVALIDATE_URL` | The site's Vercel URL with `/api/revalidate` at the end |
+| `WEB_REVALIDATE_SECRET` | A random string, e.g. from `openssl rand -base64 32` |
 | `SENTRY_DSN` | **API** DSN from Sentry |
 
    Render asks only when the Blueprint is created. If the service already exists, add a new variable by hand under the service's **Environment**. `BETTER_AUTH_SECRET` is not in the table because Render generates it.
@@ -102,6 +104,7 @@ postgresql://postgres.<project-ref>:<password>@<pooler-host>:5432/postgres
 | `NEXT_PUBLIC_SITE_URL` | The site's Vercel URL, without a slash at the end |
 | `NEXT_PUBLIC_SENTRY_DSN` | **Web** DSN from Sentry |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | `1x00000000000000000000AA` (Cloudflare's public test key, not a secret) |
+| `REVALIDATE_SECRET` | The same value as `WEB_REVALIDATE_SECRET` in Render |
 
 4. Deploy. If the site gets a different URL than you entered, correct `NEXT_PUBLIC_SITE_URL` and redeploy. Changed variables only apply to new deployments.
 
