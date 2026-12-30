@@ -9,8 +9,9 @@ datasource db {
 }
 
 model Municipality {
-  id     String @id
-  nameKa String @unique
+  id      String   @id
+  nameKa  String   @unique
+  schools School[]
 }
 
 /// Append-only: a trigger rejects every UPDATE, DELETE and TRUNCATE.
@@ -114,7 +115,7 @@ model Verification {
   @@map("verification")
 }
 
-/// A school.
+/// The members of a school. `School` holds everything else.
 model Organization {
   id          String       @id
   name        String
@@ -124,6 +125,7 @@ model Organization {
   metadata    String?
   members     Member[]
   invitations Invitation[]
+  school      School?
 
   @@unique([slug])
   @@map("organization")
@@ -158,4 +160,28 @@ model Invitation {
   @@index([organizationId])
   @@index([email])
   @@map("invitation")
+}
+
+enum SchoolStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+model School {
+  id             String       @id @default(cuid())
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  /// The current address of the public page. It can change.
+  slug           String       @unique
+  name           String
+  registryCode   String       @unique
+  municipalityId String
+  municipality   Municipality @relation(fields: [municipalityId], references: [id])
+  address        String?
+  description    String?
+  logoFileId     String?
+  status         SchoolStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now())
+
+  @@map("school")
 }

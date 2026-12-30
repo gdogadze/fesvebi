@@ -689,6 +689,9 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 - სკოლის როლებს Better Auth-ში არცერთი უფლება არ აქვს (არც მოწვევა, არც წევრის ან organization-ის შეცვლა), რადგან `/api/auth/organization/*` ჩვენს წესებსა (§9.1) და აუდიტს გვერდს აუვლიდა. წევრებს მხოლოდ ჩვენი endpoint-ები მართავს.
 - `user.platformRole` დამატებითი ველი (`OPERATOR` | null) — ოპერატორს seed/CLI ბრძანება ნიშნავს, UI-დან არა.
 - სესია: cookie, `httpOnly`, `Secure`, `SameSite=Lax`, 30 დღე დონორისთვის; სკოლის/ოპერატორის როლით — 12 საათი უმოქმედობის შემდეგ.
+  - Better Auth-ის `expiresIn` ყველასთვის ერთია (30 დღე), ამიტომ 12-საათიან ვადას Better Auth-ის `hooks.before` ამოწმებს (`create-auth.ts`) `session.updatedAt`-ით და ვადაგასულ სესიას შლის. მხოლოდ guard-ში შემოწმება არ იკმარებდა: `/api/auth/get-session` სესიას guard-ის გარეშე განაახლებდა.
+  - აქტივობა `updatedAt`-ში მაქსიმუმ 5 წუთში ერთხელ იწერება (`updateAge`), ამიტომ სესია შეიძლება 12 საათზე 5 წუთით ადრე დასრულდეს, გვიან კი არასდროს.
+  - შეზღუდვა ეხება ყველას, ვინც ოპერატორია ან რომელიმე სკოლის წევრია, აქტიური organization-ის მიუხედავად.
 - საჯარო თვითრეგისტრაცია ქმნის მხოლოდ დონორის ანგარიშს. სკოლის როლი მხოლოდ მოწვევით (ვინ ვის იწვევს — §9.1).
 
 ### 10.2 NestJS guards
@@ -696,8 +699,14 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 ```ts
 @Public()                         // ავტორიზაციის გარეშე
 @RequirePlatformRole('OPERATOR')
-@RequireSchoolRole('SCHOOL_ADMIN' | 'SCHOOL_ACCOUNTANT')   // ამოწმებს აქტიურ organization-ს და რესურსის schoolId-ს
+@RequireSchoolRole('SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT')     // აქტიური organization-ის წევრი ერთ-ერთი როლით
+@CurrentUser()  @CurrentSchool()  // პარამეტრები: შესული მომხმარებელი და აქტიური სკოლა
 ```
+
+- დეკორატორის გარეშე endpoint სესიას მოითხოვს: გლობალური `SessionGuard` უსესიოს 401 `UNAUTHORIZED`-ს უბრუნებს. ის `modules/auth`-შია, რადგან `AuthService` სჭირდება და `common/` მოდულზე ვერ იქნება დამოკიდებული; დანარჩენი guard-ები `common/guards`-შია.
+- არასაკმარისი როლი, აქტიური organization-ის არქონა ან შეწყვეტილი წევრობა → 403 `FORBIDDEN`. წევრობა ყოველ მოთხოვნაზე ბაზიდან იკითხება, ამიტომ წაშლილი წევრი წვდომას მაშინვე კარგავს.
+- სკოლა მხოლოდ სესიის აქტიური organization-იდან მოდის (`@CurrentSchool()`), არასდროს body-დან ან პარამეტრიდან.
+- სხვა სკოლის რესურსი → 404 `NOT_FOUND`, ზუსტად ისე, როგორც არარსებული: service-ები `where: { id, schoolId }`-ით ეძებენ და პასუხი რესურსის არსებობას არ ამჟღავნებს.
 
 ყოველი სკოლის რესურსზე წვდომა მოწმდება `resource.schoolId === session.activeOrganization.schoolId` — ერთი სკოლა ვერ ხედავს მეორის მონაცემებს (ინტეგრაციული ტესტი სავალდებულოა).
 
