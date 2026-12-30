@@ -4,6 +4,7 @@ import { createTestApp, type TestApp } from "../../../test/create-test-app";
 import { createFile } from "../../../test/factories/file.factory";
 import { createMunicipality } from "../../../test/factories/municipality.factory";
 import { createSchool } from "../../../test/factories/school.factory";
+import type { PublicSchoolDto } from "./dto/public-school.dto";
 import type { SchoolPageDto } from "./dto/school-search.dto";
 
 let test: TestApp;
@@ -156,4 +157,63 @@ it("has a trigram index on the name of a school", async () => {
     SELECT indexdef FROM pg_indexes WHERE indexname = 'school_name_idx'`;
 
   expect(indexes[0]?.indexdef).toContain("USING gin (name gin_trgm_ops)");
+});
+
+describe("GET /api/v1/schools/:slug", () => {
+  const getSchool = (slug: string) =>
+    request(test.app.getHttpServer()).get(`/api/v1/schools/${slug}`);
+  const find = async (slug: string) => (await getSchool(slug).expect(200)).body as PublicSchoolDto;
+
+  it("shows everyone the public fields only", async () => {
+    const municipality = await createMunicipality(test.prisma);
+    const school = await createSchool(test.prisma, {
+      municipalityId: municipality.id,
+      address: "სატესტო ქუჩა 1",
+      description: "სატესტო აღწერა",
+    });
+    const logo = await createFile(test.prisma, "SCHOOL_LOGO", school.id);
+    await test.prisma.school.update({
+      where: { id: school.id },
+      data: { logoFileId: logo.id },
+    });
+
+    expect(await find(school.slug)).toEqual({
+      slug: school.slug,
+      name: school.name,
+      municipality: { nameKa: municipality.nameKa },
+      address: "სატესტო ქუჩა 1",
+      description: "სატესტო აღწერა",
+      logoUrl: `http://unused.invalid/${logo.key}`,
+      suspended: false,
+    });
+  });
+
+  it("finds a school by an old slug and answers with the current one", async () => {
+    const { id, name } = await createSchool(test.prisma, { slug: "old-slug" });
+    await test.prisma.school.update({
+      where: { id },
+      data: { slug: "current-slug", slugs: { create: { slug: "current-slug" } } },
+    });
+
+    for (const slug of ["old-slug", "current-slug"]) {
+      expect(await find(slug)).toMatchObject({ slug: "current-slug", name });
+    }
+
+    await test.prisma.school.update({ where: { id }, data: { slug: "old-slug" } });
+    for (const slug of ["old-slug", "current-slug"]) {
+      expect(await find(slug)).toMatchObject({ slug: "old-slug", name });
+    }
+  });
+
+  it("shows a suspended school as suspended", async () => {
+    const { slug } = await createSchool(test.prisma, { status: "SUSPENDED" });
+
+    expect(await find(slug)).toMatchObject({ slug, suspended: true, logoUrl: null });
+  });
+
+  it("does not know a slug that no school has ever had", async () => {
+    const response = await getSchool("unknown-slug").expect(404);
+
+    expect(response.body).toMatchObject({ status: 404, code: "SCHOOL_NOT_FOUND" });
+  });
 });

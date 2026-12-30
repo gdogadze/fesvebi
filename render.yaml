@@ -76,5 +76,11 @@ services:
         sync: false
       - key: RESEND_API_KEY
         sync: false
+      # https://<web app on Vercel>/api/revalidate
+      - key: WEB_REVALIDATE_URL
+        sync: false
+      # The same value as REVALIDATE_SECRET on Vercel.
+      - key: WEB_REVALIDATE_SECRET
+        sync: false
       - key: SENTRY_DSN
         sync: false

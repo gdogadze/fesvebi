@@ -1,8 +1,10 @@
-import { Injectable } from "@nestjs/common";
+import { SCHOOL_NOT_FOUND } from "@fesvebi/shared/public-school";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { toPage } from "../../common/pagination";
 import { PrismaService } from "../../common/prisma.service";
 import { Prisma } from "../../generated/prisma/client";
 import { FilesService } from "../files/files.service";
+import type { PublicSchoolDto } from "./dto/public-school.dto";
 import type { SchoolPageDto, SchoolSearchQueryDto } from "./dto/school-search.dto";
 
 /**
@@ -61,6 +63,25 @@ export class SchoolsService {
       municipality: { nameKa: municipalityName },
       logoUrl: (logoFileId && logoUrls.get(logoFileId)) || null,
     }));
+  }
+
+  /** Also finds a school by an old slug, and a suspended one: its page stays open. */
+  async findBySlug(slug: string): Promise<PublicSchoolDto> {
+    const school = await this.prisma.school.findFirst({
+      where: { slugs: { some: { slug } } },
+      include: { municipality: true },
+    });
+    if (!school) throw new NotFoundException({ code: SCHOOL_NOT_FOUND });
+    const { name, municipality, address, description, logoFileId, status } = school;
+    return {
+      slug: school.slug,
+      name,
+      municipality: { nameKa: municipality.nameKa },
+      address,
+      description,
+      logoUrl: logoFileId ? await this.files.getPublicUrl(logoFileId) : null,
+      suspended: status === "SUSPENDED",
+    };
   }
 }
 

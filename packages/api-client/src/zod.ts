@@ -828,3 +828,20 @@ export const SchoolsListResponse = zod.object({
 })),
   "nextCursor": zod.string().nullable()
 })
+
+
+export const SchoolsFindParams = zod.object({
+  "slug": zod.string()
+})
+
+export const SchoolsFindResponse = zod.object({
+  "slug": zod.string(),
+  "name": zod.string(),
+  "municipality": zod.object({
+  "nameKa": zod.string()
+}),
+  "logoUrl": zod.url().nullable(),
+  "address": zod.string().nullable(),
+  "description": zod.string().nullable(),
+  "suspended": zod.boolean()
+})

@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { SchoolProfile } from "@/features/schools/components/school-profile";
+import { loadSchool } from "@/features/schools/load-school";
+
+interface SchoolPageProps {
+  params: Promise<{ slug: string }>;
+}
+
+/** No page at build time: each one is made on its first visit and kept until its tag expires. */
+export function generateStaticParams() {
+  return [];
+}
+
+export async function generateMetadata({ params }: SchoolPageProps): Promise<Metadata> {
+  const school = await loadSchool((await params).slug);
+  return { title: school?.name };
+}
+
+export default async function SchoolPage({ params }: SchoolPageProps) {
+  const { slug } = await params;
+  const school = await loadSchool(slug);
+  if (!school) notFound();
+  // Temporary, because the school can take the old slug back: browsers remember a permanent one.
+  if (school.slug !== slug) redirect(`/schools/${school.slug}`);
+  return (
+    <div className="max-w-160">
+      <SchoolProfile school={school} />
+    </div>
+  );
+}

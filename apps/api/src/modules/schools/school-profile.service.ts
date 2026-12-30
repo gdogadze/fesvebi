@@ -6,6 +6,7 @@ import type { Prisma, School } from "../../generated/prisma/client";
 import { AuditService } from "../audit/audit.service";
 import { FilesService } from "../files/files.service";
 import type { SchoolProfileDto, SchoolProfileUpdateDto } from "./dto/school-profile.dto";
+import type { SchoolUpdated } from "./school-updated";
 
 @Injectable()
 export class SchoolProfileService {
@@ -26,7 +27,7 @@ export class SchoolProfileService {
     { slug, address, description, logoFileId }: SchoolProfileUpdateDto,
     context: AuditContext,
   ): Promise<SchoolProfileDto> {
-    const updated = await this.transactions.run(async (tx) => {
+    const updated = await this.transactions.run(async (tx, emitAfterCommit) => {
       const before = await tx.school.findUniqueOrThrow({ where: { id: schoolId } });
       if (slug) await reserveSlug(tx, schoolId, slug);
       if (logoFileId && !(await this.files.isStored(tx, logoFileId, "SCHOOL_LOGO", schoolId))) {
@@ -45,6 +46,7 @@ export class SchoolProfileService {
         before,
         after,
       });
+      emitAfterCommit<SchoolUpdated>({ name: "school.updated", schoolId });
       return after;
     });
     return this.describe(updated);

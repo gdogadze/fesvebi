@@ -1,0 +1,156 @@
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { text } from "node:stream/consumers";
+import request from "supertest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createTestApp, type TestApp } from "../../../test/create-test-app";
+import { createApplication } from "../../../test/factories/application.factory";
+import { createMember } from "../../../test/factories/member.factory";
+import { createSchool } from "../../../test/factories/school.factory";
+import { createSession } from "../../../test/factories/session.factory";
+import { createUser } from "../../../test/factories/user.factory";
+import { sessionCookie } from "../../../test/session-cookie";
+import type { School } from "../../generated/prisma/client";
+
+interface Received {
+  method?: string;
+  authorization?: string;
+  tags: string[];
+  /** The addresses of the schools in the database when the request came. */
+  saved: (string | null)[];
+}
+
+let test: TestApp;
+let operatorCookie: string;
+/** Stands in for the web app. */
+let web: Server;
+let received: Received[];
+let answer: number;
+
+beforeAll(async () => {
+  web = createServer((req, res) => {
+    void (async () => {
+      const { tags } = JSON.parse(await text(req)) as { tags: string[] };
+      const schools = await test.prisma.school.findMany();
+      const { method } = req;
+      const { authorization } = req.headers;
+      received.push({ method, authorization, tags, saved: schools.map((s) => s.address) });
+      res.writeHead(answer).end();
+    })();
+  });
+  await new Promise<void>((resolve) => web.listen(0, "127.0.0.1", resolve));
+  const { port } = web.address() as AddressInfo;
+  test = await createTestApp({
+    WEB_REVALIDATE_URL: `http://127.0.0.1:${port}/api/revalidate`,
+    WEB_REVALIDATE_SECRET: "test-revalidate-secret",
+  });
+  const operator = await createUser(test.prisma, {
+    platformRole: "OPERATOR",
+    twoFactorEnabled: true,
+  });
+  operatorCookie = await sessionCookie(
+    await createSession(test.prisma, { userId: operator.id, twoFactorVerified: true }),
+  );
+});
+
+beforeEach(async () => {
+  await test.prisma.schoolApplication.deleteMany();
+  await test.prisma.schoolSlug.deleteMany();
+  await test.prisma.school.deleteMany();
+  received = [];
+  answer = 204;
+});
+
+afterAll(async () => {
+  await test.app.close();
+  web.closeAllConnections();
+  await new Promise((resolve) => web.close(resolve));
+});
+
+async function adminOf({ organizationId }: School): Promise<string> {
+  const { id: userId } = await createUser(test.prisma);
+  await createMember(test.prisma, { organizationId, userId, role: "SCHOOL_ADMIN" });
+  return sessionCookie(
+    await createSession(test.prisma, { userId, activeOrganizationId: organizationId }),
+  );
+}
+const patchProfile = (body: object, cookie: string) =>
+  request(test.app.getHttpServer()).patch("/api/v1/school").set({ cookie }).send(body);
+const operate = (method: "post" | "patch", path: string, body: object = {}) =>
+  request(test.app.getHttpServer())
+    [method](`/api/v1/operator/${path}`)
+    .set({ cookie: operatorCookie })
+    .send(body);
+/** The request leaves after the response. */
+const receive = (count: number) => vi.waitFor(() => expect(received).toHaveLength(count));
+
+describe("PATCH /school", () => {
+  it("refreshes the pages of every slug of the school after the commit", async () => {
+    const school = await createSchool(test.prisma, { slug: "first-slug" });
+    const cookie = await adminOf(school);
+
+    await patchProfile({ slug: "second-slug", address: "ახალი" }, cookie).expect(200);
+
+    await receive(1);
+    expect(received[0]).toMatchObject({
+      method: "POST",
+      authorization: "Bearer test-revalidate-secret",
+      saved: ["ახალი"],
+    });
+    expect(received[0]?.tags.sort()).toEqual(["school:first-slug", "school:second-slug"]);
+  });
+
+  it("refreshes nothing when the change is rolled back", async () => {
+    const school = await createSchool(test.prisma);
+    const cookie = await adminOf(school);
+    await test.prisma.$executeRawUnsafe(
+      `ALTER TABLE "audit_log" ADD CONSTRAINT "refuse_all" CHECK (false) NOT VALID`,
+    );
+    try {
+      await patchProfile({ address: "უარყოფილი" }, cookie).expect(500);
+    } finally {
+      await test.prisma.$executeRawUnsafe(`ALTER TABLE "audit_log" DROP CONSTRAINT "refuse_all"`);
+    }
+
+    // A later request shows that the first was never sent.
+    await patchProfile({ address: "მიღებული" }, cookie).expect(200);
+    await receive(1);
+    expect(received[0]?.saved).toEqual(["მიღებული"]);
+  });
+
+  it("succeeds when the web app fails", async () => {
+    answer = 500;
+    const school = await createSchool(test.prisma);
+    const cookie = await adminOf(school);
+
+    await patchProfile({ address: "პირველი" }, cookie).expect(200);
+    await receive(1);
+    await patchProfile({ address: "მეორე" }, cookie).expect(200);
+    await receive(2);
+  });
+});
+
+describe("the operator", () => {
+  it("refreshes the page by correcting, suspending and reactivating a school", async () => {
+    const { id, slug } = await createSchool(test.prisma);
+
+    await operate("patch", `schools/${id}`, { name: "ახალი სატესტო სახელი" }).expect(200);
+    await receive(1);
+    await operate("post", `schools/${id}/suspend`).expect(200);
+    await receive(2);
+    await operate("post", `schools/${id}/reactivate`).expect(200);
+    await receive(3);
+
+    for (const { tags } of received) expect(tags).toEqual([`school:${slug}`]);
+  });
+
+  it("refreshes the address of a new school, which may be cached as not found", async () => {
+    const { id } = await createApplication(test.prisma);
+
+    await operate("post", `applications/${id}/approve`).expect(200);
+
+    await receive(1);
+    const { slug } = await test.prisma.school.findFirstOrThrow();
+    expect(received[0]?.tags).toEqual([`school:${slug}`]);
+  });
+});

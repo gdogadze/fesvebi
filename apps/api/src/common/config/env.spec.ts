@@ -15,6 +15,8 @@ const required = {
   SMTP_URL: "smtp://localhost:1025",
   EMAIL_FROM: "noreply@example.com",
   TURNSTILE_SECRET_KEY: "test-secret-key",
+  WEB_REVALIDATE_URL: "http://localhost:3000/api/revalidate",
+  WEB_REVALIDATE_SECRET: "test-revalidate-secret",
 };
 
 describe("parseEnv", () => {
@@ -41,6 +43,16 @@ describe("parseEnv", () => {
   it.each([undefined, ""])("rejects TURNSTILE_SECRET_KEY %j", (key) => {
     expect(() => parseEnv({ ...required, TURNSTILE_SECRET_KEY: key })).toThrow(
       /TURNSTILE_SECRET_KEY/,
+    );
+  });
+
+  it.each([undefined, "", "localhost"])("rejects WEB_REVALIDATE_URL %j", (url) => {
+    expect(() => parseEnv({ ...required, WEB_REVALIDATE_URL: url })).toThrow(/WEB_REVALIDATE_URL/);
+  });
+
+  it.each([undefined, ""])("rejects WEB_REVALIDATE_SECRET %j", (secret) => {
+    expect(() => parseEnv({ ...required, WEB_REVALIDATE_SECRET: secret })).toThrow(
+      /WEB_REVALIDATE_SECRET/,
     );
   });
 

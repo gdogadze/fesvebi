@@ -916,6 +916,8 @@ GET   /health
 ### 12.2 პრინციპები
 
 - Server Components საჯაროდ; მონაცემი `fetch`-ით API-დან `next: { tags: [...] }`-ით.
+- **revalidate:** ISR გვერდი ინახება მანამ, სანამ მის tag-ს API არ გააუქმებს. commit-ის შემდეგ დომენის მოვლენაზე `RevalidationService` (`apps/api/src/common/revalidation/`) აგზავნის `POST /api/revalidate {tags}`-ს, `Authorization: Bearer <WEB_REVALIDATE_SECRET>`-ით. Tag უქმდება მაშინვე (`{ expire: 0 }`): შემდეგი ვიზიტორი ძველ გვერდს აღარ ხედავს. შეცდომა მხოლოდ ილოგება და არ მეორდება. Tag-ის სახელები `packages/shared`-შია (`cacheTags`).
+- სკოლის გვერდს აახლებს `school.updated` (პროფილის შეცვლა, ოპერატორის გასწორება, შეჩერება და აღდგენა) და `application.approved`: ახალი სკოლის მისამართი შეიძლება უკვე შენახული იყოს 404-ად.
 - მთავარი გვერდი სკოლების სიას ყოველ 60 წამში ერთხელ აახლებს. build-ს გაშვებული API არ სჭირდება: თუ ის მიუწვდომელია, სკოლების განყოფილება პირველ განახლებამდე არ ჩანს.
 - პანელები: orval hooks + TanStack Query; ფორმები: shadcn `<Field>` (`<Form>` ამ სტილში აღარ არის) + react-hook-form + `zodResolver(sharedSchema)`.
 - ტექსტები: `useTranslations()`; API შეცდომის `code` → `errors.<code>`.
