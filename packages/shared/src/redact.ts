@@ -11,6 +11,8 @@ const EMAIL_KEY = /email/i;
 // Every repetition is bounded so that a long input cannot make matching slow.
 // Prisma puts the query arguments, and the database's own message, after this line.
 const PRISMA_DETAILS = /(Invalid `[^`]{1,200}` invocation)[\s\S]*?(?=\n\s+at |$)/g;
+// Postgres quotes every value of a refused row, and they can contain anything.
+const POSTGRES_ROW = /(Failing row contains )\([\s\S]*?(?=\n\s+at |$)/g;
 const URL_PASSWORD = /(:\/\/[^\s:@/]{0,64}:)[^\s@/]{1,256}@/g;
 const COOKIE_HEADER = /\b((?:set-)?cookie):[^\n]+/gi;
 const AUTH_SCHEME = /\b(Bearer|Basic)\s{1,8}[^\s"',;]+/gi;
@@ -38,6 +40,7 @@ const ANY_IBAN =
 function redactText(text: string, replaceEmail: ReplaceEmail): string {
   return text
     .replace(PRISMA_DETAILS, `$1 ${REDACTED}`)
+    .replace(POSTGRES_ROW, `$1${REDACTED}`)
     .replace(URL_PASSWORD, `$1${REDACTED}@`)
     .replace(URL_QUERY, `$1?${REDACTED}`)
     .replace(COOKIE_HEADER, `$1: ${REDACTED}`)

@@ -9,9 +9,10 @@ datasource db {
 }
 
 model Municipality {
-  id      String   @id
-  nameKa  String   @unique
-  schools School[]
+  id           String              @id
+  nameKa       String              @unique
+  schools      School[]
+  applications SchoolApplication[]
 }
 
 /// Append-only: a trigger rejects every UPDATE, DELETE and TRUNCATE.
@@ -47,21 +48,22 @@ enum SchoolRole {
 // needs; here the roles are enums, so that no other role can be stored.
 
 model User {
-  id               String        @id
-  name             String
-  email            String
-  emailVerified    Boolean       @default(false)
-  image            String?
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
-  platformRole     PlatformRole?
-  twoFactorEnabled Boolean       @default(false)
-  twoFactor        TwoFactor?
-  sessions         Session[]
-  accounts         Account[]
-  members          Member[]
-  invitations      Invitation[]
-  files            FileObject[]
+  id                   String              @id
+  name                 String
+  email                String
+  emailVerified        Boolean             @default(false)
+  image                String?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  platformRole         PlatformRole?
+  twoFactorEnabled     Boolean             @default(false)
+  twoFactor            TwoFactor?
+  sessions             Session[]
+  accounts             Account[]
+  members              Member[]
+  invitations          Invitation[]
+  files                FileObject[]
+  reviewedApplications SchoolApplication[]
 
   @@unique([email])
   @@map("user")
@@ -189,21 +191,22 @@ enum SchoolStatus {
 }
 
 model School {
-  id             String       @id @default(cuid())
-  organizationId String       @unique
-  organization   Organization @relation(fields: [organizationId], references: [id])
+  id             String              @id @default(cuid())
+  organizationId String              @unique
+  organization   Organization        @relation(fields: [organizationId], references: [id])
   /// The current address of the public page. It can change.
-  slug           String       @unique
+  slug           String              @unique
   name           String
-  registryCode   String       @unique
+  registryCode   String              @unique
   municipalityId String
-  municipality   Municipality @relation(fields: [municipalityId], references: [id])
+  municipality   Municipality        @relation(fields: [municipalityId], references: [id])
   address        String?
   description    String?
   logoFileId     String?
-  status         SchoolStatus @default(ACTIVE)
-  createdAt      DateTime     @default(now())
+  status         SchoolStatus        @default(ACTIVE)
+  createdAt      DateTime            @default(now())
   files          FileObject[]
+  applications   SchoolApplication[]
 
   @@map("school")
 }
@@ -216,20 +219,53 @@ enum FileBucket {
 /// A stored file whose content has been checked. An unfinished upload has no row.
 model FileObject {
   /// Random, chosen when the upload starts. Nobody can guess the ID of someone else's file.
-  id           String     @id
+  id           String             @id
   bucket       FileBucket
-  key          String     @unique
+  key          String             @unique
   mimeType     String
   sizeBytes    Int
   /// One of `filePurposes` in packages/shared.
   purpose      String
   /// Null when the file does not belong to a school, for example with an application.
   schoolId     String?
-  school       School?    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  school       School?            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   /// Null when a guest uploaded it.
   uploadedById String?
-  uploadedBy   User?      @relation(fields: [uploadedById], references: [id])
-  createdAt    DateTime   @default(now())
+  uploadedBy   User?              @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime           @default(now())
+  application  SchoolApplication?
 
   @@map("file_object")
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+/// A request of a school to join the platform, sent by its representative.
+model SchoolApplication {
+  id                        String            @id @default(cuid())
+  schoolName                String
+  registryCode              String
+  municipalityId            String
+  municipality              Municipality      @relation(fields: [municipalityId], references: [id])
+  contactName               String
+  contactEmail              String
+  contactPhone              String?
+  /// In the private bucket. A letter proves one application only.
+  authorizationLetterFileId String            @unique
+  authorizationLetterFile   FileObject        @relation(fields: [authorizationLetterFileId], references: [id])
+  status                    ApplicationStatus @default(SUBMITTED)
+  reviewedById              String?
+  reviewedBy                User?             @relation(fields: [reviewedById], references: [id])
+  reviewNote                String?
+  reviewedAt                DateTime?
+  /// The school that the approval creates.
+  schoolId                  String?
+  school                    School?           @relation(fields: [schoolId], references: [id])
+  createdAt                 DateTime          @default(now())
+
+  @@map("school_application")
 }

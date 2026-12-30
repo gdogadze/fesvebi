@@ -73,6 +73,46 @@ export interface MunicipalityDtoOutput {
   nameKa: string;
 }
 
+export interface SchoolApplicationDto {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  schoolName: string;
+  /** @pattern ^\d{9}$ */
+  registryCode: string;
+  /** @minLength 1 */
+  municipalityId: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  contactName: string;
+  /**
+     * @maxLength 254
+     * @pattern ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+     */
+  contactEmail: string;
+  /** @pattern ^\+?[\d ()-]{6,30}$ */
+  contactPhone?: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  authorizationLetterFileId: string;
+}
+
+export type SubmittedApplicationDtoOutputStatus = typeof SubmittedApplicationDtoOutputStatus[keyof typeof SubmittedApplicationDtoOutputStatus];
+
+
+export const SubmittedApplicationDtoOutputStatus = {
+  SUBMITTED: 'SUBMITTED',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+} as const;
+
+export interface SubmittedApplicationDtoOutput {
+  id: string;
+  status: SubmittedApplicationDtoOutputStatus;
+}
+
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -497,3 +537,94 @@ export function useMunicipalitiesList<TData = Awaited<ReturnType<typeof municipa
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+
+
+
+
+
+
+export const getSchoolApplicationsSubmitUrl = () => {
+
+
+
+
+  return `/api/v1/school-applications`
+}
+
+export const schoolApplicationsSubmit = async (schoolApplicationDto: SchoolApplicationDto, options?: RequestInit): Promise<SubmittedApplicationDtoOutput> => {
+
+  const res = await fetch(getSchoolApplicationsSubmitUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(schoolApplicationDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: SubmittedApplicationDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolApplicationsSubmitMutationKey = () => ['schoolApplicationsSubmit'] as const;
+
+export const getSchoolApplicationsSubmitMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolApplicationsSubmit>>, TError,SchoolApplicationsSubmitMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof schoolApplicationsSubmit>>, TError,SchoolApplicationsSubmitMutationVariables, TContext> => {
+
+const mutationKey = getSchoolApplicationsSubmitMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schoolApplicationsSubmit>>, SchoolApplicationsSubmitMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  schoolApplicationsSubmit(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SchoolApplicationsSubmitMutationResult = NonNullable<Awaited<ReturnType<typeof schoolApplicationsSubmit>>>
+    export type SchoolApplicationsSubmitMutationBody = SchoolApplicationDto
+    export type SchoolApplicationsSubmitMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type SchoolApplicationsSubmitMutationVariables = {data: SchoolApplicationDto}
+
+    export const useSchoolApplicationsSubmit = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolApplicationsSubmit>>, TError,SchoolApplicationsSubmitMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof schoolApplicationsSubmit>>,
+        TError,
+        SchoolApplicationsSubmitMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSchoolApplicationsSubmitMutationOptions(options), queryClient);
+    }

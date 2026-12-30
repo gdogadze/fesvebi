@@ -16,7 +16,7 @@ import type { AuditContext } from "../../common/decorators/audited.decorator";
 import type { Visitor } from "../../common/decorators/optional-session.decorator";
 import { findActiveSchool } from "../../common/guards/active-school";
 import { PrismaService } from "../../common/prisma.service";
-import type { FileObject } from "../../generated/prisma/client";
+import type { FileObject, Prisma } from "../../generated/prisma/client";
 import { AuditService } from "../audit/audit.service";
 import { cleanContent } from "./clean-content";
 import type { CompletedFileDto, PresignedFileDto, PresignFileDto } from "./dto/files.dto";
@@ -80,6 +80,19 @@ export class FilesService {
     const url = await this.storage.signDownload(file);
     await this.audit.record(this.prisma, { ...actor, entityType: "file", entityId: fileId });
     return url;
+  }
+
+  /**
+   * Whether this is a completed upload for this purpose. A guest has no session to compare with
+   * the uploader, so the random ID is the proof: only the uploader has received it.
+   */
+  async isStored(
+    tx: Prisma.TransactionClient,
+    fileId: string,
+    purpose: FilePurpose,
+  ): Promise<boolean> {
+    const file = await tx.fileObject.findUnique({ where: { id: fileId } });
+    return file?.purpose === purpose;
   }
 
   /** Refuses who may not upload for this purpose. Returns the school that the file belongs to. */

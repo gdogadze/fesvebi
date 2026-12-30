@@ -2,13 +2,13 @@
 
 import { magicLinkRequestSchema } from "@fesvebi/shared/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { FieldErrorText } from "@/components/field-error-text";
 import { Note } from "@/components/note";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LOGIN_PATH, withCallback } from "@/features/auth/callback-path";
 import { GoogleIcon } from "@/features/auth/components/google-icon";
@@ -96,12 +96,7 @@ export function LoginForm({ callbackPath, initialError }: LoginFormProps) {
             aria-describedby={emailDescription || undefined}
             {...register("email")}
           />
-          {emailError && (
-            <FieldError id="email-error">
-              <TriangleAlert aria-hidden="true" className="size-5 shrink-0" />
-              {t("emailInvalid")}
-            </FieldError>
-          )}
+          {emailError && <FieldErrorText id="email-error">{t("emailInvalid")}</FieldErrorText>}
         </Field>
         <div>
           <Button type="submit" size="lg" className="w-full" disabled={pending !== null}>

@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { applicationSubmittedEmail } from "./application-submitted";
 import { magicLinkEmail } from "./magic-link";
 import { testEmail } from "./test-email";
 
@@ -8,7 +9,11 @@ export interface EmailTemplate<Props> {
   body: (props: Props) => ReactElement;
 }
 
-const definitions = { magicLink: magicLinkEmail, test: testEmail };
+const definitions = {
+  applicationSubmitted: applicationSubmittedEmail,
+  magicLink: magicLinkEmail,
+  test: testEmail,
+};
 
 type PropsByTemplate = {
   [Name in keyof typeof definitions]: Parameters<(typeof definitions)[Name]["body"]>[0];

@@ -52,3 +52,40 @@ export const MunicipalitiesListResponseItem = zod.object({
   "nameKa": zod.string()
 })
 export const MunicipalitiesListResponse = zod.array(MunicipalitiesListResponseItem)
+
+
+export const SchoolApplicationsSubmitHeader = zod.object({
+  "X-Turnstile-Token": zod.string()
+})
+
+export const schoolApplicationsSubmitBodySchoolNameMin = 1;
+export const schoolApplicationsSubmitBodySchoolNameMax = 200;
+
+export const schoolApplicationsSubmitBodyRegistryCodeRegExp = new RegExp('^\\d{9}$');
+export const schoolApplicationsSubmitBodyMunicipalityIdMin = 1;
+
+export const schoolApplicationsSubmitBodyContactNameMin = 1;
+export const schoolApplicationsSubmitBodyContactNameMax = 100;
+
+export const schoolApplicationsSubmitBodyContactEmailMax = 254;
+
+
+export const schoolApplicationsSubmitBodyContactEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
+export const schoolApplicationsSubmitBodyContactPhoneRegExp = new RegExp('^\\+?[\\d ()-]{6,30}$');
+export const schoolApplicationsSubmitBodyAuthorizationLetterFileIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const SchoolApplicationsSubmitBody = zod.object({
+  "schoolName": zod.string().min(schoolApplicationsSubmitBodySchoolNameMin).max(schoolApplicationsSubmitBodySchoolNameMax),
+  "registryCode": zod.string().regex(schoolApplicationsSubmitBodyRegistryCodeRegExp),
+  "municipalityId": zod.string().min(schoolApplicationsSubmitBodyMunicipalityIdMin),
+  "contactName": zod.string().min(schoolApplicationsSubmitBodyContactNameMin).max(schoolApplicationsSubmitBodyContactNameMax),
+  "contactEmail": zod.email().max(schoolApplicationsSubmitBodyContactEmailMax).regex(schoolApplicationsSubmitBodyContactEmailRegExp),
+  "contactPhone": zod.string().regex(schoolApplicationsSubmitBodyContactPhoneRegExp).optional(),
+  "authorizationLetterFileId": zod.uuid().regex(schoolApplicationsSubmitBodyAuthorizationLetterFileIdRegExp)
+})
+
+export const SchoolApplicationsSubmitResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['SUBMITTED', 'APPROVED', 'REJECTED'])
+})

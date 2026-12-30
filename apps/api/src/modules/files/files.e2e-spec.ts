@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { type FilePurpose, filePurposes } from "@fesvebi/shared/files";
+import type { FilePurpose } from "@fesvebi/shared/files";
 import sharp from "sharp";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { createBuckets, type TestBuckets } from "../../../test/create-buckets";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
+import { createFile } from "../../../test/factories/file.factory";
 import { createMember } from "../../../test/factories/member.factory";
 import { createSchool } from "../../../test/factories/school.factory";
 import { createSession } from "../../../test/factories/session.factory";
@@ -323,19 +324,6 @@ describe("POST /files/:id/complete", () => {
 });
 
 describe("FilesService.getPrivateUrl", () => {
-  async function storedFile(purpose: FilePurpose) {
-    return test.prisma.fileObject.create({
-      data: {
-        id: randomUUID(),
-        bucket: filePurposes[purpose].bucket,
-        key: `test/${randomUUID()}`,
-        mimeType: "application/pdf",
-        sizeBytes: 1,
-        purpose,
-      },
-    });
-  }
-
   async function storedLetter() {
     const presigned = await upload(letter(), PDF, GUEST);
     await complete(presigned).expect(201);
@@ -371,7 +359,7 @@ describe("FilesService.getPrivateUrl", () => {
   });
 
   it("records who got the link", async () => {
-    const { id } = await storedFile("AUTHORIZATION_LETTER");
+    const { id } = await createFile(test.prisma, "AUTHORIZATION_LETTER");
 
     await getPrivateUrl(id);
 
@@ -381,7 +369,7 @@ describe("FilesService.getPrivateUrl", () => {
   });
 
   it("gives no link when the audit entry cannot be written", async () => {
-    const { id } = await storedFile("AUTHORIZATION_LETTER");
+    const { id } = await createFile(test.prisma, "AUTHORIZATION_LETTER");
     await test.prisma.$executeRawUnsafe(`ALTER TABLE "audit_log" RENAME TO "moved"`);
 
     try {
@@ -392,7 +380,7 @@ describe("FilesService.getPrivateUrl", () => {
   });
 
   it("knows no missing or public files", async () => {
-    const { id } = await storedFile("SCHOOL_LOGO");
+    const { id } = await createFile(test.prisma, "SCHOOL_LOGO");
 
     await expect(getPrivateUrl(id)).rejects.toMatchObject({ status: 404 });
     await expect(getPrivateUrl(randomUUID())).rejects.toMatchObject({ status: 404 });

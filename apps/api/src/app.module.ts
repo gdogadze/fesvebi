@@ -14,6 +14,7 @@ import { FilesModule } from "./modules/files/files.module";
 import { HealthModule } from "./modules/health/health.module";
 import { MunicipalitiesModule } from "./modules/municipalities/municipalities.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
+import { OnboardingModule } from "./modules/onboarding/onboarding.module";
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
     HealthModule,
     MunicipalitiesModule,
     NotificationsModule,
+    OnboardingModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

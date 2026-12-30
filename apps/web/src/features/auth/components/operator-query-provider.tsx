@@ -5,6 +5,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { TWO_FACTOR_PATH, withCallback } from "@/features/auth/callback-path";
+import { apiErrorCode } from "@/lib/api-error";
 
 const MAX_RETRIES = 3;
 
@@ -29,8 +30,6 @@ export function OperatorQueryProvider({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-/** The API client keeps the body of an error response in `info`. */
 function isTwoFactorRequired(error: unknown): boolean {
-  const { info } = Object(error) as { info?: { code?: unknown } | null };
-  return info?.code === TWO_FACTOR_REQUIRED;
+  return apiErrorCode(error) === TWO_FACTOR_REQUIRED;
 }

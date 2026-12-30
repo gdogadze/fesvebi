@@ -125,6 +125,46 @@
           "Municipalities"
         ]
       }
+    },
+    "/api/v1/school-applications": {
+      "post": {
+        "operationId": "SchoolApplications_submit",
+        "parameters": [
+          {
+            "name": "X-Turnstile-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolApplicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmittedApplicationDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SchoolApplications"
+        ]
+      }
     }
   },
   "info": {
@@ -241,6 +281,73 @@
         "required": [
           "id",
           "nameKa"
+        ],
+        "additionalProperties": false
+      },
+      "SchoolApplicationDto": {
+        "type": "object",
+        "properties": {
+          "schoolName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "registryCode": {
+            "type": "string",
+            "pattern": "^\\d{9}$"
+          },
+          "municipalityId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "contactName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "contactEmail": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "contactPhone": {
+            "type": "string",
+            "pattern": "^\\+?[\\d ()-]{6,30}$"
+          },
+          "authorizationLetterFileId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "schoolName",
+          "registryCode",
+          "municipalityId",
+          "contactName",
+          "contactEmail",
+          "authorizationLetterFileId"
+        ]
+      },
+      "SubmittedApplicationDto_Output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUBMITTED",
+              "APPROVED",
+              "REJECTED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status"
         ],
         "additionalProperties": false
       }
