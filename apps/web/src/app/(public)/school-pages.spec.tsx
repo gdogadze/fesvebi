@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import { NextIntlClientProvider } from "next-intl";
-import type { ReactElement } from "react";
+import type { ComponentProps, MouseEvent, ReactElement } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../messages/ka.json";
 import HomePage, { generateMetadata } from "./page";
@@ -17,7 +17,14 @@ vi.mock("next-intl/server", async () => {
   };
 });
 
-const { schools: text, home, municipality } = messages;
+// Without a running app the real one leaves every click to the browser.
+vi.mock("next/link", () => ({
+  default: (props: ComponentProps<"a">) => (
+    <a {...props} onClick={(event: MouseEvent) => event.preventDefault()} />
+  ),
+}));
+
+const { schools: text, home, municipality, schoolSuggestion } = messages;
 const API = "http://api.example";
 const school = (number: number, logoUrl: string | null = null) => ({
   slug: `test-school-${number}`,
@@ -54,14 +61,16 @@ afterEach(() => {
 
 afterAll(() => server.close());
 
-const show = (element: ReactElement) =>
-  render(
-    <NextIntlClientProvider locale="ka" messages={messages}>
-      {element}
-    </NextIntlClientProvider>,
-  );
+const withTexts = (element: ReactElement) => (
+  <NextIntlClientProvider locale="ka" messages={messages}>
+    {element}
+  </NextIntlClientProvider>
+);
+const show = (element: ReactElement) => render(withTexts(element));
+const schoolsPage = (searchParams: Record<string, string>) =>
+  SchoolsPage({ searchParams: Promise.resolve(searchParams) });
 const openSchools = async (searchParams: Record<string, string> = {}) =>
-  show(await SchoolsPage({ searchParams: Promise.resolve(searchParams) }));
+  show(await schoolsPage(searchParams));
 const hrefOf = (name: string | RegExp) => screen.getByRole("link", { name }).getAttribute("href");
 
 describe("/schools", () => {
@@ -74,7 +83,7 @@ describe("/schools", () => {
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
     expect(hrefOf(/სატესტო სკოლა 1/)).toBe("/schools/test-school-1");
     expect(container.querySelectorAll("img")).toHaveLength(1);
-    expect(hrefOf(text.suggest)).toBe("/suggest-school");
+    expect(hrefOf(schoolSuggestion.title)).toBe("/suggest-school");
     expect(screen.queryByRole("link", { name: text.nextPage })).toBeNull();
   });
 
@@ -90,6 +99,30 @@ describe("/schools", () => {
     expect(hrefOf(text.nextPage)).toBe(`/schools?${search}&cursor=next`);
   });
 
+  it("empties the form when a link leads back to the whole list", async () => {
+    const { rerender } = await openSchools({ q: "სატესტო", municipalityId: "test-1" });
+
+    rerender(withTexts(await schoolsPage({})));
+
+    expect(screen.getByLabelText<HTMLInputElement>(text.name).value).toBe("");
+    expect(screen.getByLabelText<HTMLSelectElement>(municipality.label).value).toBe("");
+  });
+
+  it("loads the next page in full, so that it is announced", async () => {
+    page = { items: [school(1)], nextCursor: "next" };
+    await openSchools();
+    let isLeftToBrowser: boolean | undefined;
+    const onClick = (event: Event) => {
+      isLeftToBrowser = !event.defaultPrevented;
+      event.preventDefault();
+    };
+    window.addEventListener("click", onClick, { once: true });
+
+    fireEvent.click(screen.getByRole("link", { name: text.nextPage }));
+
+    expect(isLeftToBrowser).toBe(true);
+  });
+
   it.each([
     [{ q: "სატესტო", municipalityId: "test-1" }, text.noName],
     [{ q: "", municipalityId: "test-1" }, text.noMunicipality],
@@ -98,7 +131,7 @@ describe("/schools", () => {
     await openSchools(search);
 
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(title);
-    expect(hrefOf(text.suggest)).toBe("/suggest-school");
+    expect(hrefOf(schoolSuggestion.title)).toBe("/suggest-school");
     expect(screen.queryByRole("list")).toBeNull();
   });
 });
@@ -141,7 +174,7 @@ describe("/", () => {
     show(await HomePage());
 
     expect(hrefOf(home.chooseSchool)).toBe("/schools");
-    expect(hrefOf(messages.schoolSuggestion.title)).toBe("/suggest-school");
+    expect(hrefOf(schoolSuggestion.title)).toBe("/suggest-school");
     expect(hrefOf(new RegExp(home.apply))).toBe("/schools/apply");
   });
 

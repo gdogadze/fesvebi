@@ -4,7 +4,7 @@ import { POST } from "./route";
 
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
 
-beforeEach(() => vi.stubEnv("REVALIDATE_SECRET", "test-secret"));
+beforeEach(() => vi.stubEnv("REVALIDATE_SECRET", "test-revalidate-secret-of-32-or-more"));
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -23,7 +23,7 @@ const TAGS = JSON.stringify({ tags: ["school:first", "school:second"] });
 
 describe("POST /api/revalidate", () => {
   it("expires every tag at once", async () => {
-    const response = await post(TAGS, "Bearer test-secret");
+    const response = await post(TAGS, "Bearer test-revalidate-secret-of-32-or-more");
 
     expect(response.status).toBe(204);
     expect(vi.mocked(revalidateTag).mock.calls).toEqual([
@@ -32,7 +32,7 @@ describe("POST /api/revalidate", () => {
     ]);
   });
 
-  it.each([undefined, "Bearer wrong", "Bearer ", "test-secret"])(
+  it.each([undefined, "Bearer wrong", "Bearer ", "test-revalidate-secret-of-32-or-more"])(
     "refuses the authorization %j",
     async (authorization) => {
       const response = await post(TAGS, authorization);
@@ -53,7 +53,7 @@ describe("POST /api/revalidate", () => {
   it.each(["", "[]", '{"tags":"school:first"}', '{"tags":[""]}'])(
     "refuses the body %j",
     async (body) => {
-      const response = await post(body, "Bearer test-secret");
+      const response = await post(body, "Bearer test-revalidate-secret-of-32-or-more");
 
       expect(response.status).toBe(400);
       expect(revalidateTag).not.toHaveBeenCalled();

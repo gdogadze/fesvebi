@@ -42,7 +42,7 @@ beforeAll(async () => {
   const { port } = web.address() as AddressInfo;
   test = await createTestApp({
     WEB_REVALIDATE_URL: `http://127.0.0.1:${port}/api/revalidate`,
-    WEB_REVALIDATE_SECRET: "test-revalidate-secret",
+    WEB_REVALIDATE_SECRET: "test-revalidate-secret-of-32-or-more",
   });
   const operator = await createUser(test.prisma, {
     platformRole: "OPERATOR",
@@ -94,7 +94,7 @@ describe("PATCH /school", () => {
     await receive(1);
     expect(received[0]).toMatchObject({
       method: "POST",
-      authorization: "Bearer test-revalidate-secret",
+      authorization: "Bearer test-revalidate-secret-of-32-or-more",
       saved: ["ახალი"],
     });
     expect(received[0]?.tags.sort()).toEqual(["school:first-slug", "school:second-slug"]);

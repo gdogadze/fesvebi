@@ -10,7 +10,7 @@ export function SiteLink({ className }: { className?: string }) {
     <Link
       href="/"
       className={cn(
-        "flex min-h-11 items-center gap-[0.33em] text-2xl font-bold text-primary hover:text-primary-hover",
+        "flex min-h-11 items-center gap-[0.33em] rounded-md text-2xl font-bold text-primary outline-none hover:text-primary-hover focus-visible:ring-3 focus-visible:ring-ring/50",
         className,
       )}
     >

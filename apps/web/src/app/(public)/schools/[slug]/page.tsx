@@ -14,7 +14,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: SchoolPageProps): Promise<Metadata> {
   const school = await loadSchool((await params).slug);
-  return { title: school?.name };
+  // Here too, or the title would be empty: the page of `not-found.tsx` gives its own.
+  if (!school) notFound();
+  return { title: school.name };
 }
 
 export default async function SchoolPage({ params }: SchoolPageProps) {

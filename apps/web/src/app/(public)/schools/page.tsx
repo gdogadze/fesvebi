@@ -4,7 +4,7 @@ import { PageTitle } from "@/components/page-title";
 import { SchoolResults } from "@/features/schools/components/school-results";
 import { SchoolSearchForm } from "@/features/schools/components/school-search-form";
 import { loadMunicipalities, loadSchools } from "@/features/schools/load-schools";
-import { parseSchoolSearch } from "@/features/schools/school-search";
+import { parseSchoolSearch, searchParamsOf } from "@/features/schools/school-search";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("schools");
@@ -25,7 +25,12 @@ export default async function SchoolsPage({ searchParams }: SchoolsPageProps) {
   return (
     <div className="flex max-w-160 flex-col gap-4 text-[17px]">
       <PageTitle>{t("title")}</PageTitle>
-      <SchoolSearchForm search={search} municipalities={municipalities} />
+      <SchoolSearchForm
+        // A link changes only the address: without a new form the fields would keep the old search.
+        key={searchParamsOf(search).toString()}
+        search={search}
+        municipalities={municipalities}
+      />
       <div className="mt-3 flex flex-col gap-4">
         <SchoolResults search={search} schools={items} nextCursor={nextCursor} />
       </div>

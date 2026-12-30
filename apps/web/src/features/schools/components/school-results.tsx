@@ -14,11 +14,11 @@ interface SchoolResultsProps {
 }
 
 export function SchoolResults({ search, schools, nextCursor }: SchoolResultsProps) {
-  const t = useTranslations("schools");
+  const t = useTranslations();
   if (schools.length === 0) return <NoSchools search={search} />;
   return (
     <>
-      <ul aria-label={t("found")}>
+      <ul aria-label={t("schools.found")}>
         {schools.map(({ slug, name, municipality, logoUrl }) => (
           <li key={slug} className="border-t">
             <Link
@@ -36,15 +36,16 @@ export function SchoolResults({ search, schools, nextCursor }: SchoolResultsProp
       </ul>
       {nextCursor && (
         <Button asChild variant="outline" className="self-start">
-          <Link href={`/schools?${searchParamsOf({ ...search, cursor: nextCursor })}`}>
-            {t("nextPage")}
-          </Link>
+          {/* Not a `Link`: the title stays the same, so only a full load announces the new page. */}
+          <a href={`/schools?${searchParamsOf({ ...search, cursor: nextCursor })}`}>
+            {t("schools.nextPage")}
+          </a>
         </Button>
       )}
       <section className="mt-3 flex flex-col gap-1.5 rounded-2xl bg-muted p-5">
-        <h2 className="text-xl leading-tight font-bold">{t("missingTitle")}</h2>
-        <p className="text-base">{t("missing")}</p>
-        <TextLink href="/suggest-school">{t("suggest")}</TextLink>
+        <h2 className="text-xl leading-tight font-bold">{t("schools.missingTitle")}</h2>
+        <p className="text-base">{t("schools.missing")}</p>
+        <TextLink href="/suggest-school">{t("schoolSuggestion.title")}</TextLink>
       </section>
     </>
   );

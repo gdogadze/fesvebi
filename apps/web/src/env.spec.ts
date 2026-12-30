@@ -5,7 +5,7 @@ const valid = {
   API_INTERNAL_URL: "http://localhost:4000",
   NEXT_PUBLIC_SITE_URL: "https://fesvebi.example",
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: "test-site-key",
-  REVALIDATE_SECRET: "test-revalidate-secret",
+  REVALIDATE_SECRET: "test-revalidate-secret-of-32-or-more",
 };
 
 describe("parseEnv", () => {
@@ -24,9 +24,12 @@ describe("parseEnv", () => {
     );
   });
 
-  it.each([undefined, ""])("rejects REVALIDATE_SECRET %j", (secret) => {
-    expect(() => parseEnv({ ...valid, REVALIDATE_SECRET: secret })).toThrow(/REVALIDATE_SECRET/);
-  });
+  it.each([undefined, "", "shorter-than-32-characters"])(
+    "rejects REVALIDATE_SECRET %j",
+    (secret) => {
+      expect(() => parseEnv({ ...valid, REVALIDATE_SECRET: secret })).toThrow(/REVALIDATE_SECRET/);
+    },
+  );
 
   it.each([
     ["missing", undefined],

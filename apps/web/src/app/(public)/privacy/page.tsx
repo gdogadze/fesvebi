@@ -14,7 +14,7 @@ export default async function PrivacyPage() {
   const t = await getTranslations();
   return (
     <TextPage
-      title={t("privacy.title")}
+      title={t("privacy.heading")}
       sections={SECTIONS.map((section) => ({
         title: t(`privacy.sections.${section}.title`),
         text: t(`privacy.sections.${section}.text`),

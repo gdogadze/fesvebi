@@ -21,6 +21,7 @@ export default async function TermsPage() {
       }))}
     >
       <Note variant="warning">{t("legal.temporary")}</Note>
+      <p>{t("legal.noRound")}</p>
     </TextPage>
   );
 }
