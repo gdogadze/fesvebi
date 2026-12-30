@@ -2,11 +2,12 @@ import type { ReactNode, Ref } from "react";
 
 interface ItemDetailProps {
   title: string;
-  titleRef: Ref<HTMLHeadingElement>;
+  /** For a title that takes the focus. */
+  titleRef?: Ref<HTMLHeadingElement>;
   children: ReactNode;
 }
 
-/** The right side of a list with a detail in a panel. The title can take the focus. */
+/** A card with everything about one item, for example next to its list. */
 export function ItemDetail({ title, titleRef, children }: ItemDetailProps) {
   return (
     <article className="@container flex flex-col gap-5 rounded-2xl border bg-card p-5 wrap-anywhere sm:p-7">

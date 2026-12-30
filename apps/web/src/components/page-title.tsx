@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { focusOnMount } from "@/lib/focus-on-mount";
 
 interface PageTitleProps {
   /** For a title that replaces a form: the focused button is gone with it. */
@@ -17,8 +18,4 @@ export function PageTitle({ takesFocus = false, children }: PageTitleProps) {
       {children}
     </h1>
   );
-}
-
-function focusOnMount(heading: HTMLElement | null) {
-  heading?.focus();
 }

@@ -9,13 +9,14 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
+import { FormSection } from "@/components/form-section";
 import { Note } from "@/components/note";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { FileUpload } from "@/features/files/components/file-upload";
 import { apiErrorCode, useApiErrorText } from "@/lib/api-error";
@@ -86,7 +87,7 @@ export function SchoolProfileForm({ profile, onSaved }: SchoolProfileFormProps) 
       className="flex max-w-160 flex-col gap-8"
       onSubmit={(event) => void handleSubmit(submit)(event)}
     >
-      <Section title={t("publicPage")}>
+      <FormSection title={t("publicPage")}>
         <TextField
           id="slug"
           label={t("slug")}
@@ -115,8 +116,8 @@ export function SchoolProfileForm({ profile, onSaved }: SchoolProfileFormProps) 
           />
           <FieldDescription id="description-hint">{t("descriptionHint")}</FieldDescription>
         </Field>
-      </Section>
-      <Section title={t("logo")}>
+      </FormSection>
+      <FormSection title={t("logo")}>
         {logoUrl && (
           <Image
             // The storage serves it as it is: its address is not known to the image optimizer.
@@ -149,7 +150,7 @@ export function SchoolProfileForm({ profile, onSaved }: SchoolProfileFormProps) 
             />
           )}
         />
-      </Section>
+      </FormSection>
       <div>
         <Button type="submit" disabled={isSubmitting || isUploading}>
           {t(isSubmitting ? "saving" : "save")}
@@ -174,16 +175,4 @@ export function SchoolProfileForm({ profile, onSaved }: SchoolProfileFormProps) 
 /** Without a new logo the field is not sent, and the school keeps the one it has. */
 function formValues({ slug, address, description }: SchoolProfileDtoOutput): SchoolProfileUpdate {
   return { slug, address, description, logoFileId: undefined };
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <FieldSet className="min-w-0 gap-4.5 border-t-2 border-foreground pt-6">
-      {/* A floating legend is laid out inside the border instead of on it. */}
-      <FieldLegend className="float-left mb-0 font-bold data-[variant=legend]:text-[21px]">
-        {title}
-      </FieldLegend>
-      {children}
-    </FieldSet>
-  );
 }

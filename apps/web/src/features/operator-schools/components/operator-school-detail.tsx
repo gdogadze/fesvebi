@@ -12,6 +12,7 @@ import { useEffect, useRef } from "react";
 import { DetailRow, ItemDetail } from "@/components/item-detail";
 import { LoadFailure } from "@/components/load-failure";
 import { DetailSection } from "@/features/operator-schools/components/detail-section";
+import { OperatorRecipients } from "@/features/operator-schools/components/operator-recipients";
 import { OperatorSchoolForm } from "@/features/operator-schools/components/operator-school-form";
 import { OperatorSchoolPeople } from "@/features/operator-schools/components/operator-school-people";
 import { SchoolStatusChange } from "@/features/operator-schools/components/school-status-change";
@@ -23,7 +24,7 @@ export function OperatorSchoolDetail({ id }: { id: string }) {
   const apiErrorText = useApiErrorText();
   const { data, error, refetch } = useOperatorSchoolsDetail(id);
 
-  if (data) return <School school={data} onPeopleChanged={() => refetch()} />;
+  if (data) return <School school={data} reload={refetch} />;
   if (error) {
     return (
       <LoadFailure message={apiErrorText(error, t("loadFailed"))} retry={() => void refetch()} />
@@ -34,11 +35,11 @@ export function OperatorSchoolDetail({ id }: { id: string }) {
 
 interface SchoolProps {
   school: OperatorSchoolDetailDtoOutput;
-  onPeopleChanged: () => Promise<unknown>;
+  reload: () => Promise<{ isError: boolean }>;
 }
 
-function School({ school, onPeopleChanged }: SchoolProps) {
-  const { id, status, name, slug, createdAt } = school;
+function School({ school, reload }: SchoolProps) {
+  const { id, status, name, slug, createdAt, recipients } = school;
   const t = useTranslations("operatorSchools");
   const formatDay = useFormatDay();
   const queryClient = useQueryClient();
@@ -50,7 +51,7 @@ function School({ school, onPeopleChanged }: SchoolProps) {
 
   function showChanged(changed: OperatorSchoolDetailDtoOutput) {
     queryClient.setQueryData(getOperatorSchoolsDetailQueryKey(id), changed);
-    // The school may have another name now, or belong to the other list.
+    // The school may have another name now, belong to the other list or have nothing to verify.
     void queryClient.invalidateQueries({ queryKey: getOperatorSchoolsListQueryKey() });
   }
 
@@ -66,7 +67,19 @@ function School({ school, onPeopleChanged }: SchoolProps) {
       <DetailSection id="verified-title" title={t("verified")}>
         <OperatorSchoolForm school={school} onSaved={showChanged} />
       </DetailSection>
-      <OperatorSchoolPeople school={school} onChanged={onPeopleChanged} />
+      <DetailSection id="recipients-title" title={t("recipients")}>
+        <OperatorRecipients
+          recipients={recipients}
+          onVerified={(verified) =>
+            showChanged({
+              ...school,
+              recipients: recipients.map((other) => (other.id === verified.id ? verified : other)),
+            })
+          }
+          reload={reload}
+        />
+      </DetailSection>
+      <OperatorSchoolPeople school={school} onChanged={reload} />
       <SchoolStatusChange key={status} school={school} onChanged={showChanged} />
     </ItemDetail>
   );
