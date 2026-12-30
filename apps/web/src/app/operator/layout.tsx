@@ -10,7 +10,10 @@ export default function OperatorLayout({ children }: { children: ReactNode }) {
     <PanelFrame
       title={t("title")}
       subtitle={t("subtitle")}
-      items={[{ href: "/operator/applications", label: t("applications") }]}
+      items={[
+        { href: "/operator/applications", label: t("applications") },
+        { href: "/operator/suggestions", label: t("suggestions") },
+      ]}
       signOut={<PanelSignOut />}
     >
       <OperatorQueryProvider>{children}</OperatorQueryProvider>

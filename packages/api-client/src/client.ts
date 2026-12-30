@@ -199,6 +199,53 @@ export interface RejectApplicationDto {
   reviewNote: string;
 }
 
+export interface SchoolSuggestionDto {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  schoolName: string;
+  /** @minLength 1 */
+  municipalityId?: string;
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+  message?: string;
+  /**
+     * @maxLength 254
+     * @pattern ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+     */
+  suggesterEmail?: string;
+}
+
+/**
+ * @nullable
+ */
+export type SuggestionPageDtoOutputItemsItemMunicipality = {
+  id: string;
+  nameKa: string;
+} | null;
+
+export type SuggestionPageDtoOutputItemsItem = {
+  id: string;
+  schoolName: string;
+  /** @nullable */
+  municipality: SuggestionPageDtoOutputItemsItemMunicipality;
+  /** @nullable */
+  message: string | null;
+  /** @nullable */
+  suggesterEmail: string | null;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+};
+
+export interface SuggestionPageDtoOutput {
+  items: SuggestionPageDtoOutputItemsItem[];
+  /** @nullable */
+  nextCursor: string | null;
+}
+
 export type SchoolMembersDtoOutputMembersItemRole = typeof SchoolMembersDtoOutputMembersItemRole[keyof typeof SchoolMembersDtoOutputMembersItemRole];
 
 
@@ -327,6 +374,16 @@ export const OperatorApplicationsListStatus = {
   APPROVED: 'APPROVED',
   REJECTED: 'REJECTED',
 } as const;
+
+export type OperatorSuggestionsListParams = {
+  /** @minLength 1 */
+  cursor?: string;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+};
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
@@ -1364,6 +1421,210 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
       > => {
       return useMutation(getOperatorApplicationsRejectMutationOptions(options), queryClient);
     }
+
+export const getSchoolSuggestionsSubmitUrl = () => {
+
+
+
+
+  return `/api/v1/school-suggestions`
+}
+
+export const schoolSuggestionsSubmit = async (schoolSuggestionDto: SchoolSuggestionDto, options?: RequestInit): Promise<void> => {
+
+  const res = await fetch(getSchoolSuggestionsSubmitUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(schoolSuggestionDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: void = body ? JSON.parse(body) : undefined
+  return data
+}
+
+
+
+
+
+export const getSchoolSuggestionsSubmitMutationKey = () => ['schoolSuggestionsSubmit'] as const;
+
+export const getSchoolSuggestionsSubmitMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolSuggestionsSubmit>>, TError,SchoolSuggestionsSubmitMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof schoolSuggestionsSubmit>>, TError,SchoolSuggestionsSubmitMutationVariables, TContext> => {
+
+const mutationKey = getSchoolSuggestionsSubmitMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schoolSuggestionsSubmit>>, SchoolSuggestionsSubmitMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  schoolSuggestionsSubmit(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SchoolSuggestionsSubmitMutationResult = NonNullable<Awaited<ReturnType<typeof schoolSuggestionsSubmit>>>
+    export type SchoolSuggestionsSubmitMutationBody = SchoolSuggestionDto
+    export type SchoolSuggestionsSubmitMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type SchoolSuggestionsSubmitMutationVariables = {data: SchoolSuggestionDto}
+
+    export const useSchoolSuggestionsSubmit = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolSuggestionsSubmit>>, TError,SchoolSuggestionsSubmitMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof schoolSuggestionsSubmit>>,
+        TError,
+        SchoolSuggestionsSubmitMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSchoolSuggestionsSubmitMutationOptions(options), queryClient);
+    }
+
+export const getOperatorSuggestionsListUrl = (params?: OperatorSuggestionsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/operator/suggestions?${stringifiedParams}` : `/api/v1/operator/suggestions`
+}
+
+export const operatorSuggestionsList = async (params?: OperatorSuggestionsListParams, options?: RequestInit): Promise<SuggestionPageDtoOutput> => {
+
+  const res = await fetch(getOperatorSuggestionsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: SuggestionPageDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getOperatorSuggestionsListQueryKey = (params?: OperatorSuggestionsListParams,) => {
+    const queryKey = [
+    `/api/v1/operator/suggestions`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof operatorSuggestionsList>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getOperatorSuggestionsListQueryOptions = <TData = Awaited<ReturnType<typeof operatorSuggestionsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(params?: OperatorSuggestionsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorSuggestionsList>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOperatorSuggestionsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof operatorSuggestionsList>>> = ({ signal }) => operatorSuggestionsList(params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof operatorSuggestionsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSuggestionsList>>, TError> }
+}
+
+export type OperatorSuggestionsListQueryResult = NonNullable<Awaited<ReturnType<typeof operatorSuggestionsList>>>
+export type OperatorSuggestionsListQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useOperatorSuggestionsList<TData = Awaited<ReturnType<typeof operatorSuggestionsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params: undefined |  OperatorSuggestionsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorSuggestionsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof operatorSuggestionsList>>,
+          TError,
+          Awaited<ReturnType<typeof operatorSuggestionsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSuggestionsList>>, TError> }
+export function useOperatorSuggestionsList<TData = Awaited<ReturnType<typeof operatorSuggestionsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: OperatorSuggestionsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorSuggestionsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof operatorSuggestionsList>>,
+          TError,
+          Awaited<ReturnType<typeof operatorSuggestionsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSuggestionsList>>, TError> }
+export function useOperatorSuggestionsList<TData = Awaited<ReturnType<typeof operatorSuggestionsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: OperatorSuggestionsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorSuggestionsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSuggestionsList>>, TError> }
+export function useOperatorSuggestionsList<TData = Awaited<ReturnType<typeof operatorSuggestionsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: OperatorSuggestionsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorSuggestionsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSuggestionsList>>, TError> } {
+
+  const queryOptions = getOperatorSuggestionsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorSuggestionsList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getSchoolMembersListUrl = () => {
 

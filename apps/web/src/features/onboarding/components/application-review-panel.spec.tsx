@@ -129,11 +129,11 @@ describe("the list", () => {
   it("shows the waiting applications with their day, page by page", async () => {
     renderPanel();
 
-    fireEvent.click(await screen.findByRole("button", { name: text.showMore }));
+    fireEvent.click(await screen.findByRole("button", { name: panel.showMore }));
 
     await waitFor(() => expect(listed()).toHaveLength(3));
     expect(listed()[0]).toBe("სატესტო სკოლა 1სატესტო მუნიციპალიტეტი, 10 იანვარი");
-    expect(screen.queryByRole("button", { name: text.showMore })).toBeNull();
+    expect(screen.queryByRole("button", { name: panel.showMore })).toBeNull();
     // Opening an application is recorded, so none is opened by itself.
     expect(detailRequests).toBe(0);
   });

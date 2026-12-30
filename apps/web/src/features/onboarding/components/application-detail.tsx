@@ -12,7 +12,8 @@ import { APPLICATION_ALREADY_REVIEWED } from "@fesvebi/shared/school-application
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import { DetailRow, ItemDetail } from "@/components/item-detail";
 import { LoadFailure } from "@/components/load-failure";
 import { Note } from "@/components/note";
 import { ApplicationReviewForm } from "@/features/onboarding/components/application-review-form";
@@ -83,18 +84,15 @@ function Application({ application }: { application: ApplicationDetailDtoOutput 
   }
 
   return (
-    <article className="@container flex flex-col gap-5 rounded-2xl border bg-card p-5 wrap-anywhere sm:p-7">
-      <h2 ref={headingRef} tabIndex={-1} className="text-2xl leading-tight font-bold outline-none">
-        {schoolName}
-      </h2>
+    <ItemDetail title={schoolName} titleRef={headingRef}>
       <div>
         <dl>
-          <Row name={t("registryCode")}>{application.registryCode}</Row>
-          <Row name={t("municipality")}>{municipality.nameKa}</Row>
-          <Row name={t("contactName")}>{application.contactName}</Row>
-          <Row name={t("contactEmail")}>{application.contactEmail}</Row>
-          {contactPhone && <Row name={t("contactPhone")}>{contactPhone}</Row>}
-          <Row name={t("letter")}>
+          <DetailRow name={t("registryCode")}>{application.registryCode}</DetailRow>
+          <DetailRow name={t("municipality")}>{municipality.nameKa}</DetailRow>
+          <DetailRow name={t("contactName")}>{application.contactName}</DetailRow>
+          <DetailRow name={t("contactEmail")}>{application.contactEmail}</DetailRow>
+          {contactPhone && <DetailRow name={t("contactPhone")}>{contactPhone}</DetailRow>}
+          <DetailRow name={t("letter")}>
             <a
               href={letterUrl}
               target="_blank"
@@ -103,7 +101,7 @@ function Application({ application }: { application: ApplicationDetailDtoOutput 
             >
               {t("viewLetter")}
             </a>
-          </Row>
+          </DetailRow>
         </dl>
         <div aria-live="polite">
           {failure !== null && (
@@ -121,16 +119,7 @@ function Application({ application }: { application: ApplicationDetailDtoOutput 
           onReject={reject}
         />
       )}
-    </article>
-  );
-}
-
-function Row({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-x-5 border-t py-3.25 @lg:grid-cols-[210px_minmax(0,1fr)]">
-      <dt className="text-muted-foreground">{name}</dt>
-      <dd>{children}</dd>
-    </div>
+    </ItemDetail>
   );
 }
 

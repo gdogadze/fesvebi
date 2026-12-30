@@ -4,6 +4,7 @@ import { ConflictException, Injectable, NotFoundException } from "@nestjs/common
 import { generateId } from "better-auth";
 import type { AuditContext } from "../../common/decorators/audited.decorator";
 import { isUniqueViolation } from "../../common/errors/is-unique-violation";
+import { newestFirst, toPage } from "../../common/pagination";
 import { PrismaService } from "../../common/prisma.service";
 import { type DomainEvent, TransactionService } from "../../common/transaction.service";
 import type { Prisma, School, SchoolApplication } from "../../generated/prisma/client";
@@ -33,21 +34,13 @@ export class ApplicationReviewService {
     private readonly audit: AuditService,
   ) {}
 
-  /** The newest first. */
-  async list({ status, cursor, limit }: ApplicationListQueryDto): Promise<ApplicationPageDto> {
+  async list({ status, ...page }: ApplicationListQueryDto): Promise<ApplicationPageDto> {
     const rows = await this.prisma.schoolApplication.findMany({
+      ...newestFirst(page),
       where: { status },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       include: { municipality: true },
-      // The cursor is the first row of the next page, not the last one of this page. That one may
-      // be reviewed in the meantime and leave the filtered list, and skipping it would skip another.
-      cursor: cursor ? { id: cursor } : undefined,
-      take: limit + 1,
     });
-    return {
-      items: rows.slice(0, limit).map(summary),
-      nextCursor: rows[limit]?.id ?? null,
-    };
+    return toPage(rows, page.limit, summary);
   }
 
   async detail(id: string, context: AuditContext): Promise<ApplicationDetailDto> {
