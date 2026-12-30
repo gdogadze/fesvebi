@@ -653,6 +653,67 @@
         ]
       }
     },
+    "/api/v1/operator/rounds": {
+      "get": {
+        "operationId": "OperatorRounds_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "IN_REVIEW",
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "IN_REVIEW",
+                "READY",
+                "FUNDRAISING",
+                "DISBURSING",
+                "CLOSED",
+                "SUSPENDED",
+                "CANCELLED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorRoundPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OperatorRounds"
+        ]
+      }
+    },
     "/api/v1/operator/rounds/{id}/transitions": {
       "post": {
         "operationId": "OperatorRounds_transition",
@@ -2165,6 +2226,294 @@
         },
         "required": [
           "to"
+        ]
+      },
+      "OperatorRoundPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "goalTetri": {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9]\\d*)$",
+                  "nullable": true
+                },
+                "minScholarshipNetTetri": {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9]\\d*)$",
+                  "nullable": true
+                },
+                "selectionCriteria": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "nullable": true
+                },
+                "eligibleGroup": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "nullable": true
+                },
+                "allocationRule": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "nullable": true
+                },
+                "taxNote": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "nullable": true
+                },
+                "refundPolicy": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "nullable": true
+                },
+                "feePolicy": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "nullable": true
+                },
+                "fundraisingStartsAt": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "pattern": "^2"
+                    }
+                  ],
+                  "nullable": true
+                },
+                "fundraisingEndsAt": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "pattern": "^2"
+                    }
+                  ],
+                  "nullable": true
+                },
+                "disbursementDeadline": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "pattern": "^2"
+                    }
+                  ],
+                  "nullable": true
+                },
+                "carryoverDeadline": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "pattern": "^2"
+                    }
+                  ],
+                  "nullable": true
+                },
+                "recipientId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "nullable": true
+                },
+                "disburserId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "nullable": true
+                },
+                "previousRoundId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "nullable": true
+                },
+                "id": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "DRAFT",
+                    "IN_REVIEW",
+                    "READY",
+                    "FUNDRAISING",
+                    "DISBURSING",
+                    "CLOSED",
+                    "SUSPENDED",
+                    "CANCELLED"
+                  ]
+                },
+                "statusBeforeSuspend": {
+                  "type": "string",
+                  "enum": [
+                    "DRAFT",
+                    "IN_REVIEW",
+                    "READY",
+                    "FUNDRAISING",
+                    "DISBURSING",
+                    "CLOSED",
+                    "SUSPENDED",
+                    "CANCELLED",
+                    null
+                  ],
+                  "nullable": true
+                },
+                "statusReason": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "reviewNote": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "school": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "slug"
+                  ]
+                },
+                "program": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title"
+                  ]
+                },
+                "recipient": {
+                  "type": "object",
+                  "properties": {
+                    "legalName": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "SCHOOL",
+                        "PARTNER"
+                      ]
+                    },
+                    "verifiedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "legalName",
+                    "type",
+                    "verifiedAt"
+                  ],
+                  "nullable": true
+                },
+                "disburser": {
+                  "type": "object",
+                  "properties": {
+                    "legalName": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "SCHOOL",
+                        "PARTNER"
+                      ]
+                    },
+                    "verifiedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "legalName",
+                    "type",
+                    "verifiedAt"
+                  ],
+                  "nullable": true
+                },
+                "previousRoundNumber": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                }
+              },
+              "required": [
+                "goalTetri",
+                "minScholarshipNetTetri",
+                "selectionCriteria",
+                "eligibleGroup",
+                "allocationRule",
+                "taxNote",
+                "refundPolicy",
+                "feePolicy",
+                "fundraisingStartsAt",
+                "fundraisingEndsAt",
+                "disbursementDeadline",
+                "carryoverDeadline",
+                "recipientId",
+                "disburserId",
+                "previousRoundId",
+                "id",
+                "number",
+                "status",
+                "statusBeforeSuspend",
+                "statusReason",
+                "reviewNote",
+                "school",
+                "program",
+                "recipient",
+                "disburser",
+                "previousRoundNumber"
+              ]
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
         ]
       },
       "RecipientVerificationDto": {

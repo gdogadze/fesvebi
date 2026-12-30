@@ -890,7 +890,8 @@ GET   /operator/schools?status=  ·  GET/PATCH /operator/schools/:id   # დე�
 POST  /operator/schools/:id/suspend|reactivate
 POST  /operator/schools/:id/invitations  ·  DELETE /operator/schools/:id/invitations/:invitationId
 POST  /operator/recipients/:id/verify {revision}
-GET   /operator/rounds?status=  ·  POST /operator/rounds/:id/transitions
+GET   /operator/rounds?status=&cursor=&limit=   # ნაგულისხმევად IN_REVIEW; სრული პირობებით და IBAN-ის გარეშე, დეტალის endpoint არ არის
+POST  /operator/rounds/:id/transitions {to, reason?}
 POST  /operator/ledger/:entryId/corrections
 GET   /operator/flags  ·  POST /operator/posts/:id/hide|unhide
 GET   /operator/suggestions?cursor=&limit=   # ახალი პირველი; ყველა ველით, დეტალის endpoint არ არის

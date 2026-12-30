@@ -196,9 +196,9 @@ it("suspends only with a reason, and warns that it is public", async () => {
   await open({ status: "READY" });
   fireEvent.click(button(transitions.SUSPENDED.action));
   const dialog = within(await screen.findByRole("alertdialog"));
-  expect(dialog.getByText(transitions.SUSPENDED.reasonIsPublic)).toBeTruthy();
+  expect(dialog.getByText(transitions.reasonIsPublic)).toBeTruthy();
   const confirm = dialog.getByRole("button", { name: transitions.SUSPENDED.action });
-  const reason = dialog.getByLabelText(transitions.SUSPENDED.reason);
+  const reason = dialog.getByLabelText(transitions.reason);
 
   fireEvent.click(confirm);
   expect(dialog.getByText(transitions.SUSPENDED.reasonMissing)).toBeTruthy();

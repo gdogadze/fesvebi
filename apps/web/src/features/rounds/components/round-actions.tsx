@@ -7,7 +7,7 @@ import { ActionButton } from "@/components/action-button";
 import { Note } from "@/components/note";
 import { QuestionDialog } from "@/components/question-dialog";
 import { Button } from "@/components/ui/button";
-import { RoundSuspension } from "@/features/rounds/components/round-suspension";
+import { RoundStop } from "@/features/rounds/components/round-stop";
 import { useTransitionErrorText } from "@/features/rounds/transition-error";
 import { useSchoolRole } from "@/features/school/school-role";
 
@@ -71,7 +71,7 @@ export function RoundActions({ round: { id, status }, onChanged }: RoundActionsP
           />
         );
       case "SUSPENDED":
-        return <RoundSuspension key={to} onConfirm={(reason) => move(to, reason)} />;
+        return <RoundStop key={to} to={to} size="sm" onConfirm={(reason) => move(to, reason)} />;
       default:
         return null;
     }

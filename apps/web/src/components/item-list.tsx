@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ActionButton } from "@/components/action-button";
 import { LoadFailure } from "@/components/load-failure";
+import { focusOnMount } from "@/lib/focus-on-mount";
 import { cn } from "@/lib/utils";
 
 interface Page<Item> {
@@ -13,17 +14,34 @@ interface Page<Item> {
   nextCursor: string | null;
 }
 
-interface ItemListProps<Item> {
+/** Where the items come from. */
+export interface ItemPages<Item> {
   queryKey: QueryKey;
   loadPage: (cursor: string | undefined, signal: AbortSignal) => Promise<Page<Item>>;
+}
+
+interface ItemListProps<Item> extends ItemPages<Item> {
   /** `choose` stands in for the detail while nothing is selected. */
   texts: { label: string; loading: string; failed: string; empty: string; choose: string };
   /** The two lines of an item, and a third one when something in it waits for the user. */
   describe: (item: Item) => { title: string; details: string; waiting?: string };
   selectedId: string | null;
+  /** An item whose page took the place of the list. It gets the focus back. */
+  focusedId?: string;
   onSelect: (item: Item) => void;
-  /** The detail of the selected item. */
-  children: ReactNode;
+  /** The detail of the selected item. Without it the item opens in place of the list. */
+  children?: ReactNode;
+}
+
+/** The items that are loaded so far. Everyone who asks for the same pages shares them. */
+export function useItemPages<Item>({ queryKey, loadPage }: ItemPages<Item>) {
+  const query = useInfiniteQuery({
+    queryKey: [...queryKey, "pages"],
+    queryFn: ({ pageParam, signal }) => loadPage(pageParam, signal),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: ({ nextCursor }) => nextCursor,
+  });
+  return { query, items: query.data?.pages.flatMap((page) => page.items) ?? [] };
 }
 
 /** A list in a panel that loads page by page, and next to it the detail of the chosen item. */
@@ -33,19 +51,13 @@ export function ItemList<Item extends { id: string }>({
   texts,
   describe,
   selectedId,
+  focusedId,
   onSelect,
   children,
 }: ItemListProps<Item>) {
   const t = useTranslations("panel");
-  const { data, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery(
-    {
-      queryKey: [...queryKey, "pages"],
-      queryFn: ({ pageParam, signal }) => loadPage(pageParam, signal),
-      initialPageParam: undefined as string | undefined,
-      getNextPageParam: ({ nextCursor }) => nextCursor,
-    },
-  );
-  const items = data?.pages.flatMap((page) => page.items) ?? [];
+  const { query, items } = useItemPages({ queryKey, loadPage });
+  const { data, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = query;
   const { listRef, showMoreRef, expectMore } = useFocusOnNewItem(items.length);
   const { detailRef, showDetail } = useDetailFocus();
 
@@ -65,6 +77,7 @@ export function ItemList<Item extends { id: string }>({
               return (
                 <li key={item.id}>
                   <button
+                    ref={item.id === focusedId ? focusOnMount : undefined}
                     type="button"
                     aria-current={isSelected ? "true" : undefined}
                     onClick={() => {

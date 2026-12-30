@@ -1,8 +1,8 @@
 import type { RecipientDetailDtoOutput } from "@fesvebi/api-client";
 import { formatIban } from "@fesvebi/shared/iban";
-import { Check, Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { DetailRow } from "@/components/item-detail";
+import { VerificationStatus } from "@/features/recipients/components/verification-status";
 
 /** Bank details in full, except the name of the organization, which is the title above them. */
 export function RecipientDetails({ recipient }: { recipient: RecipientDetailDtoOutput }) {
@@ -24,24 +24,5 @@ export function RecipientDetails({ recipient }: { recipient: RecipientDetailDtoO
         <DetailRow name={t("paymentPurposeTemplate")}>{recipient.paymentPurposeTemplate}</DetailRow>
       </dl>
     </div>
-  );
-}
-
-/** Green only when the operator has verified the details. */
-function VerificationStatus({ isVerified }: { isVerified: boolean }) {
-  const t = useTranslations("recipients");
-  if (isVerified) {
-    return (
-      <p className="flex items-center gap-1.5 font-semibold text-confirmed">
-        <Check aria-hidden="true" className="size-5 shrink-0" />
-        {t("verified")}
-      </p>
-    );
-  }
-  return (
-    <p className="flex items-center gap-1.5 font-semibold">
-      <Clock aria-hidden="true" className="size-5 shrink-0" />
-      {t("unverified")}
-    </p>
   );
 }
