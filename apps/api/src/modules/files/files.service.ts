@@ -120,11 +120,11 @@ export class FilesService {
     const { uploader } = filePurposes[purpose];
     if (uploader === "ANYONE") return null;
     if (!userId) throw new UnauthorizedException();
-    const school = await findActiveSchool(this.prisma, userId, activeOrganizationId, [uploader]);
-    if (!school) throw new ForbiddenException();
+    const active = await findActiveSchool(this.prisma, userId, activeOrganizationId, [uploader]);
+    if (!active) throw new ForbiddenException();
     // A logo belongs to the profile, which a suspended school cannot change.
-    refuseSuspended(school);
-    return school.id;
+    refuseSuspended(active.school);
+    return active.school.id;
   }
 
   private find(id: string): Promise<FileObject | null> {

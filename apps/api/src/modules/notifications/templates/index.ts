@@ -7,6 +7,9 @@ import { confirmEmailEmail } from "./confirm-email";
 import { invitationEmail } from "./invitation";
 import { magicLinkEmail } from "./magic-link";
 import { resetPasswordEmail } from "./reset-password";
+import { roundApprovedEmail } from "./round-approved";
+import { roundRejectedEmail } from "./round-rejected";
+import { roundSubmittedEmail } from "./round-submitted";
 import { testEmail } from "./test-email";
 
 /** All text of an email, its subject included, lives in its template. Callers pass only data. */
@@ -24,6 +27,9 @@ const definitions = {
   invitation: invitationEmail,
   magicLink: magicLinkEmail,
   resetPassword: resetPasswordEmail,
+  roundApproved: roundApprovedEmail,
+  roundRejected: roundRejectedEmail,
+  roundSubmitted: roundSubmittedEmail,
   test: testEmail,
 };
 

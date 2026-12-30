@@ -98,6 +98,11 @@ export const schoolRoundSchema = draft.required().extend({
   id: z.string(),
   number: z.int(),
   status: roundStatusSchema,
+  statusBeforeSuspend: roundStatusSchema.nullable(),
+  /** Why the round was suspended or cancelled. Public. */
+  statusReason: z.string().nullable(),
+  /** The operator's latest note, from when the round was returned to `DRAFT`. */
+  reviewNote: z.string().nullable(),
 });
 
 /** The error code when a pledge has frozen the terms. */

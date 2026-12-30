@@ -107,7 +107,15 @@ describe("roundDraftSchema", () => {
 });
 
 it("a round always tells which of its terms are empty", () => {
-  const round = { id: "test-round", number: 1, status: "DRAFT", ...TERMS };
+  const round = {
+    id: "test-round",
+    number: 1,
+    status: "DRAFT",
+    statusBeforeSuspend: null,
+    statusReason: null,
+    reviewNote: null,
+    ...TERMS,
+  };
 
   expect(schoolRoundSchema.safeParse(round).success).toBe(false);
   expect(schoolRoundSchema.safeParse({ ...round, previousRoundId: null }).success).toBe(true);

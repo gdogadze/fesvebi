@@ -21,6 +21,8 @@ interface QuestionDialogProps {
   trigger: ReactNode;
   title: string;
   text: string;
+  /** What has to be filled in before the action. */
+  children?: ReactNode;
   action: {
     label: string;
     pending: string;
@@ -28,6 +30,8 @@ interface QuestionDialogProps {
   };
   /** Explains a failure that has no text of its own. */
   failed: string;
+  /** Checks what was filled in, and shows what is wrong. The action waits until it is right. */
+  isReady?: () => boolean;
   /** Does what was asked about. After it the caller takes the dialog away. */
   onConfirm: () => Promise<void>;
 }
@@ -37,8 +41,10 @@ export function QuestionDialog({
   trigger,
   title,
   text,
+  children,
   action,
   failed,
+  isReady,
   onConfirm,
 }: QuestionDialogProps) {
   const t = useTranslations("panel");
@@ -54,6 +60,7 @@ export function QuestionDialog({
   }
 
   async function confirm() {
+    if (isReady && !isReady()) return;
     setIsPending(true);
     setFailure(null);
     try {
@@ -72,6 +79,7 @@ export function QuestionDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{text}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         <div role="alert" className="empty:hidden">
           {failure && <Note variant="warning">{failure}</Note>}
         </div>

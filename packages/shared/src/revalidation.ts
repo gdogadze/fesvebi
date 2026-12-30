@@ -4,6 +4,7 @@ import { z } from "zod";
 export const cacheTags = {
   /** The page of a school. An old slug has its own page, which redirects to the current one. */
   school: (slug: string) => `school:${slug}`,
+  round: (id: string) => `round:${id}`,
 };
 
 /** What the API sends to `/api/revalidate` of the web app. */

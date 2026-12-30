@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Param, Patch, Post } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, Patch, Post } from "@nestjs/common";
 import { ZodResponse } from "nestjs-zod";
+import { AllowWhenSuspended } from "../../common/decorators/allow-when-suspended.decorator";
 import {
   type AuditContext,
   Audited,
@@ -7,10 +8,12 @@ import {
 } from "../../common/decorators/audited.decorator";
 import {
   CurrentSchool,
+  CurrentSchoolRole,
   RequireSchoolRole,
 } from "../../common/decorators/require-school-role.decorator";
 import type { School } from "../../generated/prisma/client";
-import { RoundDraftDto, SchoolRoundDto } from "./dto/round.dto";
+import type { SchoolRole } from "../../generated/prisma/enums";
+import { RoundDraftDto, RoundTransitionDto, SchoolRoundDto } from "./dto/round.dto";
 import { RoundsService } from "./rounds.service";
 
 /** The rounds of the school that is active in the session. Only its admin changes them. */
@@ -48,5 +51,22 @@ export class SchoolRoundsController {
     @CurrentAuditContext() context: AuditContext,
   ) {
     return this.rounds.update(schoolId, id, changes, context);
+  }
+
+  /** The service refuses what a suspended school may not do. */
+  @Post(":id/transitions")
+  @HttpCode(200)
+  @RequireSchoolRole("SCHOOL_ADMIN", "SCHOOL_ACCOUNTANT")
+  @AllowWhenSuspended()
+  @Audited("round.transition")
+  @ZodResponse({ status: 200, type: SchoolRoundDto })
+  transition(
+    @CurrentSchool() { id: schoolId }: School,
+    @CurrentSchoolRole() role: SchoolRole,
+    @Param("id") id: string,
+    @Body() request: RoundTransitionDto,
+    @CurrentAuditContext() context: AuditContext,
+  ) {
+    return this.rounds.transition(id, request, { role, schoolId }, context);
   }
 }

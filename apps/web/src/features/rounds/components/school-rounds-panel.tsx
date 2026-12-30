@@ -2,7 +2,6 @@
 
 import {
   getSchoolProgramsListQueryKey,
-  getSchoolRoundsListQueryKey,
   type ProgramDetailDtoOutput,
   type SchoolRoundDto,
   useSchoolProgramsList,
@@ -12,12 +11,14 @@ import { formatGel } from "@fesvebi/shared/money";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { LoadFailure } from "@/components/load-failure";
 import { Note } from "@/components/note";
+import { TextLink } from "@/components/text-link";
 import { Button } from "@/components/ui/button";
 import { ProgramForm } from "@/features/rounds/components/program-form";
 import { RoundEditor } from "@/features/rounds/components/round-editor";
 import { RoundStatusBadge } from "@/features/rounds/components/round-status-badge";
+import { RoundsPending } from "@/features/rounds/components/rounds-pending";
+import { useStoreRound } from "@/features/rounds/use-store-round";
 import { PeopleTable } from "@/features/school/components/people-table";
 import { useSchoolRole } from "@/features/school/school-role";
 import { focusOnMount } from "@/lib/focus-on-mount";
@@ -31,6 +32,7 @@ export function SchoolRoundsPanel() {
   const t = useTranslations("rounds");
   const formatDay = useFormatDay();
   const queryClient = useQueryClient();
+  const storeRound = useStoreRound();
   const isAdmin = useSchoolRole() === "SCHOOL_ADMIN";
   const programs = useSchoolProgramsList();
   const rounds = useSchoolRoundsList();
@@ -61,33 +63,17 @@ export function SchoolRoundsPanel() {
   }
 
   function showSavedRound(saved: SchoolRoundDto) {
-    queryClient.setQueryData<SchoolRoundDto[]>(getSchoolRoundsListQueryKey(), (current = []) =>
-      current.some(({ id }) => id === saved.id)
-        ? current.map((other) => (other.id === saved.id ? saved : other))
-        : [saved, ...current],
-    );
-    showSaved(t("saved"));
+    storeRound(saved);
+    showSaved(t(saved.status === "DRAFT" ? "saved" : "transitions.IN_REVIEW.done"));
   }
 
   const title = <h1 className="text-[32px] leading-tight font-bold">{t("title")}</h1>;
 
   if (!programs.data || !rounds.data) {
-    const error = programs.error ?? rounds.error;
     return (
       <>
         {title}
-        {error ? (
-          <LoadFailure
-            error={error}
-            fallback={t("loadFailed")}
-            retry={() => {
-              if (programs.error) void programs.refetch();
-              if (rounds.error) void rounds.refetch();
-            }}
-          />
-        ) : (
-          <p role="status">{t("loading")}</p>
-        )}
+        <RoundsPending programs={programs} rounds={rounds} />
       </>
     );
   }
@@ -117,7 +103,13 @@ export function SchoolRoundsPanel() {
     const round =
       editing === "new-round" ? undefined : rounds.data.find(({ id }) => id === editing.roundId);
     return (
-      <RoundEditor round={round} rounds={rounds.data} onSaved={showSavedRound} onClose={abandon} />
+      <RoundEditor
+        round={round}
+        rounds={rounds.data}
+        onStored={storeRound}
+        onSaved={showSavedRound}
+        onClose={abandon}
+      />
     );
   }
 
@@ -189,7 +181,9 @@ export function SchoolRoundsPanel() {
           rows={rounds.data.map((round) => ({
             id: round.id,
             cells: [
-              t("name", { number: round.number }),
+              <TextLink key="round" href={`/school/rounds/${round.id}`}>
+                {t("name", { number: round.number })}
+              </TextLink>,
               <RoundStatusBadge key="status" status={round.status} />,
               round.goalTetri ? formatGel(BigInt(round.goalTetri)) : t("notSet"),
               period(round),

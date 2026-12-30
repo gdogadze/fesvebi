@@ -31,13 +31,14 @@ export class SchoolRoleGuard implements CanActivate {
     ]);
     const request = context.switchToHttp().getRequest<GuardedRequest>();
     const { id: userId } = sessionUser(request);
-    const school = await findActiveSchool(this.prisma, userId, request.activeOrganizationId, roles);
-    if (!school) throw new ForbiddenException();
+    const active = await findActiveSchool(this.prisma, userId, request.activeOrganizationId, roles);
+    if (!active) throw new ForbiddenException();
     const isAllowedWhenSuspended =
       READING_METHODS.includes(request.method) ||
       this.reflector.get<true | undefined>(IS_ALLOWED_WHEN_SUSPENDED, context.getHandler());
-    if (!isAllowedWhenSuspended) refuseSuspended(school);
-    request.school = school;
+    if (!isAllowedWhenSuspended) refuseSuspended(active.school);
+    request.school = active.school;
+    request.schoolRole = active.role;
     return true;
   }
 }

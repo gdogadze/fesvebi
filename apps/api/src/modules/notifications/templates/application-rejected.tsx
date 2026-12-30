@@ -1,7 +1,7 @@
-import { Fragment } from "react";
 import type { EmailTemplate } from ".";
 import { EmailLayout } from "./layout";
 import { Paragraph } from "./paragraph";
+import { ReviewNote } from "./review-note";
 
 const TITLE = "სკოლის განაცხადი არ დამტკიცდა";
 
@@ -17,16 +17,7 @@ export const applicationRejectedEmail: EmailTemplate<ApplicationRejectedProps> =
       <Paragraph>
         სკოლა: <strong>{schoolName}</strong>
       </Paragraph>
-      <Paragraph style={{ margin: "0 0 4px" }}>ოპერატორის შენიშვნა:</Paragraph>
-      <Paragraph style={{ margin: 0 }}>
-        {/* Not `pre-wrap`: an email client makes the plain text from the HTML and ignores styles. */}
-        {reviewNote.split(/\r?\n/).map((line, index) => (
-          <Fragment key={index}>
-            {index > 0 && <br />}
-            {line}
-          </Fragment>
-        ))}
-      </Paragraph>
+      <ReviewNote text={reviewNote} />
     </EmailLayout>
   ),
 };

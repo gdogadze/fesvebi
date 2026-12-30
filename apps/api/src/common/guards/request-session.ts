@@ -1,5 +1,6 @@
 import type { Request } from "express";
 import type { School, User } from "../../generated/prisma/client";
+import type { SchoolRole } from "../../generated/prisma/enums";
 
 /** The signed-in user. Without the email, so that it does not travel with every request. */
 export type SessionUser = Pick<User, "id" | "platformRole">;
@@ -13,6 +14,7 @@ export interface GuardedRequest extends Request {
   isTwoFactorVerified?: boolean;
   /** Set by `SchoolRoleGuard`. */
   school?: School;
+  schoolRole?: SchoolRole;
 }
 
 /** A missing user is a mistake in the code: the session guard has already refused strangers. */

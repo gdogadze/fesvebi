@@ -27,3 +27,12 @@ export const CurrentSchool = createParamDecorator(
     return school;
   },
 );
+
+/** Gives a `@RequireSchoolRole` controller method the role of the user in that school. */
+export const CurrentSchoolRole = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): SchoolRole => {
+    const { schoolRole } = context.switchToHttp().getRequest<GuardedRequest>();
+    if (!schoolRole) throw new Error("@CurrentSchoolRole() needs @RequireSchoolRole()");
+    return schoolRole;
+  },
+);

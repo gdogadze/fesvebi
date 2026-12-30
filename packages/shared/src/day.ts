@@ -22,3 +22,8 @@ export const lastDayCodec = z.codec(daySchema, z.date(), {
   decode: (day) => new Date(`${day}T23:59:59.999${TBILISI_OFFSET}`),
   encode: dayOf,
 });
+
+/** The first moment of the day in Tbilisi to which `moment` belongs. */
+export function startOfDay(moment: Date): Date {
+  return firstDayCodec.decode(dayOf(moment));
+}
