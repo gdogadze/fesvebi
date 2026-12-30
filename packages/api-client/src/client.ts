@@ -621,6 +621,24 @@ export interface RecipientUpdateDto {
   paymentPurposeTemplate?: string;
 }
 
+export type SchoolPageDtoOutputItemsItemMunicipality = {
+  nameKa: string;
+};
+
+export type SchoolPageDtoOutputItemsItem = {
+  slug: string;
+  name: string;
+  municipality: SchoolPageDtoOutputItemsItemMunicipality;
+  /** @nullable */
+  logoUrl: string | null;
+};
+
+export interface SchoolPageDtoOutput {
+  items: SchoolPageDtoOutputItemsItem[];
+  /** @nullable */
+  nextCursor: string | null;
+}
+
 export type InvitationsFindParams = {
   /** @minLength 1 */
   token: string;
@@ -674,6 +692,19 @@ export const OperatorSchoolsListStatus = {
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
 } as const;
+
+export type SchoolsListParams = {
+  /** @minLength 1 */
+  cursor?: string;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  /** @maxLength 200 */
+  q?: string;
+  municipalityId?: string;
+};
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
@@ -3508,3 +3539,116 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
       > => {
       return useMutation(getSchoolRecipientsUpdateMutationOptions(options), queryClient);
     }
+
+export const getSchoolsListUrl = (params?: SchoolsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/schools?${stringifiedParams}` : `/api/v1/schools`
+}
+
+export const schoolsList = async (params?: SchoolsListParams, options?: RequestInit): Promise<SchoolPageDtoOutput> => {
+
+  const res = await fetch(getSchoolsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: SchoolPageDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolsListQueryKey = (params?: SchoolsListParams,) => {
+    const queryKey = [
+    `/api/v1/schools`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof schoolsList>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getSchoolsListQueryOptions = <TData = Awaited<ReturnType<typeof schoolsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(params?: SchoolsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolsList>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSchoolsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof schoolsList>>> = ({ signal }) => schoolsList(params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schoolsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolsList>>, TError> }
+}
+
+export type SchoolsListQueryResult = NonNullable<Awaited<ReturnType<typeof schoolsList>>>
+export type SchoolsListQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useSchoolsList<TData = Awaited<ReturnType<typeof schoolsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params: undefined |  SchoolsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof schoolsList>>,
+          TError,
+          Awaited<ReturnType<typeof schoolsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolsList>>, TError> }
+export function useSchoolsList<TData = Awaited<ReturnType<typeof schoolsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: SchoolsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof schoolsList>>,
+          TError,
+          Awaited<ReturnType<typeof schoolsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolsList>>, TError> }
+export function useSchoolsList<TData = Awaited<ReturnType<typeof schoolsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: SchoolsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolsList>>, TError> }
+export function useSchoolsList<TData = Awaited<ReturnType<typeof schoolsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: SchoolsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolsList>>, TError> } {
+
+  const queryOptions = getSchoolsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolsList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

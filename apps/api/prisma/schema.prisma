@@ -214,6 +214,8 @@ model School {
   slugs          SchoolSlug[]
   recipients     RecipientEntity[]
 
+  /// For the search by a part of the name or by a misspelt one.
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
   @@map("school")
 }
 

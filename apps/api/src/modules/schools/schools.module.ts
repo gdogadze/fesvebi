@@ -11,6 +11,8 @@ import { SchoolMembersService } from "./school-members.service";
 import { SchoolProfileController } from "./school-profile.controller";
 import { SchoolProfileService } from "./school-profile.service";
 import { SchoolRecipientsController } from "./school-recipients.controller";
+import { SchoolsController } from "./schools.controller";
+import { SchoolsService } from "./schools.service";
 
 @Module({
   imports: [AuditModule, AuthModule, FilesModule],
@@ -20,12 +22,14 @@ import { SchoolRecipientsController } from "./school-recipients.controller";
     SchoolMembersController,
     SchoolProfileController,
     SchoolRecipientsController,
+    SchoolsController,
   ],
   providers: [
     OperatorSchoolsService,
     RecipientsService,
     SchoolMembersService,
     SchoolProfileService,
+    SchoolsService,
   ],
 })
 export class SchoolsModule {}

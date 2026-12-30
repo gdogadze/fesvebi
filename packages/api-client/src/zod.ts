@@ -798,3 +798,33 @@ export const SchoolRecipientsUpdateResponse = zod.object({
   "revision": zod.int().min(schoolRecipientsUpdateResponseRevisionMin).max(schoolRecipientsUpdateResponseRevisionMax),
   "verifiedAt": zod.iso.datetime({"offset":true}).regex(schoolRecipientsUpdateResponseVerifiedAtRegExp).nullable()
 })
+
+
+export const schoolsListQueryCursorMin = 1;
+
+export const schoolsListQueryLimitDefault = 20;
+export const schoolsListQueryLimitMin = 1;
+export const schoolsListQueryLimitMax = 100;
+
+export const schoolsListQueryQMax = 200;
+
+
+
+export const SchoolsListQueryParams = zod.object({
+  "cursor": zod.string().min(schoolsListQueryCursorMin).optional(),
+  "limit": zod.int().min(schoolsListQueryLimitMin).max(schoolsListQueryLimitMax).default(schoolsListQueryLimitDefault),
+  "q": zod.string().max(schoolsListQueryQMax).optional(),
+  "municipalityId": zod.string().optional()
+})
+
+export const SchoolsListResponse = zod.object({
+  "items": zod.array(zod.object({
+  "slug": zod.string(),
+  "name": zod.string(),
+  "municipality": zod.object({
+  "nameKa": zod.string()
+}),
+  "logoUrl": zod.url().nullable()
+})),
+  "nextCursor": zod.string().nullable()
+})

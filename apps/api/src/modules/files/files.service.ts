@@ -89,6 +89,14 @@ export class FilesService {
     return this.storage.publicUrl(file.key);
   }
 
+  /** The addresses of the files in the public bucket, by file ID. Other files have no entry. */
+  async getPublicUrls(fileIds: string[]): Promise<Map<string, string>> {
+    const files = await this.prisma.fileObject.findMany({
+      where: { id: { in: fileIds }, bucket: "PUBLIC" },
+    });
+    return new Map(files.map(({ id, key }) => [id, this.storage.publicUrl(key)]));
+  }
+
   /**
    * Whether this is a completed upload for this purpose that belongs to this school, or to no
    * school when `schoolId` is `null`. A guest has no session to compare with the uploader, so the

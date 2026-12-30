@@ -439,7 +439,7 @@ model AuditLog {
 - `ledger_entry`-ზე trigger, რომელიც `UPDATE` და `DELETE`-ს კრძალავს.
 - `audit_log`-ზე იგივე.
 - `CHECK (net_tetri = gross_tetri - tax_withheld_tetri)` `disbursement`-ზე.
-- `pg_trgm` GIN index `school.name`-ზე.
+- `pg_trgm` GIN index `school.name`-ზე. სკოლების ძებნა (`GET /schools?q=`) პოულობს სახელს, რომელიც ტექსტს შეიცავს (`ILIKE`) ან რომელშიც მსგავსი სიტყვაა (`word_similarity` ≥ 0.4). `similarity` არ გამოიყენება, რადგან სახელის დანარჩენ სიტყვებსაც ითვლის და გრძელ სახელში შეცდომით დაწერილ სიტყვას ვერ პოულობს.
 
 ---
 
@@ -916,6 +916,7 @@ GET   /health
 ### 12.2 პრინციპები
 
 - Server Components საჯაროდ; მონაცემი `fetch`-ით API-დან `next: { tags: [...] }`-ით.
+- მთავარი გვერდი სკოლების სიას ყოველ 60 წამში ერთხელ აახლებს. build-ს გაშვებული API არ სჭირდება: თუ ის მიუწვდომელია, სკოლების განყოფილება პირველ განახლებამდე არ ჩანს.
 - პანელები: orval hooks + TanStack Query; ფორმები: shadcn `<Field>` (`<Form>` ამ სტილში აღარ არის) + react-hook-form + `zodResolver(sharedSchema)`.
 - ტექსტები: `useTranslations()`; API შეცდომის `code` → `errors.<code>`.
 - თანხა: `formatGel(tetri)` — ქართული ფორმატი (`12 345,67 ₾`) `Intl`-ის გარეშე, რადგან Chrome-ს `ka` ლოკალის რიცხვების მონაცემები არ აქვს და `Intl.NumberFormat('ka-GE')` ბრაუზერის ენაზე გადადის; შეყვანა ლარში → `parseGelToTetri` (`packages/shared/money`).
@@ -1075,7 +1076,7 @@ Branch protection: `main`-ზე merge მხოლოდ მწვანე CI-
 
 ### 18.4 Backup (`backup.yml`, `restore-test.yml`)
 
-- **ყოველ ღამე:** `pg_dump` (`public` სქემა) → `gpg` დაშიფვრა საჯარო გასაღებით → private Cloudflare R2 bucket, 30-დღიანი შენახვით (bucket-ის lifecycle წესი). GitHub Actions artifact არ გამოიყენება, რადგან რეპო საჯაროა. ეს ასევე Supabase პროექტს აქტიურად ინარჩუნებს.
+- **ყოველ ღამე:** `pg_dump` (`public` სქემა და `pg_trgm` extension, რომლის გარეშეც ინდექსი ვერ აღდგება) → `gpg` დაშიფვრა საჯარო გასაღებით → private Cloudflare R2 bucket, 30-დღიანი შენახვით (bucket-ის lifecycle წესი). GitHub Actions artifact არ გამოიყენება, რადგან რეპო საჯაროა. ეს ასევე Supabase პროექტს აქტიურად ინარჩუნებს.
 - **თვეში ერთხელ:** ბოლო backup აღდგება ცარიელ Postgres-ზე; workflow ვარდება, თუ აღდგენა ვერ მოხერხდა ან ბოლო backup 48 საათზე ძველია.
 - **გარემოები:** ახლა მხოლოდ staging; production ემატება H-07-ში.
 - **გასაღები:** პირადი `gpg` გასაღები GitHub Actions secrets-შია და მას მხოლოდ აღდგენის ტესტი იყენებს; ასლი ინახება offline.
