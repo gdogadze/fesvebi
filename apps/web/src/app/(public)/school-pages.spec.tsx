@@ -61,12 +61,7 @@ const show = (element: ReactElement) =>
     </NextIntlClientProvider>,
   );
 const openSchools = async (searchParams: Record<string, string> = {}) =>
-  show(
-    await SchoolsPage({
-      params: Promise.resolve({}),
-      searchParams: Promise.resolve(searchParams),
-    }),
-  );
+  show(await SchoolsPage({ searchParams: Promise.resolve(searchParams) }));
 const hrefOf = (name: string | RegExp) => screen.getByRole("link", { name }).getAttribute("href");
 
 describe("/schools", () => {

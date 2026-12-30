@@ -11,7 +11,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-export default async function SchoolsPage({ searchParams }: PageProps<"/schools">) {
+interface SchoolsPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export default async function SchoolsPage({ searchParams }: SchoolsPageProps) {
   const search = parseSchoolSearch(await searchParams);
   const [t, municipalities, { items, nextCursor }] = await Promise.all([
     getTranslations("schools"),
