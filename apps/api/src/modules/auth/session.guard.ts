@@ -14,7 +14,8 @@ import { AuthService } from "./auth.service";
 
 /**
  * Runs before every endpoint and refuses requests without a session, unless the endpoint is
- * `@Public()` or `@OptionalSession()`.
+ * `@Public()` or `@OptionalSession()`. No browser or proxy may keep the answer of an endpoint that
+ * is not public.
  */
 @Injectable()
 export class SessionGuard implements CanActivate {
@@ -27,6 +28,8 @@ export class SessionGuard implements CanActivate {
     const targets = [context.getHandler(), context.getClass()];
     if (this.reflector.getAllAndOverride(IS_PUBLIC, targets)) return true;
     const http = context.switchToHttp();
+    // The answer depends on who asks, and it can hold personal data. Also for a refusal.
+    http.getResponse<Response>().setHeader("Cache-Control", "no-store");
     const request = http.getRequest<GuardedRequest>();
     const { headers, response: current } = await this.auth.auth.api.getSession({
       headers: fromNodeHeaders(request.headers),

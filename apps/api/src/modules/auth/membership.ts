@@ -5,13 +5,16 @@ import type { PrismaClient } from "../../generated/prisma/client";
 /**
  * Better Auth asks for no permission here, only for a membership. Leaving would go around the audit
  * and the rule about the last admin, and the lists would show the addresses of all members to an
- * accountant.
+ * accountant. Our own endpoint shows an invitation, and an invitation that nobody wants expires.
  */
 export const DISABLED_MEMBERSHIP_PATHS = [
   "/organization/leave",
   "/organization/list-members",
   "/organization/list-invitations",
   "/organization/get-full-organization",
+  "/organization/get-invitation",
+  "/organization/list-user-invitations",
+  "/organization/reject-invitation",
 ];
 
 /**

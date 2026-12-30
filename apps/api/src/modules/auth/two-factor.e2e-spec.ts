@@ -204,7 +204,7 @@ describe("a new session of an operator with 2FA", () => {
     const cookie = await openSession(user);
 
     await post("update-session", cookie, { twoFactorVerified: true }).expect(400);
-    await post("update-user", cookie, { twoFactorEnabled: true }).expect(400);
+    await post("update-user", cookie, { twoFactorEnabled: true }).expect(404);
 
     await expectTwoFactorRequired(cookie);
   });

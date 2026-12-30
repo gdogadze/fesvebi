@@ -79,6 +79,7 @@ model Session {
   updatedAt            DateTime @updatedAt
   /// Stays empty, see create-auth.ts.
   ipAddress            String?
+  /// Stays empty, see create-auth.ts.
   userAgent            String?
   userId               String
   user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
