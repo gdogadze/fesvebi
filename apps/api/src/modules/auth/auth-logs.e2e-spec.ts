@@ -24,13 +24,21 @@ beforeAll(async () => {
 
 afterAll(() => test.app.close());
 
-/** Runs `work` while Better Auth's queries on `table` fail. */
-async function withoutTable(table: "session" | "verification", work: () => Promise<unknown>) {
-  await test.prisma.$executeRawUnsafe(`ALTER TABLE "${table}" RENAME TO "moved"`);
+/** Runs `work` while Better Auth's queries on `table`, which read every column, fail. */
+async function withoutColumn(
+  table: "session" | "verification",
+  column: "userAgent" | "value",
+  work: () => Promise<unknown>,
+) {
+  await test.prisma.$executeRawUnsafe(
+    `ALTER TABLE "${table}" RENAME COLUMN "${column}" TO "moved"`,
+  );
   try {
     await work();
   } finally {
-    await test.prisma.$executeRawUnsafe(`ALTER TABLE "moved" RENAME TO "${table}"`);
+    await test.prisma.$executeRawUnsafe(
+      `ALTER TABLE "${table}" RENAME COLUMN "moved" TO "${column}"`,
+    );
   }
 }
 
@@ -47,10 +55,10 @@ it("logs auth requests and their failures without the email, link, token or cook
   await request(server).get(link).expect(302);
   const cookie = cookieHeader(signedIn);
 
-  await withoutTable("session", () =>
+  await withoutColumn("session", "userAgent", () =>
     request(server).get("/api/auth/get-session").set("cookie", cookie).expect(500),
   );
-  await withoutTable("verification", () =>
+  await withoutColumn("verification", "value", () =>
     requestLink().expect(500, {
       type: "about:blank",
       title: "Internal Server Error",

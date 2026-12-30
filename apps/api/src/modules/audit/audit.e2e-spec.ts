@@ -1,36 +1,20 @@
-import {
-  type CanActivate,
-  Controller,
-  type ExecutionContext,
-  Injectable,
-  Module,
-  Param,
-  Post,
-  UseGuards,
-} from "@nestjs/common";
+import { Controller, Module, Param, Post } from "@nestjs/common";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it } from "vitest";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
 import { createMunicipality } from "../../../test/factories/municipality.factory";
+import { createSession } from "../../../test/factories/session.factory";
+import { createUser } from "../../../test/factories/user.factory";
+import { sessionCookie } from "../../../test/session-cookie";
 import {
   type AuditContext,
   Audited,
   CurrentAuditContext,
 } from "../../common/decorators/audited.decorator";
+import { Public } from "../../common/decorators/public.decorator";
 import { TransactionService } from "../../common/transaction.service";
 import { AuditModule } from "./audit.module";
 import { type AuditChange, AuditService, type ScalarField } from "./audit.service";
-
-const ACTOR_ID = "test-actor";
-
-/** Stands in for the auth guard, which puts the session's user on the request. */
-@Injectable()
-class ProbeSessionGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    context.switchToHttp().getRequest<{ user?: { id: string } }>().user = { id: ACTOR_ID };
-    return true;
-  }
-}
 
 @Controller("probe")
 class ProbeController {
@@ -40,26 +24,24 @@ class ProbeController {
   ) {}
 
   @Post("without-session")
+  @Public()
   @Audited("municipality.create")
   withoutSession(@CurrentAuditContext() context: AuditContext) {
     return context;
   }
 
   @Post("without-action")
-  @UseGuards(ProbeSessionGuard)
   withoutAction(@CurrentAuditContext() context: AuditContext) {
     return context;
   }
 
   @Post(":id")
-  @UseGuards(ProbeSessionGuard)
   @Audited("municipality.create")
   save(@Param("id") id: string, @CurrentAuditContext() context: AuditContext) {
     return this.write(id, context, () => {});
   }
 
   @Post(":id/rollback")
-  @UseGuards(ProbeSessionGuard)
   @Audited("municipality.create")
   saveAndFail(@Param("id") id: string, @CurrentAuditContext() context: AuditContext) {
     return this.write(id, context, () => {
@@ -87,15 +69,19 @@ class ProbeModule {}
 
 describe("audit log", () => {
   let test: TestApp;
+  let actorId: string;
+  let cookie: string;
 
   beforeEach(async () => {
     test = await createTestApp({}, [ProbeModule]);
+    actorId = (await createUser(test.prisma)).id;
+    cookie = await sessionCookie(await createSession(test.prisma, { userId: actorId }));
   });
 
   afterEach(() => test.app.close());
 
   function post(path: string) {
-    return request(test.app.getHttpServer()).post(`/api/v1/probe/${path}`);
+    return request(test.app.getHttpServer()).post(`/api/v1/probe/${path}`).set("cookie", cookie);
   }
 
   function entries() {
@@ -109,7 +95,7 @@ describe("audit log", () => {
       expect(await entries()).toEqual([
         {
           id: expect.any(String) as string,
-          actorId: ACTOR_ID,
+          actorId,
           action: "municipality.create",
           entityType: "municipality",
           entityId: "committed",

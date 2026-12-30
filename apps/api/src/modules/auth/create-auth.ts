@@ -1,6 +1,7 @@
 import { Logger } from "@nestjs/common";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { createAuthMiddleware } from "better-auth/api";
 import { magicLink, organization } from "better-auth/plugins";
 import { defaultAc } from "better-auth/plugins/organization/access";
 import type { Env } from "../../common/config/env";
@@ -9,6 +10,10 @@ import type { PrismaClient } from "../../generated/prisma/client";
 import type { MailService } from "../notifications/mail.service";
 
 const SESSION_DAYS = 30;
+/** How long a session of a school member or an operator lives without a visit. */
+const STAFF_IDLE_HOURS = 12;
+/** A visit is written to `session.updatedAt` at most this often, so idle time can start early. */
+const VISIT_INTERVAL_MINUTES = 5;
 const MAGIC_LINK_MINUTES = 5;
 
 export type Auth = ReturnType<typeof createAuth>;
@@ -22,7 +27,11 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService) {
     basePath: "/api/auth",
     trustedOrigins: [env.BETTER_AUTH_URL],
     database: prismaAdapter(prisma, { provider: "postgresql", transaction: true }),
-    session: { expiresIn: SESSION_DAYS * 24 * 60 * 60 },
+    session: {
+      expiresIn: SESSION_DAYS * 24 * 60 * 60,
+      updateAge: VISIT_INTERVAL_MINUTES * 60,
+    },
+    hooks: { before: endIdleStaffSession(prisma) },
     user: {
       additionalFields: {
         // `input: false`: no request can set it.
@@ -85,6 +94,26 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService) {
         );
       },
     },
+  });
+}
+
+/**
+ * `expiresIn` is one for all users, so the shorter limit of school members and operators is
+ * enforced here. This runs before every Better Auth call, our session guard's included: with the
+ * check only in the guard, `/api/auth/get-session` would renew an idle session first.
+ */
+function endIdleStaffSession(prisma: PrismaClient) {
+  return createAuthMiddleware(async (ctx) => {
+    const { authCookies, secret } = ctx.context;
+    const token = await ctx.getSignedCookie(authCookies.sessionToken.name, secret);
+    if (!token) return;
+    await prisma.session.deleteMany({
+      where: {
+        token,
+        updatedAt: { lte: new Date(Date.now() - STAFF_IDLE_HOURS * 60 * 60 * 1_000) },
+        user: { OR: [{ platformRole: { not: null } }, { members: { some: {} } }] },
+      },
+    });
   });
 }
 

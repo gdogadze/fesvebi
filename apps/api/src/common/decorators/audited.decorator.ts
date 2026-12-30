@@ -1,7 +1,7 @@
 import { isIP } from "node:net";
 import { createParamDecorator, type ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import type { Request } from "express";
+import type { GuardedRequest } from "../guards/request-session";
 
 /** `<entity>.<action>`, for example `round.transition`. */
 export type AuditAction = `${string}.${string}`;
@@ -36,8 +36,7 @@ export const CurrentAuditContext = createParamDecorator(
   (_data: unknown, context: ExecutionContext): AuditContext => {
     const action = reflector.get(Audited, context.getHandler());
     if (!action) throw new Error("@CurrentAuditContext() needs @Audited() on the same method");
-    // The auth guard sets `user` from the session.
-    const { user, ip } = context.switchToHttp().getRequest<Request & { user?: { id: string } }>();
+    const { user, ip } = context.switchToHttp().getRequest<GuardedRequest>();
     if (!user) throw new Error(`"${action}" is audited, so it needs a signed-in user`);
     return { actorId: user.id, action, ip: ip && isPlainIp(ip) ? ip : undefined };
   },

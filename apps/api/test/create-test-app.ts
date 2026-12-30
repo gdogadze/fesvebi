@@ -14,6 +14,8 @@ import { MAIL_TRANSPORT } from "../src/modules/notifications/mail-transport";
 import { FakeMailTransport } from "./fake-mail-transport";
 import { FakeTurnstileService } from "./fake-turnstile.service";
 
+export const TEST_AUTH_SECRET = "test-only-secret-of-32-characters";
+
 export interface TestApp {
   app: INestApplication<App>;
   prisma: PrismaService;
@@ -33,7 +35,7 @@ export async function createTestApp(
   const DATABASE_URL = overrides.DATABASE_URL ?? (await createDatabase());
   const env = parseEnv({
     DATABASE_URL,
-    BETTER_AUTH_SECRET: "test-only-secret-of-32-characters",
+    BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
     BETTER_AUTH_URL: "http://localhost:3000",
     SMTP_URL: "smtp://unused.invalid",
     EMAIL_FROM: "noreply@example.com",

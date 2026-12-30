@@ -3,10 +3,12 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
 import { FakeTurnstileService } from "../../../test/fake-turnstile.service";
+import { Public } from "../decorators/public.decorator";
 import { RequireTurnstile } from "../decorators/require-turnstile.decorator";
 
 const PATH = "/api/v1/probe";
 
+@Public()
 @Controller("probe")
 class ProbeController {
   @Post()

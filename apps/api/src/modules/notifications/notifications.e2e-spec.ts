@@ -4,6 +4,7 @@ import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
 import { createMunicipality } from "../../../test/factories/municipality.factory";
+import { Public } from "../../common/decorators/public.decorator";
 import { type DomainEvent, TransactionService } from "../../common/transaction.service";
 import { MailService } from "./mail.service";
 import { NotificationsModule } from "./notifications.module";
@@ -13,6 +14,7 @@ interface ProbeSaved extends DomainEvent {
   id: string;
 }
 
+@Public()
 @Controller("probe")
 class ProbeController {
   constructor(private readonly transactions: TransactionService) {}
