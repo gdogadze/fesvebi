@@ -6,6 +6,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
 import { createApplication } from "../../../test/factories/application.factory";
 import { createMember } from "../../../test/factories/member.factory";
+import { createProgram } from "../../../test/factories/program.factory";
+import { createRound } from "../../../test/factories/round.factory";
 import { createSchool } from "../../../test/factories/school.factory";
 import { createSession } from "../../../test/factories/session.factory";
 import { createUser } from "../../../test/factories/user.factory";
@@ -55,6 +57,8 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await test.prisma.schoolApplication.deleteMany();
+  await test.prisma.round.deleteMany();
+  await test.prisma.scholarshipProgram.deleteMany();
   await test.prisma.schoolSlug.deleteMany();
   await test.prisma.school.deleteMany();
   received = [];
@@ -131,8 +135,10 @@ describe("PATCH /school", () => {
 });
 
 describe("the operator", () => {
-  it("refreshes the page by correcting, suspending and reactivating a school", async () => {
+  it("refreshes the page and the rounds by correcting, suspending and reactivating a school", async () => {
     const { id, slug } = await createSchool(test.prisma);
+    const program = await createProgram(test.prisma, { schoolId: id });
+    const round = await createRound(test.prisma, { programId: program.id, status: "FUNDRAISING" });
 
     await operate("patch", `schools/${id}`, { name: "ახალი სატესტო სახელი" }).expect(200);
     await receive(1);
@@ -141,7 +147,7 @@ describe("the operator", () => {
     await operate("post", `schools/${id}/reactivate`).expect(200);
     await receive(3);
 
-    for (const { tags } of received) expect(tags).toEqual([`school:${slug}`]);
+    for (const { tags } of received) expect(tags).toEqual([`school:${slug}`, `round:${round.id}`]);
   });
 
   it("refreshes the address of a new school, which may be cached as not found", async () => {

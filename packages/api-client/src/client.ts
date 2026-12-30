@@ -81,259 +81,6 @@ export interface HealthDtoOutput {
   status: HealthDtoOutputStatus;
 }
 
-export interface ProgramDetailDtoOutput {
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-}
-
-export interface ProgramDto {
-  /**
-     * @minLength 3
-     * @maxLength 60
-     * @pattern ^[a-z\d]+(-[a-z\d]+)*$
-     */
-  slug: string;
-  /**
-     * @minLength 1
-     * @maxLength 200
-     */
-  title: string;
-  /**
-     * @minLength 1
-     * @maxLength 2000
-     */
-  description: string;
-}
-
-export interface ProgramUpdateDto {
-  /**
-     * @minLength 3
-     * @maxLength 60
-     * @pattern ^[a-z\d]+(-[a-z\d]+)*$
-     */
-  slug?: string;
-  /**
-     * @minLength 1
-     * @maxLength 200
-     */
-  title?: string;
-  /**
-     * @minLength 1
-     * @maxLength 2000
-     */
-  description?: string;
-}
-
-export type SchoolRoundDtoStatus = typeof SchoolRoundDtoStatus[keyof typeof SchoolRoundDtoStatus];
-
-
-export const SchoolRoundDtoStatus = {
-  DRAFT: 'DRAFT',
-  IN_REVIEW: 'IN_REVIEW',
-  READY: 'READY',
-  FUNDRAISING: 'FUNDRAISING',
-  DISBURSING: 'DISBURSING',
-  CLOSED: 'CLOSED',
-  SUSPENDED: 'SUSPENDED',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-/**
- * @nullable
- */
-export type SchoolRoundDtoStatusBeforeSuspend = typeof SchoolRoundDtoStatusBeforeSuspend[keyof typeof SchoolRoundDtoStatusBeforeSuspend] | null;
-
-
-export const SchoolRoundDtoStatusBeforeSuspend = {
-  DRAFT: 'DRAFT',
-  IN_REVIEW: 'IN_REVIEW',
-  READY: 'READY',
-  FUNDRAISING: 'FUNDRAISING',
-  DISBURSING: 'DISBURSING',
-  CLOSED: 'CLOSED',
-  SUSPENDED: 'SUSPENDED',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export interface SchoolRoundDto {
-  /**
-     * @nullable
-     * @pattern ^(0|-?[1-9]\d*)$
-     */
-  goalTetri: string | null;
-  /**
-     * @nullable
-     * @pattern ^(0|-?[1-9]\d*)$
-     */
-  minScholarshipNetTetri: string | null;
-  /**
-     * @minLength 1
-     * @maxLength 2000
-     * @nullable
-     */
-  selectionCriteria: string | null;
-  /**
-     * @minLength 1
-     * @maxLength 500
-     * @nullable
-     */
-  eligibleGroup: string | null;
-  /**
-     * @minLength 1
-     * @maxLength 500
-     * @nullable
-     */
-  allocationRule: string | null;
-  /**
-     * @minLength 1
-     * @maxLength 2000
-     * @nullable
-     */
-  taxNote: string | null;
-  /**
-     * @minLength 1
-     * @maxLength 2000
-     * @nullable
-     */
-  refundPolicy: string | null;
-  /**
-     * @minLength 1
-     * @maxLength 2000
-     * @nullable
-     */
-  feePolicy: string | null;
-  /** @nullable */
-  fundraisingStartsAt: string | null;
-  /** @nullable */
-  fundraisingEndsAt: string | null;
-  /** @nullable */
-  disbursementDeadline: string | null;
-  /** @nullable */
-  carryoverDeadline: string | null;
-  /**
-     * @minLength 1
-     * @nullable
-     */
-  recipientId: string | null;
-  /**
-     * @minLength 1
-     * @nullable
-     */
-  disburserId: string | null;
-  /**
-     * @minLength 1
-     * @nullable
-     */
-  previousRoundId: string | null;
-  id: string;
-  /**
-     * @minimum -9007199254740991
-     * @maximum 9007199254740991
-     */
-  number: number;
-  status: SchoolRoundDtoStatus;
-  /** @nullable */
-  statusBeforeSuspend: SchoolRoundDtoStatusBeforeSuspend;
-  /** @nullable */
-  statusReason: string | null;
-  /** @nullable */
-  reviewNote: string | null;
-}
-
-export interface RoundDraftDto {
-  /**
-     * @nullable
-     * @pattern ^(0|-?[1-9]\d*)$
-     */
-  goalTetri?: string | null;
-  /**
-     * @nullable
-     * @pattern ^(0|-?[1-9]\d*)$
-     */
-  minScholarshipNetTetri?: string | null;
-  /**
-     * @minLength 1
-     * @maxLength 2000
-     * @nullable
-     */
-  selectionCriteria?: string | null;
-  /**
-     * @minLength 1
-     * @maxLength 500
-     * @nullable
-     */
-  eligibleGroup?: string | null;
-  /**
-     * @minLength 1
-     * @maxLength 500
-     * @nullable
-     */
-  allocationRule?: string | null;
-  /**
-     * @minLength 1
-     * @maxLength 2000
-     * @nullable
-     */
-  taxNote?: string | null;
-  /**
-     * @minLength 1
-     * @maxLength 2000
-     * @nullable
-     */
-  refundPolicy?: string | null;
-  /**
-     * @minLength 1
-     * @maxLength 2000
-     * @nullable
-     */
-  feePolicy?: string | null;
-  /** @nullable */
-  fundraisingStartsAt?: string | null;
-  /** @nullable */
-  fundraisingEndsAt?: string | null;
-  /** @nullable */
-  disbursementDeadline?: string | null;
-  /** @nullable */
-  carryoverDeadline?: string | null;
-  /**
-     * @minLength 1
-     * @nullable
-     */
-  recipientId?: string | null;
-  /**
-     * @minLength 1
-     * @nullable
-     */
-  disburserId?: string | null;
-  /**
-     * @minLength 1
-     * @nullable
-     */
-  previousRoundId?: string | null;
-}
-
-export type RoundTransitionDtoTo = typeof RoundTransitionDtoTo[keyof typeof RoundTransitionDtoTo];
-
-
-export const RoundTransitionDtoTo = {
-  DRAFT: 'DRAFT',
-  IN_REVIEW: 'IN_REVIEW',
-  READY: 'READY',
-  FUNDRAISING: 'FUNDRAISING',
-  DISBURSING: 'DISBURSING',
-  CLOSED: 'CLOSED',
-  SUSPENDED: 'SUSPENDED',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export interface RoundTransitionDto {
-  to: RoundTransitionDtoTo;
-  /** @maxLength 1000 */
-  reason?: string;
-}
-
 export type OperatorRoundPageDtoItemsItemStatus = typeof OperatorRoundPageDtoItemsItemStatus[keyof typeof OperatorRoundPageDtoItemsItemStatus];
 
 
@@ -517,6 +264,390 @@ export interface OperatorRoundPageDto {
   items: OperatorRoundPageDtoItemsItem[];
   /** @nullable */
   nextCursor: string | null;
+}
+
+export type RoundTransitionDtoTo = typeof RoundTransitionDtoTo[keyof typeof RoundTransitionDtoTo];
+
+
+export const RoundTransitionDtoTo = {
+  DRAFT: 'DRAFT',
+  IN_REVIEW: 'IN_REVIEW',
+  READY: 'READY',
+  FUNDRAISING: 'FUNDRAISING',
+  DISBURSING: 'DISBURSING',
+  CLOSED: 'CLOSED',
+  SUSPENDED: 'SUSPENDED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface RoundTransitionDto {
+  to: RoundTransitionDtoTo;
+  /** @maxLength 1000 */
+  reason?: string;
+}
+
+export type SchoolRoundDtoStatus = typeof SchoolRoundDtoStatus[keyof typeof SchoolRoundDtoStatus];
+
+
+export const SchoolRoundDtoStatus = {
+  DRAFT: 'DRAFT',
+  IN_REVIEW: 'IN_REVIEW',
+  READY: 'READY',
+  FUNDRAISING: 'FUNDRAISING',
+  DISBURSING: 'DISBURSING',
+  CLOSED: 'CLOSED',
+  SUSPENDED: 'SUSPENDED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+/**
+ * @nullable
+ */
+export type SchoolRoundDtoStatusBeforeSuspend = typeof SchoolRoundDtoStatusBeforeSuspend[keyof typeof SchoolRoundDtoStatusBeforeSuspend] | null;
+
+
+export const SchoolRoundDtoStatusBeforeSuspend = {
+  DRAFT: 'DRAFT',
+  IN_REVIEW: 'IN_REVIEW',
+  READY: 'READY',
+  FUNDRAISING: 'FUNDRAISING',
+  DISBURSING: 'DISBURSING',
+  CLOSED: 'CLOSED',
+  SUSPENDED: 'SUSPENDED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface SchoolRoundDto {
+  /**
+     * @nullable
+     * @pattern ^(0|-?[1-9]\d*)$
+     */
+  goalTetri: string | null;
+  /**
+     * @nullable
+     * @pattern ^(0|-?[1-9]\d*)$
+     */
+  minScholarshipNetTetri: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  selectionCriteria: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     * @nullable
+     */
+  eligibleGroup: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     * @nullable
+     */
+  allocationRule: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  taxNote: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  refundPolicy: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  feePolicy: string | null;
+  /** @nullable */
+  fundraisingStartsAt: string | null;
+  /** @nullable */
+  fundraisingEndsAt: string | null;
+  /** @nullable */
+  disbursementDeadline: string | null;
+  /** @nullable */
+  carryoverDeadline: string | null;
+  /**
+     * @minLength 1
+     * @nullable
+     */
+  recipientId: string | null;
+  /**
+     * @minLength 1
+     * @nullable
+     */
+  disburserId: string | null;
+  /**
+     * @minLength 1
+     * @nullable
+     */
+  previousRoundId: string | null;
+  id: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  number: number;
+  status: SchoolRoundDtoStatus;
+  /** @nullable */
+  statusBeforeSuspend: SchoolRoundDtoStatusBeforeSuspend;
+  /** @nullable */
+  statusReason: string | null;
+  /** @nullable */
+  reviewNote: string | null;
+}
+
+export type PublicRoundDtoStatus = typeof PublicRoundDtoStatus[keyof typeof PublicRoundDtoStatus];
+
+
+export const PublicRoundDtoStatus = {
+  DRAFT: 'DRAFT',
+  IN_REVIEW: 'IN_REVIEW',
+  READY: 'READY',
+  FUNDRAISING: 'FUNDRAISING',
+  DISBURSING: 'DISBURSING',
+  CLOSED: 'CLOSED',
+  SUSPENDED: 'SUSPENDED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type PublicRoundDtoProgram = {
+  title: string;
+  description: string;
+};
+
+export type PublicRoundDtoSchool = {
+  name: string;
+  slug: string;
+  suspended: boolean;
+};
+
+export type PublicRoundDtoRecipientType = typeof PublicRoundDtoRecipientType[keyof typeof PublicRoundDtoRecipientType];
+
+
+export const PublicRoundDtoRecipientType = {
+  SCHOOL: 'SCHOOL',
+  PARTNER: 'PARTNER',
+} as const;
+
+/**
+ * @nullable
+ */
+export type PublicRoundDtoRecipient = {
+  legalName: string;
+  type: PublicRoundDtoRecipientType;
+} | null;
+
+export type PublicRoundDtoDisburserType = typeof PublicRoundDtoDisburserType[keyof typeof PublicRoundDtoDisburserType];
+
+
+export const PublicRoundDtoDisburserType = {
+  SCHOOL: 'SCHOOL',
+  PARTNER: 'PARTNER',
+} as const;
+
+/**
+ * @nullable
+ */
+export type PublicRoundDtoDisburser = {
+  legalName: string;
+  type: PublicRoundDtoDisburserType;
+} | null;
+
+export interface PublicRoundDto {
+  id: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  number: number;
+  status: PublicRoundDtoStatus;
+  /** @nullable */
+  statusReason: string | null;
+  /**
+     * @nullable
+     * @pattern ^(0|-?[1-9]\d*)$
+     */
+  goalTetri: string | null;
+  /**
+     * @nullable
+     * @pattern ^(0|-?[1-9]\d*)$
+     */
+  minScholarshipNetTetri: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  selectionCriteria: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     * @nullable
+     */
+  eligibleGroup: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     * @nullable
+     */
+  allocationRule: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  taxNote: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  refundPolicy: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  feePolicy: string | null;
+  /** @nullable */
+  fundraisingStartsAt: string | null;
+  /** @nullable */
+  fundraisingEndsAt: string | null;
+  /** @nullable */
+  disbursementDeadline: string | null;
+  /** @nullable */
+  carryoverDeadline: string | null;
+  program: PublicRoundDtoProgram;
+  school: PublicRoundDtoSchool;
+  /** @nullable */
+  recipient: PublicRoundDtoRecipient;
+  /** @nullable */
+  disburser: PublicRoundDtoDisburser;
+  pledgeAllowed: boolean;
+  termsLocked: boolean;
+}
+
+export interface ProgramDetailDtoOutput {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+}
+
+export interface ProgramDto {
+  /**
+     * @minLength 3
+     * @maxLength 60
+     * @pattern ^[a-z\d]+(-[a-z\d]+)*$
+     */
+  slug: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  description: string;
+}
+
+export interface ProgramUpdateDto {
+  /**
+     * @minLength 3
+     * @maxLength 60
+     * @pattern ^[a-z\d]+(-[a-z\d]+)*$
+     */
+  slug?: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  title?: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  description?: string;
+}
+
+export interface RoundDraftDto {
+  /**
+     * @nullable
+     * @pattern ^(0|-?[1-9]\d*)$
+     */
+  goalTetri?: string | null;
+  /**
+     * @nullable
+     * @pattern ^(0|-?[1-9]\d*)$
+     */
+  minScholarshipNetTetri?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  selectionCriteria?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     * @nullable
+     */
+  eligibleGroup?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     * @nullable
+     */
+  allocationRule?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  taxNote?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  refundPolicy?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  feePolicy?: string | null;
+  /** @nullable */
+  fundraisingStartsAt?: string | null;
+  /** @nullable */
+  fundraisingEndsAt?: string | null;
+  /** @nullable */
+  disbursementDeadline?: string | null;
+  /** @nullable */
+  carryoverDeadline?: string | null;
+  /**
+     * @minLength 1
+     * @nullable
+     */
+  recipientId?: string | null;
+  /**
+     * @minLength 1
+     * @nullable
+     */
+  disburserId?: string | null;
+  /**
+     * @minLength 1
+     * @nullable
+     */
+  previousRoundId?: string | null;
 }
 
 export interface MunicipalityDtoOutput {
@@ -1077,14 +1208,52 @@ export interface SchoolPageDtoOutput {
   nextCursor: string | null;
 }
 
-export type PublicSchoolDtoOutputMunicipality = {
+export type PublicSchoolDtoMunicipality = {
   nameKa: string;
 };
 
-export interface PublicSchoolDtoOutput {
+export type PublicSchoolDtoRoundsItemStatus = typeof PublicSchoolDtoRoundsItemStatus[keyof typeof PublicSchoolDtoRoundsItemStatus];
+
+
+export const PublicSchoolDtoRoundsItemStatus = {
+  DRAFT: 'DRAFT',
+  IN_REVIEW: 'IN_REVIEW',
+  READY: 'READY',
+  FUNDRAISING: 'FUNDRAISING',
+  DISBURSING: 'DISBURSING',
+  CLOSED: 'CLOSED',
+  SUSPENDED: 'SUSPENDED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type PublicSchoolDtoRoundsItemProgram = {
+  title: string;
+};
+
+export type PublicSchoolDtoRoundsItem = {
+  id: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  number: number;
+  status: PublicSchoolDtoRoundsItemStatus;
+  /**
+     * @nullable
+     * @pattern ^(0|-?[1-9]\d*)$
+     */
+  goalTetri: string | null;
+  /** @nullable */
+  fundraisingStartsAt: string | null;
+  /** @nullable */
+  fundraisingEndsAt: string | null;
+  program: PublicSchoolDtoRoundsItemProgram;
+};
+
+export interface PublicSchoolDto {
   slug: string;
   name: string;
-  municipality: PublicSchoolDtoOutputMunicipality;
+  municipality: PublicSchoolDtoMunicipality;
   /** @nullable */
   logoUrl: string | null;
   /** @nullable */
@@ -1092,6 +1261,7 @@ export interface PublicSchoolDtoOutput {
   /** @nullable */
   description: string | null;
   suspended: boolean;
+  rounds: PublicSchoolDtoRoundsItem[];
 }
 
 export type InvitationsFindParams = {
@@ -1614,6 +1784,323 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
   const queryOptions = getHealthCheckQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getOperatorRoundsListUrl = (params?: OperatorRoundsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/operator/rounds?${stringifiedParams}` : `/api/v1/operator/rounds`
+}
+
+export const operatorRoundsList = async (params?: OperatorRoundsListParams, options?: RequestInit): Promise<OperatorRoundPageDto> => {
+
+  const res = await fetch(getOperatorRoundsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: OperatorRoundPageDto = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getOperatorRoundsListQueryKey = (params?: OperatorRoundsListParams,) => {
+    const queryKey = [
+    `/api/v1/operator/rounds`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof operatorRoundsList>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getOperatorRoundsListQueryOptions = <TData = Awaited<ReturnType<typeof operatorRoundsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(params?: OperatorRoundsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorRoundsList>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOperatorRoundsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof operatorRoundsList>>> = ({ signal }) => operatorRoundsList(params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof operatorRoundsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorRoundsList>>, TError> }
+}
+
+export type OperatorRoundsListQueryResult = NonNullable<Awaited<ReturnType<typeof operatorRoundsList>>>
+export type OperatorRoundsListQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useOperatorRoundsList<TData = Awaited<ReturnType<typeof operatorRoundsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params: undefined |  OperatorRoundsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorRoundsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof operatorRoundsList>>,
+          TError,
+          Awaited<ReturnType<typeof operatorRoundsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorRoundsList>>, TError> }
+export function useOperatorRoundsList<TData = Awaited<ReturnType<typeof operatorRoundsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: OperatorRoundsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorRoundsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof operatorRoundsList>>,
+          TError,
+          Awaited<ReturnType<typeof operatorRoundsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorRoundsList>>, TError> }
+export function useOperatorRoundsList<TData = Awaited<ReturnType<typeof operatorRoundsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: OperatorRoundsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorRoundsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorRoundsList>>, TError> }
+export function useOperatorRoundsList<TData = Awaited<ReturnType<typeof operatorRoundsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: OperatorRoundsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorRoundsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorRoundsList>>, TError> } {
+
+  const queryOptions = getOperatorRoundsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorRoundsList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getOperatorRoundsTransitionUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/operator/rounds/${id}/transitions`
+}
+
+export const operatorRoundsTransition = async (id: string,
+    roundTransitionDto: RoundTransitionDto, options?: RequestInit): Promise<SchoolRoundDto> => {
+
+  const res = await fetch(getOperatorRoundsTransitionUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(roundTransitionDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: SchoolRoundDto = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getOperatorRoundsTransitionMutationKey = () => ['operatorRoundsTransition'] as const;
+
+export const getOperatorRoundsTransitionMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorRoundsTransition>>, TError,OperatorRoundsTransitionMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof operatorRoundsTransition>>, TError,OperatorRoundsTransitionMutationVariables, TContext> => {
+
+const mutationKey = getOperatorRoundsTransitionMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof operatorRoundsTransition>>, OperatorRoundsTransitionMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  operatorRoundsTransition(id,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OperatorRoundsTransitionMutationResult = NonNullable<Awaited<ReturnType<typeof operatorRoundsTransition>>>
+    export type OperatorRoundsTransitionMutationBody = RoundTransitionDto
+    export type OperatorRoundsTransitionMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type OperatorRoundsTransitionMutationVariables = {id: string;data: RoundTransitionDto}
+
+    export const useOperatorRoundsTransition = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorRoundsTransition>>, TError,OperatorRoundsTransitionMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof operatorRoundsTransition>>,
+        TError,
+        OperatorRoundsTransitionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOperatorRoundsTransitionMutationOptions(options), queryClient);
+    }
+
+export const getRoundsFindUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/rounds/${id}`
+}
+
+export const roundsFind = async (id: string, options?: RequestInit): Promise<PublicRoundDto> => {
+
+  const res = await fetch(getRoundsFindUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: PublicRoundDto = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getRoundsFindQueryKey = (id: string,) => {
+    const queryKey = [
+    `/api/v1/rounds/${id}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof roundsFind>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getRoundsFindQueryOptions = <TData = Awaited<ReturnType<typeof roundsFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof roundsFind>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getRoundsFindQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof roundsFind>>> = ({ signal }) => roundsFind(id, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof roundsFind>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof roundsFind>>, TError> }
+}
+
+export type RoundsFindQueryResult = NonNullable<Awaited<ReturnType<typeof roundsFind>>>
+export type RoundsFindQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useRoundsFind<TData = Awaited<ReturnType<typeof roundsFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof roundsFind>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof roundsFind>>,
+          TError,
+          Awaited<ReturnType<typeof roundsFind>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof roundsFind>>, TError> }
+export function useRoundsFind<TData = Awaited<ReturnType<typeof roundsFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof roundsFind>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof roundsFind>>,
+          TError,
+          Awaited<ReturnType<typeof roundsFind>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof roundsFind>>, TError> }
+export function useRoundsFind<TData = Awaited<ReturnType<typeof roundsFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof roundsFind>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof roundsFind>>, TError> }
+export function useRoundsFind<TData = Awaited<ReturnType<typeof roundsFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof roundsFind>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof roundsFind>>, TError> } {
+
+  const queryOptions = getRoundsFindQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof roundsFind>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2274,211 +2761,6 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
         TContext
       > => {
       return useMutation(getSchoolRoundsTransitionMutationOptions(options), queryClient);
-    }
-
-export const getOperatorRoundsListUrl = (params?: OperatorRoundsListParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/v1/operator/rounds?${stringifiedParams}` : `/api/v1/operator/rounds`
-}
-
-export const operatorRoundsList = async (params?: OperatorRoundsListParams, options?: RequestInit): Promise<OperatorRoundPageDto> => {
-
-  const res = await fetch(getOperatorRoundsListUrl(params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-)
-
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-  if (!res.ok) {
-
-    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
-    err.status = res.status;
-    try {
-      err.info = body ? JSON.parse(body) : {};
-    } catch (cause) {
-      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
-    }
-    throw err;
-  }
-  const data: OperatorRoundPageDto = body ? JSON.parse(body) : {}
-  return data
-}
-
-
-
-
-
-export const getOperatorRoundsListQueryKey = (params?: OperatorRoundsListParams,) => {
-    const queryKey = [
-    `/api/v1/operator/rounds`, ...(params ? [params] : [])
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof operatorRoundsList>>, globalThis.Error & { info?: unknown; status?: number }>;
-    }
-
-
-export const getOperatorRoundsListQueryOptions = <TData = Awaited<ReturnType<typeof operatorRoundsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(params?: OperatorRoundsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorRoundsList>>, TError, TData>>, fetch?: RequestInit}
-) => {
-
-const {query: queryOptions, fetch: fetchOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getOperatorRoundsListQueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof operatorRoundsList>>> = ({ signal }) => operatorRoundsList(params, { signal, ...fetchOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof operatorRoundsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorRoundsList>>, TError> }
-}
-
-export type OperatorRoundsListQueryResult = NonNullable<Awaited<ReturnType<typeof operatorRoundsList>>>
-export type OperatorRoundsListQueryError = globalThis.Error & { info?: unknown; status?: number }
-
-
-export function useOperatorRoundsList<TData = Awaited<ReturnType<typeof operatorRoundsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
- params: undefined |  OperatorRoundsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorRoundsList>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof operatorRoundsList>>,
-          TError,
-          Awaited<ReturnType<typeof operatorRoundsList>>
-        > , 'initialData'
-      >, fetch?: RequestInit}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorRoundsList>>, TError> }
-export function useOperatorRoundsList<TData = Awaited<ReturnType<typeof operatorRoundsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
- params?: OperatorRoundsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorRoundsList>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof operatorRoundsList>>,
-          TError,
-          Awaited<ReturnType<typeof operatorRoundsList>>
-        > , 'initialData'
-      >, fetch?: RequestInit}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorRoundsList>>, TError> }
-export function useOperatorRoundsList<TData = Awaited<ReturnType<typeof operatorRoundsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
- params?: OperatorRoundsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorRoundsList>>, TError, TData>>, fetch?: RequestInit}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorRoundsList>>, TError> }
-export function useOperatorRoundsList<TData = Awaited<ReturnType<typeof operatorRoundsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
- params?: OperatorRoundsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operatorRoundsList>>, TError, TData>>, fetch?: RequestInit}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorRoundsList>>, TError> } {
-
-  const queryOptions = getOperatorRoundsListQueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof operatorRoundsList>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export const getOperatorRoundsTransitionUrl = (id: string,) => {
-
-
-
-
-  return `/api/v1/operator/rounds/${id}/transitions`
-}
-
-export const operatorRoundsTransition = async (id: string,
-    roundTransitionDto: RoundTransitionDto, options?: RequestInit): Promise<SchoolRoundDto> => {
-
-  const res = await fetch(getOperatorRoundsTransitionUrl(id),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(roundTransitionDto)
-  }
-)
-
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-  if (!res.ok) {
-
-    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
-    err.status = res.status;
-    try {
-      err.info = body ? JSON.parse(body) : {};
-    } catch (cause) {
-      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
-    }
-    throw err;
-  }
-  const data: SchoolRoundDto = body ? JSON.parse(body) : {}
-  return data
-}
-
-
-
-
-
-export const getOperatorRoundsTransitionMutationKey = () => ['operatorRoundsTransition'] as const;
-
-export const getOperatorRoundsTransitionMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorRoundsTransition>>, TError,OperatorRoundsTransitionMutationVariables, TContext>, fetch?: RequestInit}
-): UseMutationOptions<Awaited<ReturnType<typeof operatorRoundsTransition>>, TError,OperatorRoundsTransitionMutationVariables, TContext> => {
-
-const mutationKey = getOperatorRoundsTransitionMutationKey();
-const {mutation: mutationOptions, fetch: fetchOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, fetch: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof operatorRoundsTransition>>, OperatorRoundsTransitionMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  operatorRoundsTransition(id,data,fetchOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type OperatorRoundsTransitionMutationResult = NonNullable<Awaited<ReturnType<typeof operatorRoundsTransition>>>
-    export type OperatorRoundsTransitionMutationBody = RoundTransitionDto
-    export type OperatorRoundsTransitionMutationError = globalThis.Error & { info?: unknown; status?: number }
-    export type OperatorRoundsTransitionMutationVariables = {id: string;data: RoundTransitionDto}
-
-    export const useOperatorRoundsTransition = <TError = globalThis.Error & { info?: unknown; status?: number },
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof operatorRoundsTransition>>, TError,OperatorRoundsTransitionMutationVariables, TContext>, fetch?: RequestInit}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof operatorRoundsTransition>>,
-        TError,
-        OperatorRoundsTransitionMutationVariables,
-        TContext
-      > => {
-      return useMutation(getOperatorRoundsTransitionMutationOptions(options), queryClient);
     }
 
 export const getMunicipalitiesListUrl = () => {
@@ -5004,7 +5286,7 @@ export const getSchoolsFindUrl = (slug: string,) => {
   return `/api/v1/schools/${slug}`
 }
 
-export const schoolsFind = async (slug: string, options?: RequestInit): Promise<PublicSchoolDtoOutput> => {
+export const schoolsFind = async (slug: string, options?: RequestInit): Promise<PublicSchoolDto> => {
 
   const res = await fetch(getSchoolsFindUrl(slug),
   {
@@ -5028,7 +5310,7 @@ export const schoolsFind = async (slug: string, options?: RequestInit): Promise<
     }
     throw err;
   }
-  const data: PublicSchoolDtoOutput = body ? JSON.parse(body) : {}
+  const data: PublicSchoolDto = body ? JSON.parse(body) : {}
   return data
 }
 

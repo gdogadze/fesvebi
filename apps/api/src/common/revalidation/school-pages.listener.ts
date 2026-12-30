@@ -5,7 +5,10 @@ import type { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../prisma.service";
 import { RevalidationService } from "./revalidation.service";
 
-/** Refreshes the page of a school at every address that it has or once had. */
+/**
+ * Refreshes the page of a school at every address that it has or once had, and the pages of its
+ * rounds, which show its name and whether it is suspended.
+ */
 @Injectable()
 export class SchoolPagesListener {
   constructor(
@@ -26,6 +29,10 @@ export class SchoolPagesListener {
 
   private async revalidate(school: Prisma.SchoolWhereInput): Promise<void> {
     const slugs = await this.prisma.schoolSlug.findMany({ where: { school } });
-    await this.revalidation.revalidate(slugs.map(({ slug }) => cacheTags.school(slug)));
+    const rounds = await this.prisma.round.findMany({ where: { program: { school } } });
+    await this.revalidation.revalidate([
+      ...slugs.map(({ slug }) => cacheTags.school(slug)),
+      ...rounds.map(({ id }) => cacheTags.round(id)),
+    ]);
   }
 }

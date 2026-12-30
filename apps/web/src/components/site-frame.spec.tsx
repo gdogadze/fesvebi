@@ -45,6 +45,7 @@ it("links to the pages of the site from the header and the footer", () => {
 it.each([
   ["/schools", [[schools.title, "page"]]],
   ["/schools/test-school", [[schools.title, "true"]]],
+  ["/rounds/testround", [[schools.title, "true"]]],
   ["/schools/apply", []],
   ["/about", [[about.title, "page"]]],
 ])("marks the current page in the header at %s", (path, expected) => {
