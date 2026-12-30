@@ -191,3 +191,42 @@ export const OperatorApplicationsRejectResponse = zod.object({
   "id": zod.string(),
   "status": zod.enum(['SUBMITTED', 'APPROVED', 'REJECTED'])
 })
+
+
+export const SchoolProfileFindResponse = zod.object({
+  "name": zod.string(),
+  "slug": zod.string(),
+  "address": zod.string().nullable(),
+  "description": zod.string().nullable(),
+  "logoUrl": zod.url().nullable()
+})
+
+
+export const schoolProfileUpdateBodySlugMin = 3;
+export const schoolProfileUpdateBodySlugMax = 60;
+
+
+export const schoolProfileUpdateBodySlugRegExp = new RegExp('^[a-z\\d]+(-[a-z\\d]+)*$');
+export const schoolProfileUpdateBodyAddressMin = 1;
+export const schoolProfileUpdateBodyAddressMax = 200;
+
+export const schoolProfileUpdateBodyDescriptionMin = 1;
+export const schoolProfileUpdateBodyDescriptionMax = 2000;
+
+export const schoolProfileUpdateBodyLogoFileIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const SchoolProfileUpdateBody = zod.object({
+  "slug": zod.string().min(schoolProfileUpdateBodySlugMin).max(schoolProfileUpdateBodySlugMax).regex(schoolProfileUpdateBodySlugRegExp).optional(),
+  "address": zod.string().min(schoolProfileUpdateBodyAddressMin).max(schoolProfileUpdateBodyAddressMax).nullish(),
+  "description": zod.string().min(schoolProfileUpdateBodyDescriptionMin).max(schoolProfileUpdateBodyDescriptionMax).nullish(),
+  "logoFileId": zod.uuid().regex(schoolProfileUpdateBodyLogoFileIdRegExp).optional()
+})
+
+export const SchoolProfileUpdateResponse = zod.object({
+  "name": zod.string(),
+  "slug": zod.string(),
+  "address": zod.string().nullable(),
+  "description": zod.string().nullable(),
+  "logoUrl": zod.url().nullable()
+})

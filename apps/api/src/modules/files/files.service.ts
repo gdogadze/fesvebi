@@ -82,17 +82,26 @@ export class FilesService {
     return url;
   }
 
+  /** The address of a file in the public bucket. It works for everyone. */
+  async getPublicUrl(fileId: string): Promise<string> {
+    const file = await this.find(fileId);
+    if (file?.bucket !== "PUBLIC") throw new NotFoundException();
+    return this.storage.publicUrl(file.key);
+  }
+
   /**
-   * Whether this is a completed upload for this purpose. A guest has no session to compare with
-   * the uploader, so the random ID is the proof: only the uploader has received it.
+   * Whether this is a completed upload for this purpose that belongs to this school, or to no
+   * school when `schoolId` is `null`. A guest has no session to compare with the uploader, so the
+   * random ID is the proof: only the uploader has received it.
    */
   async isStored(
     tx: Prisma.TransactionClient,
     fileId: string,
     purpose: FilePurpose,
+    schoolId: string | null,
   ): Promise<boolean> {
     const file = await tx.fileObject.findUnique({ where: { id: fileId } });
-    return file?.purpose === purpose;
+    return file?.purpose === purpose && file.schoolId === schoolId;
   }
 
   /** Refuses who may not upload for this purpose. Returns the school that the file belongs to. */

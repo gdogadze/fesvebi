@@ -351,6 +351,56 @@
           "OperatorApplications"
         ]
       }
+    },
+    "/api/v1/school": {
+      "get": {
+        "operationId": "SchoolProfile_find",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolProfileDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SchoolProfile"
+        ]
+      },
+      "patch": {
+        "operationId": "SchoolProfile_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolProfileUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolProfileDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SchoolProfile"
+        ]
+      }
     }
   },
   "info": {
@@ -716,6 +766,66 @@
         "required": [
           "reviewNote"
         ]
+      },
+      "SchoolProfileDto_Output": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "logoUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "address",
+          "description",
+          "logoUrl"
+        ],
+        "additionalProperties": false
+      },
+      "SchoolProfileUpdateDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 60,
+            "pattern": "^[a-z\\d]+(-[a-z\\d]+)*$"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "logoFileId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
       }
     }
   }

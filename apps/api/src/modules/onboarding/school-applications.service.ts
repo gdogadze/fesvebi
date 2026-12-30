@@ -20,9 +20,13 @@ export class SchoolApplicationsService {
     try {
       return await this.transactions.run(async (tx, emitAfterCommit) => {
         const { authorizationLetterFileId, municipalityId } = application;
-        if (!(await this.files.isStored(tx, authorizationLetterFileId, "AUTHORIZATION_LETTER"))) {
-          throw unacceptable(AUTHORIZATION_LETTER_UNUSABLE);
-        }
+        const isLetter = await this.files.isStored(
+          tx,
+          authorizationLetterFileId,
+          "AUTHORIZATION_LETTER",
+          null,
+        );
+        if (!isLetter) throw unacceptable(AUTHORIZATION_LETTER_UNUSABLE);
         if (!(await tx.municipality.findUnique({ where: { id: municipalityId } }))) {
           throw unacceptable("MUNICIPALITY_NOT_FOUND");
         }

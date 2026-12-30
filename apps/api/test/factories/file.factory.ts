@@ -6,6 +6,7 @@ import type { FileObject, Prisma } from "../../src/generated/prisma/client";
 export function createFile(
   prisma: Prisma.TransactionClient,
   purpose: FilePurpose = "AUTHORIZATION_LETTER",
+  schoolId?: string,
 ): Promise<FileObject> {
   return prisma.fileObject.create({
     data: {
@@ -15,6 +16,7 @@ export function createFile(
       mimeType: "application/pdf",
       sizeBytes: 1,
       purpose,
+      schoolId,
     },
   });
 }

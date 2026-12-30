@@ -18,7 +18,8 @@ interface FileUploadProps {
   purpose: FilePurpose;
   /** The ID of the uploaded file, or an empty string. */
   value: string;
-  onChange: (fileId: string) => void;
+  /** `publicUrl` is where a file in the public bucket can be seen, otherwise `null`. */
+  onChange: (fileId: string, publicUrl: string | null) => void;
   /** The form cannot be sent while a file is on its way. */
   onUploadingChange: (isUploading: boolean) => void;
   /** What the form has against the value. */
@@ -61,9 +62,10 @@ export function FileUpload({
     setFileName(file.name);
     setFailure(null);
     setUploading(true);
-    onChange("");
+    onChange("", null);
     try {
-      onChange(await uploadFile(purpose, file, withToken));
+      const { id: fileId, publicUrl } = await uploadFile(purpose, file, withToken);
+      onChange(fileId, publicUrl);
     } catch (uploadError) {
       setFailure(apiErrorText(uploadError, t("failed")));
     }

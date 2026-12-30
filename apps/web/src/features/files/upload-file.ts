@@ -1,14 +1,14 @@
-import { filesComplete, filesPresign } from "@fesvebi/api-client";
+import { type CompletedFileDtoOutput, filesComplete, filesPresign } from "@fesvebi/api-client";
 import type { FilePurpose } from "@fesvebi/shared/files";
 import { TURNSTILE_TOKEN_HEADER } from "@fesvebi/shared/turnstile";
 import type { WithTurnstileToken } from "@/components/use-turnstile";
 
-/** Sends a file straight to the storage and returns its ID. A guest needs `withToken`. */
+/** Sends a file straight to the storage. A guest needs `withToken`. */
 export async function uploadFile(
   purpose: FilePurpose,
   file: File,
   withToken?: WithTurnstileToken,
-): Promise<string> {
+): Promise<CompletedFileDtoOutput> {
   const announced = { purpose, mimeType: file.type, size: file.size };
   const { id, uploadUrl, uploadToken } = await (withToken
     ? withToken((token) =>
@@ -24,6 +24,5 @@ export async function uploadFile(
   });
   if (!stored.ok) throw new Error(`The storage answered ${stored.status}`);
 
-  await filesComplete(id, { uploadToken });
-  return id;
+  return filesComplete(id, { uploadToken });
 }
