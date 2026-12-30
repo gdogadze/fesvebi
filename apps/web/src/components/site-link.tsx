@@ -1,16 +1,20 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { LogoMark } from "@/components/logo";
+import { cn } from "@/lib/utils";
 
-/** The logo with the name of the site. Leads to the home page. */
-export function SiteLink() {
+/** The logo with the name of the site. Leads to the home page. The mark grows with the text. */
+export function SiteLink({ className }: { className?: string }) {
   const t = useTranslations("site");
   return (
     <Link
       href="/"
-      className="flex min-h-11 items-center gap-2 text-2xl font-bold text-primary hover:text-primary-hover"
+      className={cn(
+        "flex min-h-11 items-center gap-[0.33em] text-2xl font-bold text-primary hover:text-primary-hover",
+        className,
+      )}
     >
-      <LogoMark className="size-8.5" />
+      <LogoMark className="size-[1.42em]" />
       {t("name")}
     </Link>
   );

@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { LoadFailure } from "@/components/load-failure";
 import { Note } from "@/components/note";
-import { isWithin, PanelFrame } from "@/components/panel-frame";
+import { PanelFrame } from "@/components/panel-frame";
 import { LOGIN_PATH, withCallback } from "@/features/auth/callback-path";
 import { PanelSignOut } from "@/features/auth/components/panel-sign-out";
 import { QueryProvider } from "@/features/auth/components/query-provider";
@@ -16,6 +16,7 @@ import { SuspensionNote } from "@/features/school/components/suspension-note";
 import { LeaveSchoolContext } from "@/features/school/leave-school";
 import { loadSchoolContext } from "@/features/school/load-school-context";
 import { authClient } from "@/lib/auth-client";
+import { isWithin } from "@/lib/is-within";
 
 /** The frame of the school panel. Its pages show only when the session has an active school. */
 export function SchoolFrame({ children }: { children: ReactNode }) {

@@ -4,8 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
+import { MenuButton } from "@/components/menu-button";
 import { SiteLink } from "@/components/site-link";
 import { SkipLink } from "@/components/skip-link";
+import { isWithin } from "@/lib/is-within";
 import { cn } from "@/lib/utils";
 
 interface PanelFrameProps {
@@ -20,10 +22,6 @@ interface PanelFrameProps {
   signOut: ReactNode;
   children: ReactNode;
 }
-
-/** Whether the open page is the one at `href` or below it. */
-export const isWithin = (pathname: string, href: string) =>
-  pathname === href || pathname.startsWith(`${href}/`);
 
 /** The sidebar and the content of a panel. On a phone a button opens the sidebar as a menu. */
 export function PanelFrame({
@@ -45,26 +43,7 @@ export function PanelFrame({
         <div className="flex flex-col lg:sticky lg:top-0 lg:h-dvh lg:gap-1.5 lg:overflow-y-auto lg:py-5.5">
           <div className="flex items-center justify-between py-3 pr-3 pl-6 lg:p-0 lg:pl-5.5">
             <SiteLink />
-            <button
-              type="button"
-              aria-label={t("menu")}
-              aria-expanded={isOpen}
-              aria-controls="panel-menu"
-              onClick={() => setIsOpen(!isOpen)}
-              className="flex size-12 items-center justify-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:hidden"
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.25}
-                strokeLinecap="round"
-                className="size-6"
-              >
-                <path d="M4 8h16M4 16h16" />
-              </svg>
-            </button>
+            <MenuButton isOpen={isOpen} controls="panel-menu" onClick={() => setIsOpen(!isOpen)} />
           </div>
           <div
             id="panel-menu"

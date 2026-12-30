@@ -6,18 +6,18 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../messages/ka.json";
-import HomePage from "./page";
+import HomePage, { generateMetadata } from "./page";
 import SchoolsPage from "./schools/page";
 
 vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl");
   return {
-    getTranslations: (namespace?: "schools") =>
+    getTranslations: (namespace?: "schools" | "home") =>
       Promise.resolve(createTranslator({ locale: "ka", messages, namespace })),
   };
 });
 
-const { schools: text, municipality } = messages;
+const { schools: text, home, municipality } = messages;
 const API = "http://api.example";
 const school = (number: number, logoUrl: string | null = null) => ({
   slug: `test-school-${number}`,
@@ -111,7 +111,8 @@ describe("/", () => {
 
     expect(requested).toEqual(["?limit=3"]);
     expect(screen.getByRole("heading", { name: text.chooseTitle })).toBeTruthy();
-    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    const section = screen.getByRole("region", { name: text.chooseTitle });
+    expect(within(section).getAllByRole("listitem")).toHaveLength(3);
     expect(hrefOf(/სატესტო სკოლა 3/)).toBe("/schools/test-school-3");
     expect(hrefOf(text.all)).toBe("/schools");
   });
@@ -119,8 +120,33 @@ describe("/", () => {
   it("has no section for schools while there are none", async () => {
     show(await HomePage());
 
-    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("region", { name: text.chooseTitle })).toBeNull();
+    expect(screen.queryByRole("link", { name: text.all })).toBeNull();
+  });
+
+  it("explains the path of the money step by step", async () => {
+    show(await HomePage());
+
+    const path = screen.getByRole("region", { name: home.howItWorks });
+    const { choose, transfer, confirm, report } = home.steps;
+    expect(within(path).getByText(home.noCustody)).toBeTruthy();
+    expect(
+      within(path)
+        .getAllByRole("listitem")
+        .map((step) => within(step).getByRole("heading", { level: 2 }).textContent),
+    ).toEqual([choose.title, transfer.title, confirm.title, report.title]);
+  });
+
+  it("leads to the schools and to both forms", async () => {
+    show(await HomePage());
+
+    expect(hrefOf(home.chooseSchool)).toBe("/schools");
+    expect(hrefOf(messages.schoolSuggestion.title)).toBe("/suggest-school");
+    expect(hrefOf(new RegExp(home.apply))).toBe("/schools/apply");
+  });
+
+  it("has its own title and description", async () => {
+    expect(await generateMetadata()).toEqual({ title: home.title, description: home.intro });
   });
 
   it("can be built without the API, but a later error keeps the last good page", async () => {
@@ -130,6 +156,6 @@ describe("/", () => {
 
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
     show(await HomePage());
-    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    expect(screen.queryByRole("region", { name: text.chooseTitle })).toBeNull();
   });
 });
