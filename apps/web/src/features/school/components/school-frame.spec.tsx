@@ -10,6 +10,7 @@ const {
   errors,
   panel,
   recipients,
+  rounds,
   schoolMembers,
   schoolProfile,
   schoolRoles,
@@ -146,6 +147,7 @@ describe("SchoolFrame", () => {
       for (const { title: name } of [schoolMembers, recipients, schoolProfile]) {
         expect(screen.queryAllByRole("link", { name })).toHaveLength(count);
       }
+      expect(screen.getByRole("link", { name: rounds.title })).toBeTruthy();
     },
   );
 
@@ -258,16 +260,19 @@ describe("SchoolFrame", () => {
     ["members", schoolMembers.title],
     ["recipients", recipients.title],
     ["settings", schoolProfile.title],
-  ])("refuses the page %s to an accountant, who has no menu", async (page, title) => {
-    pathname = `/school/${page}`;
-    state.schools = [{ ...FIRST, role: "SCHOOL_ACCOUNTANT" }];
-    await renderFrame();
+  ])(
+    "refuses the page %s to an accountant, who has only the rounds in the menu",
+    async (page, title) => {
+      pathname = `/school/${page}`;
+      state.schools = [{ ...FIRST, role: "SCHOOL_ACCOUNTANT" }];
+      await renderFrame();
 
-    expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
-    expect(screen.getByText(errors.FORBIDDEN)).toBeTruthy();
-    expect(screen.queryByText("Page")).toBeNull();
-    expect(screen.queryByRole("navigation")).toBeNull();
-  });
+      expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
+      expect(screen.getByText(errors.FORBIDDEN)).toBeTruthy();
+      expect(screen.queryByText("Page")).toBeNull();
+      expect(screen.getByRole("navigation").textContent).toBe(rounds.title);
+    },
+  );
 
   it("says so when the chosen school has removed the user meanwhile", async () => {
     state = { isSignedIn: true, activeId: null, schools: [FIRST, SECOND] };

@@ -246,6 +246,216 @@ export interface SuggestionPageDtoOutput {
   nextCursor: string | null;
 }
 
+export interface ProgramDetailDtoOutput {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+}
+
+export interface ProgramDto {
+  /**
+     * @minLength 3
+     * @maxLength 60
+     * @pattern ^[a-z\d]+(-[a-z\d]+)*$
+     */
+  slug: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  description: string;
+}
+
+export interface ProgramUpdateDto {
+  /**
+     * @minLength 3
+     * @maxLength 60
+     * @pattern ^[a-z\d]+(-[a-z\d]+)*$
+     */
+  slug?: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  title?: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  description?: string;
+}
+
+export type SchoolRoundDtoStatus = typeof SchoolRoundDtoStatus[keyof typeof SchoolRoundDtoStatus];
+
+
+export const SchoolRoundDtoStatus = {
+  DRAFT: 'DRAFT',
+  IN_REVIEW: 'IN_REVIEW',
+  READY: 'READY',
+  FUNDRAISING: 'FUNDRAISING',
+  DISBURSING: 'DISBURSING',
+  CLOSED: 'CLOSED',
+  SUSPENDED: 'SUSPENDED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface SchoolRoundDto {
+  /**
+     * @nullable
+     * @pattern ^(0|-?[1-9]\d*)$
+     */
+  goalTetri: string | null;
+  /**
+     * @nullable
+     * @pattern ^(0|-?[1-9]\d*)$
+     */
+  minScholarshipNetTetri: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  selectionCriteria: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     * @nullable
+     */
+  eligibleGroup: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     * @nullable
+     */
+  allocationRule: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  taxNote: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  refundPolicy: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  feePolicy: string | null;
+  /** @nullable */
+  fundraisingStartsAt: string | null;
+  /** @nullable */
+  fundraisingEndsAt: string | null;
+  /** @nullable */
+  disbursementDeadline: string | null;
+  /** @nullable */
+  carryoverDeadline: string | null;
+  /**
+     * @minLength 1
+     * @nullable
+     */
+  recipientId: string | null;
+  /**
+     * @minLength 1
+     * @nullable
+     */
+  disburserId: string | null;
+  /**
+     * @minLength 1
+     * @nullable
+     */
+  previousRoundId: string | null;
+  id: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  number: number;
+  status: SchoolRoundDtoStatus;
+}
+
+export interface RoundDraftDto {
+  /**
+     * @nullable
+     * @pattern ^(0|-?[1-9]\d*)$
+     */
+  goalTetri?: string | null;
+  /**
+     * @nullable
+     * @pattern ^(0|-?[1-9]\d*)$
+     */
+  minScholarshipNetTetri?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  selectionCriteria?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     * @nullable
+     */
+  eligibleGroup?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     * @nullable
+     */
+  allocationRule?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  taxNote?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  refundPolicy?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @nullable
+     */
+  feePolicy?: string | null;
+  /** @nullable */
+  fundraisingStartsAt?: string | null;
+  /** @nullable */
+  fundraisingEndsAt?: string | null;
+  /** @nullable */
+  disbursementDeadline?: string | null;
+  /** @nullable */
+  carryoverDeadline?: string | null;
+  /**
+     * @minLength 1
+     * @nullable
+     */
+  recipientId?: string | null;
+  /**
+     * @minLength 1
+     * @nullable
+     */
+  disburserId?: string | null;
+  /**
+     * @minLength 1
+     * @nullable
+     */
+  previousRoundId?: string | null;
+}
+
 export interface RecipientVerificationDto {
   /**
      * @minimum -9007199254740991
@@ -1963,6 +2173,572 @@ export function useOperatorSuggestionsList<TData = Awaited<ReturnType<typeof ope
 
 
 
+
+export const getSchoolProgramsListUrl = () => {
+
+
+
+
+  return `/api/v1/school/programs`
+}
+
+export const schoolProgramsList = async ( options?: RequestInit): Promise<ProgramDetailDtoOutput[]> => {
+
+  const res = await fetch(getSchoolProgramsListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: ProgramDetailDtoOutput[] = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolProgramsListQueryKey = () => {
+    const queryKey = [
+    `/api/v1/school/programs`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof schoolProgramsList>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getSchoolProgramsListQueryOptions = <TData = Awaited<ReturnType<typeof schoolProgramsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolProgramsList>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSchoolProgramsListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof schoolProgramsList>>> = ({ signal }) => schoolProgramsList({ signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schoolProgramsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolProgramsList>>, TError> }
+}
+
+export type SchoolProgramsListQueryResult = NonNullable<Awaited<ReturnType<typeof schoolProgramsList>>>
+export type SchoolProgramsListQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useSchoolProgramsList<TData = Awaited<ReturnType<typeof schoolProgramsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolProgramsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof schoolProgramsList>>,
+          TError,
+          Awaited<ReturnType<typeof schoolProgramsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolProgramsList>>, TError> }
+export function useSchoolProgramsList<TData = Awaited<ReturnType<typeof schoolProgramsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolProgramsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof schoolProgramsList>>,
+          TError,
+          Awaited<ReturnType<typeof schoolProgramsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolProgramsList>>, TError> }
+export function useSchoolProgramsList<TData = Awaited<ReturnType<typeof schoolProgramsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolProgramsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolProgramsList>>, TError> }
+export function useSchoolProgramsList<TData = Awaited<ReturnType<typeof schoolProgramsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolProgramsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolProgramsList>>, TError> } {
+
+  const queryOptions = getSchoolProgramsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolProgramsList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSchoolProgramsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/school/programs`
+}
+
+export const schoolProgramsCreate = async (programDto: ProgramDto, options?: RequestInit): Promise<ProgramDetailDtoOutput> => {
+
+  const res = await fetch(getSchoolProgramsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(programDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: ProgramDetailDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolProgramsCreateMutationKey = () => ['schoolProgramsCreate'] as const;
+
+export const getSchoolProgramsCreateMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolProgramsCreate>>, TError,SchoolProgramsCreateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof schoolProgramsCreate>>, TError,SchoolProgramsCreateMutationVariables, TContext> => {
+
+const mutationKey = getSchoolProgramsCreateMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schoolProgramsCreate>>, SchoolProgramsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  schoolProgramsCreate(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SchoolProgramsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof schoolProgramsCreate>>>
+    export type SchoolProgramsCreateMutationBody = ProgramDto
+    export type SchoolProgramsCreateMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type SchoolProgramsCreateMutationVariables = {data: ProgramDto}
+
+    export const useSchoolProgramsCreate = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolProgramsCreate>>, TError,SchoolProgramsCreateMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof schoolProgramsCreate>>,
+        TError,
+        SchoolProgramsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSchoolProgramsCreateMutationOptions(options), queryClient);
+    }
+
+export const getSchoolProgramsUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/school/programs/${id}`
+}
+
+export const schoolProgramsUpdate = async (id: string,
+    programUpdateDto: ProgramUpdateDto, options?: RequestInit): Promise<ProgramDetailDtoOutput> => {
+
+  const res = await fetch(getSchoolProgramsUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(programUpdateDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: ProgramDetailDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolProgramsUpdateMutationKey = () => ['schoolProgramsUpdate'] as const;
+
+export const getSchoolProgramsUpdateMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolProgramsUpdate>>, TError,SchoolProgramsUpdateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof schoolProgramsUpdate>>, TError,SchoolProgramsUpdateMutationVariables, TContext> => {
+
+const mutationKey = getSchoolProgramsUpdateMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schoolProgramsUpdate>>, SchoolProgramsUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  schoolProgramsUpdate(id,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SchoolProgramsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof schoolProgramsUpdate>>>
+    export type SchoolProgramsUpdateMutationBody = ProgramUpdateDto
+    export type SchoolProgramsUpdateMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type SchoolProgramsUpdateMutationVariables = {id: string;data: ProgramUpdateDto}
+
+    export const useSchoolProgramsUpdate = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolProgramsUpdate>>, TError,SchoolProgramsUpdateMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof schoolProgramsUpdate>>,
+        TError,
+        SchoolProgramsUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSchoolProgramsUpdateMutationOptions(options), queryClient);
+    }
+
+export const getSchoolRoundsListUrl = () => {
+
+
+
+
+  return `/api/v1/school/rounds`
+}
+
+export const schoolRoundsList = async ( options?: RequestInit): Promise<SchoolRoundDto[]> => {
+
+  const res = await fetch(getSchoolRoundsListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: SchoolRoundDto[] = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolRoundsListQueryKey = () => {
+    const queryKey = [
+    `/api/v1/school/rounds`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof schoolRoundsList>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getSchoolRoundsListQueryOptions = <TData = Awaited<ReturnType<typeof schoolRoundsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolRoundsList>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSchoolRoundsListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof schoolRoundsList>>> = ({ signal }) => schoolRoundsList({ signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schoolRoundsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolRoundsList>>, TError> }
+}
+
+export type SchoolRoundsListQueryResult = NonNullable<Awaited<ReturnType<typeof schoolRoundsList>>>
+export type SchoolRoundsListQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useSchoolRoundsList<TData = Awaited<ReturnType<typeof schoolRoundsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolRoundsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof schoolRoundsList>>,
+          TError,
+          Awaited<ReturnType<typeof schoolRoundsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolRoundsList>>, TError> }
+export function useSchoolRoundsList<TData = Awaited<ReturnType<typeof schoolRoundsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolRoundsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof schoolRoundsList>>,
+          TError,
+          Awaited<ReturnType<typeof schoolRoundsList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolRoundsList>>, TError> }
+export function useSchoolRoundsList<TData = Awaited<ReturnType<typeof schoolRoundsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolRoundsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolRoundsList>>, TError> }
+export function useSchoolRoundsList<TData = Awaited<ReturnType<typeof schoolRoundsList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolRoundsList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolRoundsList>>, TError> } {
+
+  const queryOptions = getSchoolRoundsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolRoundsList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSchoolRoundsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/school/rounds`
+}
+
+export const schoolRoundsCreate = async (roundDraftDto: RoundDraftDto, options?: RequestInit): Promise<SchoolRoundDto> => {
+
+  const res = await fetch(getSchoolRoundsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(roundDraftDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: SchoolRoundDto = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolRoundsCreateMutationKey = () => ['schoolRoundsCreate'] as const;
+
+export const getSchoolRoundsCreateMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolRoundsCreate>>, TError,SchoolRoundsCreateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof schoolRoundsCreate>>, TError,SchoolRoundsCreateMutationVariables, TContext> => {
+
+const mutationKey = getSchoolRoundsCreateMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schoolRoundsCreate>>, SchoolRoundsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  schoolRoundsCreate(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SchoolRoundsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof schoolRoundsCreate>>>
+    export type SchoolRoundsCreateMutationBody = RoundDraftDto
+    export type SchoolRoundsCreateMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type SchoolRoundsCreateMutationVariables = {data: RoundDraftDto}
+
+    export const useSchoolRoundsCreate = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolRoundsCreate>>, TError,SchoolRoundsCreateMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof schoolRoundsCreate>>,
+        TError,
+        SchoolRoundsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSchoolRoundsCreateMutationOptions(options), queryClient);
+    }
+
+export const getSchoolRoundsUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/school/rounds/${id}`
+}
+
+export const schoolRoundsUpdate = async (id: string,
+    roundDraftDto: RoundDraftDto, options?: RequestInit): Promise<SchoolRoundDto> => {
+
+  const res = await fetch(getSchoolRoundsUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(roundDraftDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: SchoolRoundDto = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolRoundsUpdateMutationKey = () => ['schoolRoundsUpdate'] as const;
+
+export const getSchoolRoundsUpdateMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolRoundsUpdate>>, TError,SchoolRoundsUpdateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof schoolRoundsUpdate>>, TError,SchoolRoundsUpdateMutationVariables, TContext> => {
+
+const mutationKey = getSchoolRoundsUpdateMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schoolRoundsUpdate>>, SchoolRoundsUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  schoolRoundsUpdate(id,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SchoolRoundsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof schoolRoundsUpdate>>>
+    export type SchoolRoundsUpdateMutationBody = RoundDraftDto
+    export type SchoolRoundsUpdateMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type SchoolRoundsUpdateMutationVariables = {id: string;data: RoundDraftDto}
+
+    export const useSchoolRoundsUpdate = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolRoundsUpdate>>, TError,SchoolRoundsUpdateMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof schoolRoundsUpdate>>,
+        TError,
+        SchoolRoundsUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSchoolRoundsUpdateMutationOptions(options), queryClient);
+    }
 
 export const getOperatorRecipientsVerifyUrl = (id: string,) => {
 

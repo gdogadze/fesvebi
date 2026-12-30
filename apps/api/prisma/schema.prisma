@@ -195,24 +195,25 @@ enum SchoolStatus {
 }
 
 model School {
-  id             String              @id @default(cuid())
-  organizationId String              @unique
-  organization   Organization        @relation(fields: [organizationId], references: [id])
+  id             String               @id @default(cuid())
+  organizationId String               @unique
+  organization   Organization         @relation(fields: [organizationId], references: [id])
   /// The current address of the public page. It can change.
-  slug           String              @unique
+  slug           String               @unique
   name           String
-  registryCode   String              @unique
+  registryCode   String               @unique
   municipalityId String
-  municipality   Municipality        @relation(fields: [municipalityId], references: [id])
+  municipality   Municipality         @relation(fields: [municipalityId], references: [id])
   address        String?
   description    String?
   logoFileId     String?
-  status         SchoolStatus        @default(ACTIVE)
-  createdAt      DateTime            @default(now())
+  status         SchoolStatus         @default(ACTIVE)
+  createdAt      DateTime             @default(now())
   files          FileObject[]
   applications   SchoolApplication[]
   slugs          SchoolSlug[]
   recipients     RecipientEntity[]
+  programs       ScholarshipProgram[]
 
   /// For the search by a part of the name or by a misspelt one.
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
@@ -258,9 +259,82 @@ model RecipientEntity {
   verifiedById           String?
   verifiedBy             User?         @relation(fields: [verifiedById], references: [id])
   createdAt              DateTime      @default(now())
+  receivingRounds        Round[]       @relation("RoundRecipient")
+  disbursingRounds       Round[]       @relation("RoundDisburser")
 
   @@index([schoolId])
   @@map("recipient_entity")
+}
+
+/// A school has one: `ProgramsService` refuses a second.
+model ScholarshipProgram {
+  id          String  @id @default(cuid())
+  schoolId    String
+  school      School  @relation(fields: [schoolId], references: [id])
+  slug        String
+  title       String
+  description String
+  rounds      Round[]
+
+  @@unique([schoolId, slug])
+  @@map("scholarship_program")
+}
+
+enum RoundStatus {
+  DRAFT
+  IN_REVIEW
+  READY
+  FUNDRAISING
+  DISBURSING
+  CLOSED
+  SUSPENDED
+  CANCELLED
+}
+
+/// One collection of money. The terms can be empty only until the round leaves `DRAFT`.
+model Round {
+  id                     String             @id @default(cuid())
+  programId              String
+  program                ScholarshipProgram @relation(fields: [programId], references: [id])
+  /// Counts the rounds of the program from 1.
+  number                 Int
+  status                 RoundStatus        @default(DRAFT)
+  /// Where a suspended round returns to.
+  statusBeforeSuspend    RoundStatus?
+  /// Why the round was suspended or cancelled. Public.
+  statusReason           String?
+  goalTetri              BigInt?
+  /// The least that one student receives in hand.
+  minScholarshipNetTetri BigInt?
+  selectionCriteria      String?
+  eligibleGroup          String?
+  allocationRule         String?
+  taxNote                String?
+  refundPolicy           String?
+  feePolicy              String?
+  /// The start of a day in Tbilisi.
+  fundraisingStartsAt    DateTime?
+  /// This and the other deadlines are the last moment of a day in Tbilisi.
+  fundraisingEndsAt      DateTime?
+  disbursementDeadline   DateTime?
+  carryoverDeadline      DateTime?
+  /// Always 14, so no form shows it.
+  pledgeExpiryDays       Int                @default(14)
+  recipientId            String?
+  recipient              RecipientEntity?   @relation("RoundRecipient", fields: [recipientId], references: [id], onDelete: Restrict)
+  disburserId            String?
+  disburser              RecipientEntity?   @relation("RoundDisburser", fields: [disburserId], references: [id], onDelete: Restrict)
+  /// Set by the first pledge. After it the terms never change.
+  termsLockedAt          DateTime?
+  /// The round whose remaining money moves to this one.
+  previousRoundId        String?            @unique
+  previousRound          Round?             @relation("PreviousRound", fields: [previousRoundId], references: [id], onDelete: Restrict)
+  nextRound              Round?             @relation("PreviousRound")
+  /// The operator's note for the school. Not public.
+  reviewNote             String?
+
+  @@unique([programId, number])
+  @@map("round")
 }
 
 enum FileBucket {

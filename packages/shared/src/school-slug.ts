@@ -9,13 +9,15 @@ const FALLBACK = "skola";
 /** Pages of the web app that live under `/schools/`. */
 const RESERVED = ["apply"];
 
-/** The address of a school's public page: `/schools/<slug>`. */
-export const schoolSlugSchema = z
+/** A name for use in an address. */
+export const slugSchema = z
   .string()
   .min(MIN_LENGTH)
   .max(MAX_LENGTH)
-  .regex(/^[a-z\d]+(-[a-z\d]+)*$/)
-  .refine((slug) => !RESERVED.includes(slug));
+  .regex(/^[a-z\d]+(-[a-z\d]+)*$/);
+
+/** The address of a school's public page: `/schools/<slug>`. */
+export const schoolSlugSchema = slugSchema.refine((slug) => !RESERVED.includes(slug));
 
 /** The national system of romanization, without apostrophes. */
 const LATIN: Record<string, string> = {
@@ -54,7 +56,7 @@ const LATIN: Record<string, string> = {
   ჰ: "h",
 };
 
-/** The slug that the name of a school gives. It may be taken: see `firstFreeSlug`. */
+/** The slug that a Georgian name gives. That of a school may be taken: see `firstFreeSlug`. */
 export function slugFromName(name: string): string {
   const slug = name
     // Turns `№` into `No` and splits accents from their letters.
