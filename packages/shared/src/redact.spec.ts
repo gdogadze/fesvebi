@@ -60,6 +60,8 @@ describe("redact", () => {
     ["a name in a Postgres message", 'Key ("publicName")=(Test S3cret) exists', "S3cret"],
     ["a refused Postgres row", "Failing row contains (1, a) b\n, S3cret).", "S3cret"],
     ["a token in escaped JSON", '{\\"token\\":\\"s3cret\\"}', "s3cret"],
+    ["the token of an invitation", "at https://x.ge/invite/s3cret-A1", "s3cret"],
+    ["the token of an encoded invitation path", "to %2Finvite%2Fs3cret", "s3cret"],
     ["the query of the home page", "GET /?t=s3cret", "s3cret"],
     ["a quoted value with a backslash", String.raw`{"password":"a\\s3cret"}`, "s3cret"],
     ["a quoted value with an escaped quote", String.raw`{"token":"a\"s3cret"}`, "s3cret"],

@@ -3,6 +3,10 @@ import { z } from "zod";
 /** What the login form sends to get a sign-in link. */
 export const magicLinkRequestSchema = z.object({ email: z.email() });
 
+/** What a member may do in a school. */
+export const schoolRoleSchema = z.enum(["SCHOOL_ADMIN", "SCHOOL_ACCOUNTANT"]);
+export type SchoolRole = z.infer<typeof schoolRoleSchema>;
+
 /** The error code of an operator endpoint when the session has not passed the second factor. */
 export const TWO_FACTOR_REQUIRED = "TWO_FACTOR_REQUIRED";
 

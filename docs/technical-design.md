@@ -571,6 +571,8 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
    - თუ ამ საიდენტიფიკაციო კოდით სკოლა უკვე არსებობს — 409 `SCHOOL_ALREADY_EXISTS`, და განაცხადი განსახილველი რჩება.
    - მოწვევა 48 საათს მოქმედებს. ბმულის ტოკენი მოწვევის შემთხვევითი `id`-ია.
 4. წარმომადგენელი იღებს მოწვევას (`/invite/[token]`) → magic link-ით შედის.
+   - გვერდი სკოლასა და როლს მხოლოდ შესულ მოწვეულს აჩვენებს. „მიღება“ მას წევრად ხდის, სკოლას სესიაში ააქტიურებს და `/school`-ს ხსნის.
+   - სხვა ელფოსტით შესული ნებისმიერ შემთხვევაში 403 `INVITATION_EMAIL_MISMATCH`-ს იღებს და მოწვევის მდგომარეობას ვერ იგებს. მოწვეული: 409 `INVITATION_ALREADY_ACCEPTED`, 410 `INVITATION_EXPIRED`; უცნობი ან გაუქმებული — 404 `INVITATION_NOT_FOUND`.
 5. `/school/settings` — პროფილი და ლოგო; `/school/recipients` — `RecipientEntity` რეკვიზიტები; `/school/members` — ბუღალტრისა და სხვა ადმინის მოწვევა.
 6. ოპერატორი სკოლის დეტალში (`/operator/schools`) ხედავს რეკვიზიტებს სრულად და ადასტურებს (`verifiedAt`) — რეკვიზიტის შეცვლა `verifiedAt`-ს აუქმებს. სიაში მონიშნულია სკოლა, რომელსაც დაუდასტურებელი რეკვიზიტი აქვს.
 
@@ -692,6 +694,8 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 - `BETTER_AUTH_URL` web-ის origin-ია და არა API-ის: წერილის ბმული და Google-ის callback (`<site>/api/auth/callback/google`) rewrites-ით აღწევს API-მდე. `GOOGLE_*` წყვილის გარეშე Google-ით შესვლა გამორთულია.
 - Google-იდან ინახება მხოლოდ ელფოსტა და ანგარიშის იდენტიფიკატორი; სახელი, სურათი და ტოკენები — არა. სესიაში IP მისამართი არ იწერება.
 - სკოლის როლებს Better Auth-ში არცერთი უფლება არ აქვს (არც მოწვევა, არც წევრის ან organization-ის შეცვლა), რადგან `/api/auth/organization/*` ჩვენს წესებსა (§9.1) და აუდიტს გვერდს აუვლიდა. წევრებს მხოლოდ ჩვენი endpoint-ები მართავს. მოწვევას `InvitationsService` ჩვენს ტრანზაქციაში წერს, Better Auth-ის ფორმატით.
+- მოწვევას Better Auth-ის `accept-invitation` იღებს, და მხოლოდ მოწვეული, დადასტურებული ელფოსტით (`requireEmailVerificationOnInvitation`). ნახვა ჩვენი endpoint-ია (`GET /invitation`): Better Auth-ის `get-invitation` ოპერატორის მოწვევას არ აჩვენებს, რადგან ოპერატორი სკოლის წევრი არ არის, და ვადაგასულს მიღებულისგან არ არჩევს.
+- აქტიური organization: მიღებისას ხდება ახალი სკოლა; შესვლისას — ერთადერთი სკოლა, თუ მომხმარებელი მხოლოდ ერთის წევრია (`databaseHooks.session.create`). დანარჩენ შემთხვევაში სკოლას თვითონ ირჩევს (`set-active`, მხოლოდ წევრისთვის).
 - `user.platformRole` დამატებითი ველი (`OPERATOR` | null) — ოპერატორს მხოლოდ CLI ბრძანება ნიშნავს (`pnpm --filter api cli operator:grant <email>`, იხ. `README.md`), UI-დან ან HTTP-ით არა.
 - ოპერატორის 2FA (`two-factor.ts`): `twoFactor` plugin მეორე ფაქტორს მხოლოდ პაროლით შესვლისას ითხოვს, magic link და Google კი მაშინვე სრულ სესიას იძლევა. ამიტომ დადასტურება სესიაზე იწერება (`session.twoFactorVerified`) და მას guard ამოწმებს (§10.2).
   - დადასტურება მხოლოდ იმ სესიას ეხება, რომელშიც კოდი შეიყვანეს. კოდი აპიდანაა (TOTP) ან ერთჯერადი სარეზერვო კოდია; საიდუმლო და სარეზერვო კოდები ბაზაში დაშიფრულია.
@@ -786,6 +790,10 @@ POST  /files/:id/complete                  # presign-ის uploadToken-ით
 ```
 GET   /me/pledges
 ```
+**შესული მომხმარებელი**
+```
+GET   /invitation?token=             # სკოლა და როლი, მხოლოდ მოწვეულს; ტოკენი query-შია, რომ ლოგში არ მოხვდეს
+```
 **სკოლა** (აქტიური organization-ის კონტექსტში)
 ```
 GET/PATCH  /school
@@ -847,6 +855,8 @@ GET   /health
 | `/about`, `/privacy`, `/terms` | static | |
 
 `src/proxy.ts` (Next.js-ის ყოფილი middleware): `/school/*`, `/operator/*`, `/donor/*` სესიის cookie-ის გარეშე გადადის `/login?callbackURL=…`-ზე. ის მხოლოდ cookie-ის არსებობას ამოწმებს და API-ს არ მიმართავს; სესიისა და როლის საბოლოო შემოწმება ყოველთვის API-შია.
+
+`/school`-ის ჩარჩო (`SchoolFrame`) გვერდს მხოლოდ მაშინ აჩვენებს, როცა სესიას აქტიური სკოლა აქვს; სხვაგვარად სკოლის არჩევას სთავაზობს. სკოლის შეცვლისას გვერდის query cache იცლება.
 
 ### 12.2 პრინციპები
 
@@ -920,7 +930,7 @@ GET   /health
 ## 15. უსაფრთხოება და კონფიდენციალურობა
 
 - **PII მინიმიზაცია:** დონორი — ელფოსტა, არასავალდებულო საჯარო სახელი; სკოლის თანამშრომელი და ოპერატორი — სახელი, ელფოსტა, აუდიტის ჟურნალში შენახული IP მისამართი. ბავშვზე — არაფერი. დონორის საბანკო რეკვიზიტები არ ინახება.
-- **ლოგები:** pino-ს ყოველი დასრულებული სტრიქონი გადის საერთო `redact` ფუნქციაში — `email`, `iban`, `authorization`, `cookie`, `publicName`, token-ები, Postgres-ის უარყოფილი რიგი (`Failing row contains …`), ნებისმიერ სიღრმეზე და ტექსტის შიგნითაც (pino-ს ჩაშენებული `redact` მხოლოდ ფიქსირებულ path-ებს ფარავს); query string ლოგში არ იწერება; Sentry `beforeSend` (web და api) იგივე ფუნქციით `packages/shared`-დან, ხოლო SDK-ის ავტომატური შეგროვება (request body, cookie, header, IP, query) გამორთულია; ელფოსტა ლოგში ჰეშად.
+- **ლოგები:** pino-ს ყოველი დასრულებული სტრიქონი გადის საერთო `redact` ფუნქციაში — `email`, `iban`, `authorization`, `cookie`, `publicName`, token-ები, Postgres-ის უარყოფილი რიგი (`Failing row contains …`), ნებისმიერ სიღრმეზე და ტექსტის შიგნითაც (pino-ს ჩაშენებული `redact` მხოლოდ ფიქსირებულ path-ებს ფარავს); query string ლოგში არ იწერება; `/invite/`-ის შემდეგ მოწვევის ტოკენიც იშლება; Sentry `beforeSend` (web და api) იგივე ფუნქციით `packages/shared`-დან, ხოლო SDK-ის ავტომატური შეგროვება (request body, cookie, header, IP, query) გამორთულია; ელფოსტა ლოგში ჰეშად.
 - **Rate limit:** `@nestjs/throttler` — auth endpoint-ები 5/წთ/IP, pledge 10/სთ/IP, ფორმები 5/სთ/IP. `request.ip`, `request.hostname` და `request.protocol` იმ header-ებიდან მოდის, რომელთა გაყალბება API-ს პირდაპირ გამომძახებელს შეუძლია, ამიტომ მხოლოდ მათზე არ უნდა იყოს დამოკიდებული არც rate limit, არც წვდომის გადაწყვეტილება, და არც ბმული იგება მათგან (ბმულისთვის — ფიქსირებული საბაზო URL env-იდან).
 - **Turnstile** ყველა საჯარო POST-ზე (pledge, განაცხადი, შეთავაზება, flag).
   - API: `@RequireTurnstile()` ტოკენს Cloudflare-ის `siteverify`-ით ამოწმებს. თუ ტოკენი აკლია ან არავალიდურია, ან Cloudflare მიუწვდომელია, პასუხია 403 `TURNSTILE_FAILED`. IP მისამართი Cloudflare-ს არ ეგზავნება.

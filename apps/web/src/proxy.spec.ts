@@ -15,10 +15,14 @@ describe("proxy", () => {
     (url) => expect(doesProxyMatch({ config, url })).toBe(true),
   );
 
-  it.each(["/", "/login", "/schools", "/schools/test-school", "/api/auth/get-session"])(
-    "leaves %s public",
-    (url) => expect(doesProxyMatch({ config, url })).toBe(false),
-  );
+  it.each([
+    "/",
+    "/login",
+    "/schools",
+    "/schools/test-school",
+    "/invite/test-token",
+    "/api/auth/get-session",
+  ])("leaves %s public", (url) => expect(doesProxyMatch({ config, url })).toBe(false));
 
   it("sends a visitor without a session to the login page and back afterwards", () => {
     const response = visit("/school/rounds?status=DRAFT&page=2");

@@ -23,6 +23,19 @@ import type {
   UseQueryResult
 } from '@tanstack/react-query';
 
+export type InvitationDtoOutputRole = typeof InvitationDtoOutputRole[keyof typeof InvitationDtoOutputRole];
+
+
+export const InvitationDtoOutputRole = {
+  SCHOOL_ADMIN: 'SCHOOL_ADMIN',
+  SCHOOL_ACCOUNTANT: 'SCHOOL_ACCOUNTANT',
+} as const;
+
+export interface InvitationDtoOutput {
+  schoolName: string;
+  role: InvitationDtoOutputRole;
+}
+
 export type PresignFileDtoPurpose = typeof PresignFileDtoPurpose[keyof typeof PresignFileDtoPurpose];
 
 
@@ -186,6 +199,11 @@ export interface RejectApplicationDto {
   reviewNote: string;
 }
 
+export type InvitationsFindParams = {
+  /** @minLength 1 */
+  token: string;
+};
+
 export type OperatorApplicationsListParams = {
   /** @minLength 1 */
   cursor?: string;
@@ -241,6 +259,125 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getInvitationsFindUrl = (params: InvitationsFindParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/invitation?${stringifiedParams}` : `/api/v1/invitation`
+}
+
+export const invitationsFind = async (params: InvitationsFindParams, options?: RequestInit): Promise<InvitationDtoOutput> => {
+
+  const res = await fetch(getInvitationsFindUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: InvitationDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getInvitationsFindQueryKey = (params?: InvitationsFindParams,) => {
+    const queryKey = [
+    `/api/v1/invitation`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof invitationsFind>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getInvitationsFindQueryOptions = <TData = Awaited<ReturnType<typeof invitationsFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(params: InvitationsFindParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invitationsFind>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInvitationsFindQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof invitationsFind>>> = ({ signal }) => invitationsFind(params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof invitationsFind>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof invitationsFind>>, TError> }
+}
+
+export type InvitationsFindQueryResult = NonNullable<Awaited<ReturnType<typeof invitationsFind>>>
+export type InvitationsFindQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useInvitationsFind<TData = Awaited<ReturnType<typeof invitationsFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params: InvitationsFindParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof invitationsFind>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof invitationsFind>>,
+          TError,
+          Awaited<ReturnType<typeof invitationsFind>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof invitationsFind>>, TError> }
+export function useInvitationsFind<TData = Awaited<ReturnType<typeof invitationsFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params: InvitationsFindParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invitationsFind>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof invitationsFind>>,
+          TError,
+          Awaited<ReturnType<typeof invitationsFind>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof invitationsFind>>, TError> }
+export function useInvitationsFind<TData = Awaited<ReturnType<typeof invitationsFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params: InvitationsFindParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invitationsFind>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof invitationsFind>>, TError> }
+export function useInvitationsFind<TData = Awaited<ReturnType<typeof invitationsFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params: InvitationsFindParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invitationsFind>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof invitationsFind>>, TError> } {
+
+  const queryOptions = getInvitationsFindQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof invitationsFind>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getFilesPresignUrl = () => {
 

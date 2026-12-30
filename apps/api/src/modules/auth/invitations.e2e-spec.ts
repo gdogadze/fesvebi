@@ -1,20 +1,44 @@
+import { Controller, Get, Module } from "@nestjs/common";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
+import { createInvitation } from "../../../test/factories/invitation.factory";
+import { createMember } from "../../../test/factories/member.factory";
 import { createSchool } from "../../../test/factories/school.factory";
 import { createSession } from "../../../test/factories/session.factory";
 import { createUser } from "../../../test/factories/user.factory";
 import { sessionCookie } from "../../../test/session-cookie";
+import { cookieHeader, signIn } from "../../../test/sign-in";
+import { RequireSchoolRole } from "../../common/decorators/require-school-role.decorator";
 import { TransactionService } from "../../common/transaction.service";
+import type { User } from "../../generated/prisma/client";
 import { AuthService } from "./auth.service";
 import { InvitationsService } from "./invitations.service";
 
 const INVITED = "invited@example.com";
 
+@Controller("probe")
+class ProbeController {
+  @Get("admin")
+  @RequireSchoolRole("SCHOOL_ADMIN")
+  admin() {
+    return { open: true };
+  }
+
+  @Get("accountant")
+  @RequireSchoolRole("SCHOOL_ACCOUNTANT")
+  accountant() {
+    return { open: true };
+  }
+}
+
+@Module({ controllers: [ProbeController] })
+class ProbeModule {}
+
 let test: TestApp;
 
 beforeAll(async () => {
-  test = await createTestApp();
+  test = await createTestApp({}, [ProbeModule]);
 });
 
 beforeEach(() => {
@@ -22,6 +46,29 @@ beforeEach(() => {
 });
 
 afterAll(() => test.app.close());
+
+const http = () => request(test.app.getHttpServer());
+
+const get = (path: string, cookie = "") => http().get(`/api/v1/${path}`).set("cookie", cookie);
+
+const view = (token: string, cookie = "") => get("invitation", cookie).query({ token });
+
+const accept = (invitationId: string, cookie = "") =>
+  http()
+    .post("/api/auth/organization/accept-invitation")
+    .set({ cookie, origin: "http://localhost:3000" })
+    .send({ invitationId });
+
+/** A new user with a session, and the cookie of it. */
+async function signInAs(overrides: Partial<User> = {}) {
+  const user = await createUser(test.prisma, overrides);
+  return {
+    ...user,
+    cookie: await sessionCookie(await createSession(test.prisma, { userId: user.id })),
+  };
+}
+
+const HOUR_AGO = () => new Date(Date.now() - 60 * 60 * 1_000);
 
 it("creates an invitation that Better Auth accepts from the invited address", async () => {
   const { organizationId } = await createSchool(test.prisma);
@@ -35,16 +82,9 @@ it("creates an invitation that Better Auth accepts from the invited address", as
     }),
   );
   const { id: invitationId } = await test.prisma.invitation.findFirstOrThrow();
-  const { id: userId } = await createUser(test.prisma, { email: INVITED });
+  const { id: userId, cookie } = await signInAs({ email: INVITED });
 
-  await request(test.app.getHttpServer())
-    .post("/api/auth/organization/accept-invitation")
-    .set({
-      cookie: await sessionCookie(await createSession(test.prisma, { userId })),
-      origin: "http://localhost:3000",
-    })
-    .send({ invitationId })
-    .expect(200);
+  await accept(invitationId, cookie).expect(200);
 
   const members = await test.prisma.member.findMany({ where: { organizationId } });
   expect(members).toMatchObject([{ userId, role: "SCHOOL_ADMIN" }]);
@@ -67,4 +107,175 @@ it("sends the same email when Better Auth itself creates an invitation", async (
   expect(message).toMatchObject({ to: INVITED, subject: "მოწვევა სკოლის პანელში" });
   expect(message?.html).toContain('href="http://localhost:3000/invite/test-token"');
   expect(message?.html).toContain(organization.name);
+});
+
+describe("GET /invitation", () => {
+  it("answers 401 without a session", async () => {
+    const { id } = await createInvitation(test.prisma, { email: "guest@example.com" });
+
+    const { body } = (await view(id).expect(401)) as { body: object };
+
+    expect(body).toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("shows the school and the role, and nothing else, to the invited user", async () => {
+    const { email, cookie } = await signInAs();
+    const school = await createSchool(test.prisma);
+    const { id } = await createInvitation(test.prisma, {
+      email,
+      organizationId: school.organizationId,
+      role: "SCHOOL_ACCOUNTANT",
+    });
+
+    await view(id, cookie).expect(200, { schoolName: school.name, role: "SCHOOL_ACCOUNTANT" });
+  });
+
+  it("needs a token", async () => {
+    const { cookie } = await signInAs();
+
+    const { body } = (await get("invitation", cookie).expect(400)) as { body: object };
+
+    expect(body).toMatchObject({ code: "VALIDATION_FAILED" });
+  });
+
+  it.each([
+    ["an unknown token", 404, "INVITATION_NOT_FOUND", null],
+    ["a cancelled invitation", 404, "INVITATION_NOT_FOUND", { status: "canceled" }],
+    ["an accepted invitation", 409, "INVITATION_ALREADY_ACCEPTED", { status: "accepted" }],
+    ["an expired invitation", 410, "INVITATION_EXPIRED", { expiresAt: HOUR_AGO() }],
+  ])("explains %s", async (_name, status, code, overrides) => {
+    const { email, cookie } = await signInAs();
+    const token = overrides
+      ? (await createInvitation(test.prisma, { email, ...overrides })).id
+      : "unknown";
+
+    const { body } = (await view(token, cookie).expect(status)) as { body: object };
+
+    expect(body).toMatchObject({ status, code });
+  });
+
+  it.each([
+    ["pending", {}],
+    ["accepted", { status: "accepted" }],
+    ["expired", { expiresAt: HOUR_AGO() }],
+  ])("tells another user only that a %s invitation is not theirs", async (_name, overrides) => {
+    const { cookie } = await signInAs();
+    const { id } = await createInvitation(test.prisma, {
+      email: "someone-else@example.com",
+      ...overrides,
+    });
+
+    await view(id, cookie).expect(403, {
+      type: "about:blank",
+      title: "Forbidden",
+      status: 403,
+      code: "INVITATION_EMAIL_MISMATCH",
+    });
+  });
+});
+
+describe("accepting an invitation", () => {
+  it.each([
+    ["SCHOOL_ADMIN", "admin", "accountant"],
+    ["SCHOOL_ACCOUNTANT", "accountant", "admin"],
+  ] as const)("makes the user a %s and opens the school", async (role, own, other) => {
+    const { id: userId, email, cookie } = await signInAs();
+    const { id, organizationId } = await createInvitation(test.prisma, { email, role });
+    await get(`probe/${own}`, cookie).expect(403);
+
+    await accept(id, cookie).expect(200);
+
+    expect(await test.prisma.member.findMany({ where: { userId } })).toMatchObject([
+      { organizationId, role },
+    ]);
+    expect(await test.prisma.session.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      activeOrganizationId: organizationId,
+    });
+    await get(`probe/${own}`, cookie).expect(200);
+    await get(`probe/${other}`, cookie).expect(403);
+  });
+
+  it("works after signing in with a link sent to the invited address", async () => {
+    const email = "New.Admin@example.com";
+    const { id } = await createInvitation(test.prisma, { email: email.toLowerCase() });
+    const cookie = cookieHeader(await signIn(test, email));
+
+    await view(id, cookie).expect(200);
+    await accept(id, cookie).expect(200);
+
+    await get("probe/admin", cookie).expect(200);
+  });
+
+  it("activates the new school for a member of another one", async () => {
+    const { id: userId, email, cookie } = await signInAs();
+    const { organizationId } = await createSchool(test.prisma);
+    await createMember(test.prisma, { organizationId, userId, role: "SCHOOL_ADMIN" });
+    const invitation = await createInvitation(test.prisma, { email });
+
+    await accept(invitation.id, cookie).expect(200);
+
+    expect(await test.prisma.member.count({ where: { userId } })).toBe(2);
+    expect(await test.prisma.session.findFirstOrThrow({ where: { userId } })).toMatchObject({
+      activeOrganizationId: invitation.organizationId,
+    });
+  });
+
+  it("is refused without a session", async () => {
+    const { id } = await createInvitation(test.prisma, { email: "nobody@example.com" });
+
+    await accept(id).expect(401);
+  });
+
+  it.each([
+    ["another address", {}, { email: "another@example.com" }, 403],
+    ["the invited address if it is not verified", { emailVerified: false }, {}, 403],
+    ["the invited address after 48 hours", {}, { expiresAt: HOUR_AGO() }, 400],
+    ["the invited address if it is cancelled", {}, { status: "canceled" }, 400],
+  ])("is refused to %s", async (_name, user, invitation, status) => {
+    const { id: userId, email, cookie } = await signInAs(user);
+    const { id } = await createInvitation(test.prisma, { email, ...invitation });
+
+    await view(id, cookie).expect((response) => expect(response.ok).toBe(false));
+    await accept(id, cookie).expect(status);
+
+    expect(await test.prisma.member.count({ where: { userId } })).toBe(0);
+  });
+
+  it("works only once", async () => {
+    const { id: userId, email, cookie } = await signInAs();
+    const { id } = await createInvitation(test.prisma, { email });
+    await accept(id, cookie).expect(200);
+
+    await accept(id, cookie).expect(400);
+
+    expect(await test.prisma.member.count({ where: { userId } })).toBe(1);
+  });
+});
+
+describe("a new session", () => {
+  const signInWithSchools = async (email: string, schools: number) => {
+    const { id: userId } = await createUser(test.prisma, { email });
+    const organizationIds: string[] = [];
+    for (let count = 0; count < schools; count += 1) {
+      const { organizationId } = await createSchool(test.prisma);
+      await createMember(test.prisma, { organizationId, userId, role: "SCHOOL_ADMIN" });
+      organizationIds.push(organizationId);
+    }
+    await signIn(test, email);
+    const session = await test.prisma.session.findFirstOrThrow({ where: { userId } });
+    return { organizationIds, activeOrganizationId: session.activeOrganizationId };
+  };
+
+  it("opens the only school of a member", async () => {
+    const { organizationIds, activeOrganizationId } = await signInWithSchools("one@example.com", 1);
+
+    expect(activeOrganizationId).toBe(organizationIds[0]);
+  });
+
+  it.each([
+    ["a donor", "none@example.com", 0],
+    ["a member of two schools, who chooses", "two@example.com", 2],
+  ])("has no active school for %s", async (_name, email, schools) => {
+    expect((await signInWithSchools(email, schools)).activeOrganizationId).toBeNull();
+  });
 });

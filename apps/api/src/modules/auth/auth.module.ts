@@ -3,13 +3,14 @@ import { APP_GUARD } from "@nestjs/core";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
+import { InvitationsController } from "./invitations.controller";
 import { InvitationsService } from "./invitations.service";
 import { OperatorsService } from "./operators.service";
 import { SessionGuard } from "./session.guard";
 
 @Module({
   imports: [NotificationsModule],
-  controllers: [AuthController],
+  controllers: [AuthController, InvitationsController],
   providers: [
     AuthService,
     InvitationsService,

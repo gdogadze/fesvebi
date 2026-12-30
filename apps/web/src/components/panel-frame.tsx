@@ -12,14 +12,16 @@ import { cn } from "@/lib/utils";
 interface PanelFrameProps {
   /** Who works here, and with which schools. */
   title: string;
-  subtitle: string;
+  subtitle?: string;
+  /** Changes who or where: a button under the subtitle. */
+  action?: { label: string; onClick: () => void };
   items: { href: string; label: string }[];
   signOut: ReactNode;
   children: ReactNode;
 }
 
 /** The sidebar and the content of a panel. On a phone a button opens the sidebar as a menu. */
-export function PanelFrame({ title, subtitle, items, signOut, children }: PanelFrameProps) {
+export function PanelFrame({ title, subtitle, action, items, signOut, children }: PanelFrameProps) {
   const t = useTranslations("panel");
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
@@ -49,8 +51,20 @@ export function PanelFrame({ title, subtitle, items, signOut, children }: PanelF
             )}
           >
             <div className="px-6 lg:px-5.5">
-              <p className="font-semibold">{title}</p>
-              <p className="text-[15px] text-muted-foreground">{subtitle}</p>
+              <p className="font-semibold wrap-anywhere">{title}</p>
+              {subtitle && <p className="text-[15px] text-muted-foreground">{subtitle}</p>}
+              {action && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    action.onClick();
+                  }}
+                  className="min-h-11 rounded-md font-semibold text-primary underline outline-none hover:text-primary-hover focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  {action.label}
+                </button>
+              )}
             </div>
             <nav aria-label={t("nav")} className="flex flex-col gap-0.5 pr-4">
               {items.map(({ href, label }) => {
@@ -81,7 +95,8 @@ export function PanelFrame({ title, subtitle, items, signOut, children }: PanelF
       </header>
       <main
         id="content"
-        className="flex flex-col gap-7 px-6 pt-4 pb-10 lg:px-10 lg:pt-7.5 lg:pb-12"
+        tabIndex={-1}
+        className="flex flex-col gap-7 px-6 pt-4 pb-10 outline-none lg:px-10 lg:pt-7.5 lg:pb-12"
       >
         {children}
       </main>

@@ -10,6 +10,8 @@ vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
 afterEach(cleanup);
 
+const onAction = vi.fn();
+
 function renderFrame() {
   const items = [
     { href: "/operator/first", label: "First" },
@@ -17,7 +19,13 @@ function renderFrame() {
   ];
   render(
     <NextIntlClientProvider locale="ka" messages={messages}>
-      <PanelFrame title="Title" subtitle="Subtitle" items={items} signOut={null}>
+      <PanelFrame
+        title="Title"
+        subtitle="Subtitle"
+        action={{ label: "Change", onClick: onAction }}
+        items={items}
+        signOut={null}
+      >
         {null}
       </PanelFrame>
     </NextIntlClientProvider>,
@@ -45,5 +53,17 @@ it("opens the menu with the button and closes it when a page is chosen", () => {
   const link = screen.getByRole("link", { name: "Second" });
   link.addEventListener("click", (event) => event.preventDefault());
   fireEvent.click(link);
+  expect(button.getAttribute("aria-expanded")).toBe("false");
+});
+
+it("closes the menu when its action takes over the page", () => {
+  pathname = "/operator/first";
+  renderFrame();
+  const button = screen.getByRole("button", { name: messages.panel.menu });
+  fireEvent.click(button);
+
+  fireEvent.click(screen.getByRole("button", { name: "Change" }));
+
+  expect(onAction).toHaveBeenCalledTimes(1);
   expect(button.getAttribute("aria-expanded")).toBe("false");
 });
