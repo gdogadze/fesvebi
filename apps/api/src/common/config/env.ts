@@ -16,6 +16,17 @@ const envSchema = z
     /** Without the pair, signing in with Google is off. */
     GOOGLE_CLIENT_ID: optional(z.string()),
     GOOGLE_CLIENT_SECRET: optional(z.string()),
+    /** MinIO and Supabase Storage differ only in these values. */
+    S3_ENDPOINT: z.url({ protocol: /^https?$/ }),
+    S3_REGION: z.string().min(1),
+    S3_ACCESS_KEY: z.string().min(1),
+    S3_SECRET_KEY: z.string().min(1),
+    S3_BUCKET_PUBLIC: z.string().min(1),
+    S3_BUCKET_PRIVATE: z.string().min(1),
+    /** What comes before the key in the URL of a public file. */
+    PUBLIC_FILES_BASE_URL: z
+      .url({ protocol: /^https?$/ })
+      .transform((url) => url.replace(/\/$/, "")),
     /** Resend sends the email when its key is set, otherwise the SMTP server does. */
     RESEND_API_KEY: optional(z.string()),
     SMTP_URL: optional(z.url({ protocol: /^smtps?$/ })),

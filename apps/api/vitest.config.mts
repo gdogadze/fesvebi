@@ -15,7 +15,7 @@ export default defineConfig({
         test: {
           name: "integration",
           include: ["{src,test}/**/*.e2e-spec.ts"],
-          globalSetup: "test/database.global-setup.ts",
+          globalSetup: ["test/database.global-setup.ts", "test/storage.global-setup.ts"],
         },
       },
     ],

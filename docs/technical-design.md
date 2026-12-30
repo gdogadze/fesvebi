@@ -119,7 +119,7 @@ GitHub Actions: CI, ღამის pg_dump backup, საათობრივ�
 | ელფოსტა | Resend (ლოკალურად SMTP → Mailpit) + React Email |
 | სპამისგან დაცვა | Cloudflare Turnstile |
 | მონიტორინგი | Sentry (web + api) |
-| ტესტები | Vitest, fast-check, Testcontainers (Postgres), Playwright, MSW (web) |
+| ტესტები | Vitest, fast-check, Testcontainers (Postgres, MinIO), Playwright, MSW (web) |
 | ხარისხი | ESLint (flat config, `eslint-plugin-boundaries`/`import/no-cycle`), Prettier, Husky, lint-staged, commitlint |
 | CI/CD | GitHub Actions; Vercel და Render Git ინტეგრაცია |
 
@@ -414,7 +414,7 @@ model PostFlag {
 }
 
 model FileObject {
-  id String @id @default(cuid())
+  id String @id                                        // შემთხვევითი UUID, presign-ისას იქმნება (§13)
   bucket FileBucket; key String @unique
   mimeType String; sizeBytes Int; purpose String
   schoolId String?; uploadedById String?; createdAt DateTime @default(now())
@@ -702,6 +702,7 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 
 ```ts
 @Public()                         // ავტორიზაციის გარეშე
+@OptionalSession()                // სტუმარიც და შესულიც; ვინ არის — @CurrentVisitor()
 @RequirePlatformRole('OPERATOR')
 @RequireSchoolRole('SCHOOL_ADMIN', 'SCHOOL_ACCOUNTANT')     // აქტიური organization-ის წევრი ერთ-ერთი როლით
 @CurrentUser()  @CurrentSchool()  // პარამეტრები: შესული მომხმარებელი და აქტიური სკოლა
@@ -774,6 +775,7 @@ POST  /school-applications                 # Turnstile
 POST  /school-suggestions                  # Turnstile
 POST  /posts/:id/flags                     # Turnstile
 POST  /files/presign                       # მხოლოდ განაცხადის წერილისთვის (Turnstile) ან ავტორიზებულისთვის
+POST  /files/:id/complete                  # presign-ის uploadToken-ით
 ```
 **დონორი**
 ```
@@ -868,9 +870,20 @@ GET   /health
 | `public` | სკოლის ლოგო, პოსტის ფოტოები (დამუშავებული) | საჯარო URL (CDN) |
 | `private` | უფლებამოსილების წერილი, გაცემის/დაბრუნების/საკომისიოს მტკიცებულება | მხოლოდ API-ით, როლის შემოწმებით → signed URL 5 წთ |
 
-ატვირთვის ნაკადი: `POST /files/presign {purpose, mimeType, size}` → API ამოწმებს უფლებას/ტიპს/ზომას (სურათი ≤ 10 MB, PDF ≤ 10 MB) → presigned PUT (`incoming/` prefix) → `POST /files/:id/complete` → API ამოწმებს magic bytes-ს, სურათს ამუშავებს `sharp`-ით, გადააქვს საბოლოო key-ზე, ქმნის `FileObject`-ს. დაუსრულებელი `incoming/` ფაილები იშლება jobs tick-ით (24სთ).
+ატვირთვის ნაკადი:
 
-`StorageService` ერთი S3 ადაპტერია; Supabase Storage / MinIO — მხოლოდ `.env` განსხვავება.
+1. `POST /files/presign {purpose, mimeType, size}` → API ამოწმებს უფლებას/ტიპს/ზომას და აბრუნებს `{id, uploadUrl, uploadToken}`-ს.
+2. ბრაუზერი ფაილს პირდაპირ საცავში აგზავნის: PUT `uploadUrl`-ზე, 15 წუთის განმავლობაში. ბმული მხოლოდ `private` bucket-ის `incoming/<id>` key-ზე წერს (purpose-ის მიუხედავად, რადგან შეუმოწმებელი ფაილი საჯარო არ უნდა იყოს) და ხელმოწერა მოიცავს ზომასა და `Content-Type`-ს.
+3. `POST /files/:id/complete {uploadToken}` → API ამოწმებს magic bytes-ს, სურათს `sharp`-ით ხელახლა აკოდირებს (ორიენტაცია სრულდება, მეტამონაცემები იშლება), წერს purpose-ის bucket-ის საბოლოო key-ზე, ქმნის `FileObject`-ს და შლის `incoming/`-ის ობიექტს. გამეორება უსაფრთხოა: იგივე პასუხი ბრუნდება.
+
+- **purpose-ების ცხრილი** (bucket, ტიპები, ზომა, ვინ ტვირთავს) `packages/shared/src/files.ts`-შია. სურათი: JPEG, PNG, WebP; სურათიც და PDF-იც ≤ 10 MB. სურათი 64 მეგაპიქსელზე მეტი არ მიიღება, რადგან პატარა ფაილი მეხსიერებაში შეიძლება უზარმაზარ სურათად გაიშალოს.
+- **`uploadToken`** (`upload-token.ts`) ხელმოწერილია, 1 საათს მოქმედებს და შეიცავს presign-ისას შემოწმებულ მონაცემს (purpose, ტიპი, სკოლა, ამტვირთველი), ამიტომ დაუსრულებელი ატვირთვა ბაზაში არ ინახება. ის ამტკიცებს, რომ ფაილს ასრულებს ის, ვინც დაიწყო. სკოლის ფაილზე complete დამატებით ამოწმებს სესიის აქტიურ სკოლასა და როლს.
+- საბოლოო key-ზე იწერება უკვე შემოწმებული ბაიტები და არა `CopyObject`: ატვირთვის ბმული ჯერ კიდევ მოქმედებს და შემოწმებასა და კოპირებას შორის ობიექტი შეიძლებოდა შეცვლილიყო.
+- **შეცდომები:** `FILE_TYPE_NOT_ALLOWED`, `FILE_TOO_LARGE`, `FILE_CONTENT_INVALID` (422), `FILE_NOT_UPLOADED` (409), `UPLOAD_TOKEN_INVALID` (403); უცნობი purpose — `VALIDATION_FAILED` (400).
+- **Private ფაილის ნახვა:** `FilesService.getPrivateUrl(fileId, actor)` აბრუნებს 5-წუთიან ბმულს და წერს აუდიტში. უფლებას ამოწმებს ის endpoint, რომელიც მას იძახებს.
+- დაუსრულებელი `incoming/` ფაილები იშლება jobs tick-ით (24სთ).
+
+`StorageService` ერთი S3 ადაპტერია; Supabase Storage / MinIO — მხოლოდ `.env` განსხვავება. ლოკალურ bucket-ებს `docker-compose.yml` ქმნის.
 
 ---
 
@@ -904,6 +917,7 @@ GET   /health
 - **Rate limit:** `@nestjs/throttler` — auth endpoint-ები 5/წთ/IP, pledge 10/სთ/IP, ფორმები 5/სთ/IP. `request.ip`, `request.hostname` და `request.protocol` იმ header-ებიდან მოდის, რომელთა გაყალბება API-ს პირდაპირ გამომძახებელს შეუძლია, ამიტომ მხოლოდ მათზე არ უნდა იყოს დამოკიდებული არც rate limit, არც წვდომის გადაწყვეტილება, და არც ბმული იგება მათგან (ბმულისთვის — ფიქსირებული საბაზო URL env-იდან).
 - **Turnstile** ყველა საჯარო POST-ზე (pledge, განაცხადი, შეთავაზება, flag).
   - API: `@RequireTurnstile()` ტოკენს Cloudflare-ის `siteverify`-ით ამოწმებს. თუ ტოკენი აკლია ან არავალიდურია, ან Cloudflare მიუწვდომელია, პასუხია 403 `TURNSTILE_FAILED`. IP მისამართი Cloudflare-ს არ ეგზავნება.
+  - `POST /files/presign` ტოკენს მხოლოდ სტუმრისგან ითხოვს (`@RequireTurnstileFromGuests()`).
   - Web: `<TurnstileWidget>` (`src/components/turnstile-widget.tsx`) ფორმას ტოკენს აძლევს. ტოკენი ერთჯერადია და guard მას body-ის ვალიდაციამდე ხარჯავს, ამიტომ ფორმა ყოველი გაგზავნის შემდეგ, წარუმატებლის შემდეგაც, `reset()`-ს იძახებს.
 - **HTTP:** helmet, CSP (Next-ში), HSTS; CORS არ გვჭირდება (rewrites).
 - **სესია:** 2FA ოპერატორისთვის; სკოლის მომხმარებლების მოკლე სესია.
@@ -934,7 +948,7 @@ GET   /health
 |---|---|---|
 | Unit | Vitest | `packages/shared` (money, transitions, schemas), service-ების წმინდა ლოგიკა, refund allocation |
 | Property | fast-check | ledger ინვარიანტები (§7.5) |
-| Integration | Vitest + Testcontainers (Postgres) + Supertest | ყოველი endpoint: ავტორიზაცია, multi-tenant, იდემპოტენტურობა, ტრანზაქციები, trigger-ები |
+| Integration | Vitest + Testcontainers (Postgres, MinIO) + Supertest | ყოველი endpoint: ავტორიზაცია, multi-tenant, იდემპოტენტურობა, ტრანზაქციები, trigger-ები |
 | Web component | Vitest + Testing Library + MSW | ფორმები, შეცდომების ჩვენება |
 | E2E | Playwright (staging-ის მსგავს docker გარემოზე) | (1) დონორი: ძებნა → pledge → ბუღალტრის დადასტურება → ჯამი; (2) PRD §7.6-ის ოთხი სცენარი; (3) ონბორდინგი; (4) პოსტი + flag + დამალვა |
 

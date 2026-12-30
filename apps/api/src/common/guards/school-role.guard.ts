@@ -7,6 +7,7 @@ import {
 import { Reflector } from "@nestjs/core";
 import type { SchoolRole } from "../../generated/prisma/enums";
 import { PrismaService } from "../prisma.service";
+import { findActiveSchool } from "./active-school";
 import { type GuardedRequest, sessionUser } from "./request-session";
 
 export const RequiredSchoolRoles = Reflector.createDecorator<SchoolRole[]>();
@@ -19,10 +20,7 @@ export class SchoolRoleGuard implements CanActivate {
     private readonly prisma: PrismaService,
   ) {}
 
-  /**
-   * The membership is read on every request, so a removed member loses access at once. The school
-   * comes only from the session: nothing in the request can name another one.
-   */
+  /** The school comes only from the session: nothing in the request can name another one. */
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const roles = this.reflector.getAllAndOverride(RequiredSchoolRoles, [
       context.getHandler(),
@@ -30,15 +28,7 @@ export class SchoolRoleGuard implements CanActivate {
     ]);
     const request = context.switchToHttp().getRequest<GuardedRequest>();
     const { id: userId } = sessionUser(request);
-    const { activeOrganizationId } = request;
-    if (!activeOrganizationId) throw new ForbiddenException();
-
-    const school = await this.prisma.school.findFirst({
-      where: {
-        organizationId: activeOrganizationId,
-        organization: { members: { some: { userId, role: { in: roles } } } },
-      },
-    });
+    const school = await findActiveSchool(this.prisma, userId, request.activeOrganizationId, roles);
     if (!school) throw new ForbiddenException();
     request.school = school;
     return true;
