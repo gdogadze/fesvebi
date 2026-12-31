@@ -319,6 +319,20 @@ describe("the confirmation", () => {
     expect(keys[2]).not.toBe(keys[0]);
   });
 
+  it.each([
+    ["was lost", () => HttpResponse.error(), text.confirmUnanswered],
+    ["is a refusal", () => new HttpResponse(null, { status: 403 }), text.confirmFailed],
+  ])("says whether it may have been saved when the answer %s", async (_why, fail, why) => {
+    server.use(http.post(`${API}/pledges/:id/confirm`, fail));
+    renderPanel();
+    const dialog = await openDialog();
+    fillIn();
+
+    fireEvent.click(dialog.getByRole("button", { name: text.confirm }));
+
+    expect(await dialog.findByText(why)).toBeTruthy();
+  });
+
   it("takes out a pledge that somebody else has confirmed, and says so", async () => {
     server.use(
       http.post(`${API}/pledges/:id/confirm`, () => {

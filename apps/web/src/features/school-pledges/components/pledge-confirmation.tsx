@@ -99,6 +99,7 @@ export function PledgeConfirmation({ pledge, onConfirmed, onOutdated }: PledgeCo
       }
       action={{ label: t("confirm"), pending: t("confirming") }}
       failed={t("confirmFailed")}
+      unanswered={t("confirmUnanswered")}
       onOpen={start}
       isReady={() => trigger(undefined, { shouldFocus: true })}
       onConfirm={confirm}

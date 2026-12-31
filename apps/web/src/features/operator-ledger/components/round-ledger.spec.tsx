@@ -127,6 +127,8 @@ describe("the entries", () => {
       expect(plain(correction)).toContain(part);
     }
     expect(plain(correction)).toContain("ასწორებს: დონაცია, 21 იანვარი, 2027");
+    const day = [...(correction?.querySelectorAll(".whitespace-nowrap") ?? [])].map(plain);
+    expect(day).toContain("21 იანვარი, 2027");
     for (const part of ["50,00 ₾", text.origins.NEW, "შესწორების შემდეგ 45,50 ₾"]) {
       expect(plain(donation)).toContain(part);
     }
@@ -242,7 +244,12 @@ describe("the correction", () => {
   });
 
   it.each([
-    ["the answer was lost", () => HttpResponse.error(), text.correctFailed],
+    ["the answer was lost", () => HttpResponse.error(), text.correctUnanswered],
+    [
+      "a proxy answered for the API",
+      () => new HttpResponse(null, { status: 502 }),
+      text.correctUnanswered,
+    ],
     [
       "somebody else was faster",
       () => HttpResponse.json({ code: "LEDGER_ENTRY_CHANGED" }, { status: 409 }),
@@ -274,11 +281,30 @@ describe("the correction", () => {
     expect(second?.key).toBe(first?.key);
   });
 
-  it("closes the dialog of an entry that was taken back meanwhile, and says so", async () => {
+  it("says that a refused correction was not written", async () => {
+    server.use(
+      http.post(`${API}/ledger/:id/corrections`, () => new HttpResponse(null, { status: 403 })),
+    );
+    renderLedger();
+    const dialog = await openDialog();
+    fillIn();
+
+    fireEvent.click(dialog.getByRole("button", { name: text.correct }));
+
+    expect(await dialog.findByText(text.correctFailed)).toBeTruthy();
+  });
+
+  it.each([
+    [
+      "was taken back meanwhile",
+      () => HttpResponse.json({ code: "LEDGER_ENTRY_REVERSED" }, { status: 409 }),
+    ],
+    ["was taken back by a request whose answer was lost", () => HttpResponse.error()],
+  ])("closes the dialog of an entry that %s, and says so", async (_why, fail) => {
     server.use(
       http.post(`${API}/ledger/:id/corrections`, () => {
         entries = [CORRECTION, { ...DONATION, correctedTetri: "0" }];
-        return HttpResponse.json({ code: "LEDGER_ENTRY_REVERSED" }, { status: 409 });
+        return fail();
       }),
     );
     renderLedger();
@@ -291,5 +317,38 @@ describe("the correction", () => {
     expect(note.closest("[aria-live=polite]")).toBe(document.activeElement);
     expect(screen.queryByRole("alertdialog")).toBeNull();
     await waitFor(() => expect(corrections()).toEqual([]));
+  });
+
+  it("leaves the dialog of another entry open when the lost answer was a full reversal", async () => {
+    entries = [FEE, DONATION];
+    let answerList = () => {};
+    server.use(
+      http.post(`${API}/ledger/:id/corrections`, () => {
+        entries = [FEE, { ...DONATION, correctedTetri: "0" }];
+        server.use(
+          http.get(`${API}/rounds/test-round/ledger`, async () => {
+            await new Promise<void>((resolve) => (answerList = resolve));
+            return HttpResponse.json({ items: entries, nextCursor: null });
+          }),
+        );
+        return HttpResponse.error();
+      }),
+    );
+    renderLedger();
+    await table();
+    fireEvent.click(corrections()[1] as HTMLElement);
+    fillIn();
+    fireEvent.click(screen.getByRole("button", { name: text.correct }));
+    await screen.findByText(text.correctUnanswered);
+    fireEvent.click(screen.getByRole("button", { name: panel.back }));
+    fireEvent.click(corrections()[0] as HTMLElement);
+    fillIn({ amount: "1" });
+    field(text.reason).focus();
+
+    answerList();
+
+    expect(await screen.findByText(errors.LEDGER_ENTRY_REVERSED)).toBeTruthy();
+    expect(field(text.amount).value).toBe("1");
+    expect(document.activeElement).toBe(field(text.reason));
   });
 });

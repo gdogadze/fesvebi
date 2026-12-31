@@ -3,6 +3,7 @@
 import {
   getLedgerListQueryKey,
   type LedgerCorrectedDto,
+  type LedgerEntryPageDto,
   type LedgerEntryPageDtoItemsItem,
   ledgerList,
   type OperatorRoundPageDtoItemsItem,
@@ -10,7 +11,7 @@ import {
 import { correctionRefusal, LEDGER_ENTRY_REVERSED } from "@fesvebi/shared/ledger";
 import { formatGel } from "@fesvebi/shared/money";
 import { isOperationAllowed } from "@fesvebi/shared/rounds/financial-operations";
-import { useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ActionButton } from "@/components/action-button";
@@ -39,26 +40,35 @@ export function RoundLedger({ round, onClose }: RoundLedgerProps) {
   const tRounds = useTranslations("rounds");
   const queryClient = useQueryClient();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  /** The row of the entry stays, so a new key takes its open dialog away. */
-  const [corrections, setCorrections] = useState(0);
+  /** By entry. Its row can stay, so a new key takes its open dialog away. */
+  const [closings, setClosings] = useState<Record<string, number>>({});
+  const queryKey = getLedgerListQueryKey(round.id);
 
-  function finish(result: Outcome) {
-    setCorrections((count) => count + 1);
+  function finish(entryId: string, result: Outcome) {
+    setClosings((counts) => ({ ...counts, [entryId]: (counts[entryId] ?? 0) + 1 }));
     setOutcome(result);
-    refresh();
   }
 
-  function refresh() {
-    void queryClient.invalidateQueries({ queryKey: getLedgerListQueryKey(round.id) });
+  const refresh = () => queryClient.invalidateQueries({ queryKey });
+
+  function isReversed(entryId: string): boolean {
+    return queryClient
+      .getQueriesData<InfiniteData<LedgerEntryPageDto>>({ queryKey })
+      .flatMap(([, data]) => data?.pages.flatMap(({ items }) => items) ?? [])
+      .some(({ id, correctedTetri }) => id === entryId && BigInt(correctedTetri) === 0n);
   }
 
-  function handleFailure(error: unknown) {
+  async function handleFailure(entryId: string, error: unknown) {
     // Nothing is left to correct, so the dialog cannot stay.
+    const reversed = { text: tErrors("LEDGER_ENTRY_REVERSED"), hasFailed: true };
     if (apiErrorCode(error) === LEDGER_ENTRY_REVERSED) {
-      finish({ text: tErrors("LEDGER_ENTRY_REVERSED"), hasFailed: true });
-    } else {
-      refresh();
+      finish(entryId, reversed);
+      await refresh();
+      return;
     }
+    await refresh();
+    // The user may be in another dialog by now, which keeps the focus.
+    if (isReversed(entryId)) finish(entryId, { ...reversed, isUnasked: true });
   }
 
   return (
@@ -86,11 +96,12 @@ export function RoundLedger({ round, onClose }: RoundLedgerProps) {
       <OutcomeNote outcome={outcome} />
       <EntryTable
         round={round}
-        corrections={corrections}
-        onCorrected={({ amountTetri }) =>
-          finish({ text: t("corrected", { amount: formatGel(BigInt(amountTetri)) }) })
-        }
-        onFailed={handleFailure}
+        closings={closings}
+        onCorrected={(entryId, { amountTetri }) => {
+          finish(entryId, { text: t("corrected", { amount: formatGel(BigInt(amountTetri)) }) });
+          void refresh();
+        }}
+        onFailed={(entryId, error) => void handleFailure(entryId, error)}
       />
     </>
   );
@@ -98,12 +109,13 @@ export function RoundLedger({ round, onClose }: RoundLedgerProps) {
 
 interface EntryTableProps {
   round: OperatorRoundPageDtoItemsItem;
-  corrections: number;
-  onCorrected: (corrected: LedgerCorrectedDto) => void;
-  onFailed: (error: unknown) => void;
+  /** How many times the dialog of an entry was taken away. */
+  closings: Record<string, number>;
+  onCorrected: (entryId: string, corrected: LedgerCorrectedDto) => void;
+  onFailed: (entryId: string, error: unknown) => void;
 }
 
-function EntryTable({ round, corrections, onCorrected, onFailed }: EntryTableProps) {
+function EntryTable({ round, closings, onCorrected, onFailed }: EntryTableProps) {
   const t = useTranslations("operatorLedger");
   const tPanel = useTranslations("panel");
   const formatDay = useFormatDay();
@@ -164,10 +176,10 @@ function EntryTable({ round, corrections, onCorrected, onFailed }: EntryTablePro
                 />
                 {canCorrect(entry) && (
                   <LedgerCorrection
-                    key={corrections}
+                    key={closings[entry.id] ?? 0}
                     entry={entry}
-                    onCorrected={onCorrected}
-                    onFailed={onFailed}
+                    onCorrected={(corrected) => onCorrected(entry.id, corrected)}
+                    onFailed={(error) => onFailed(entry.id, error)}
                   />
                 )}
               </span>,
@@ -213,9 +225,10 @@ function EntryDetails({ entry, original }: { entry: Entry; original?: Entry }) {
       )}
       {type === "CORRECTION" && original && (
         <span className="max-w-60 whitespace-normal">
-          {t("corrects", {
+          {t.rich("corrects", {
             type: t(`types.${original.type}`),
             day: formatDay(original.occurredAt),
+            together: (text) => <span className="whitespace-nowrap">{text}</span>,
           })}
         </span>
       )}

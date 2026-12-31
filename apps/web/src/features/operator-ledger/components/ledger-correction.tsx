@@ -92,6 +92,7 @@ export function LedgerCorrection({ entry, onCorrected, onFailed }: LedgerCorrect
       }
       action={{ label: t("correct"), pending: t("correcting") }}
       failed={t("correctFailed")}
+      unanswered={t("correctUnanswered")}
       onOpen={start}
       isReady={() => trigger(undefined, { shouldFocus: true })}
       onConfirm={correct}
