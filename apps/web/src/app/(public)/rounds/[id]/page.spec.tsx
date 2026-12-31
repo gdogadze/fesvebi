@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { formatGel } from "@fesvebi/shared/money";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
@@ -24,6 +25,7 @@ const round = {
   status: "FUNDRAISING",
   statusReason: null,
   goalTetri: "1234500",
+  confirmedTetri: "250000",
   minScholarshipNetTetri: "50000",
   selectionCriteria: "TEST-CRITERIA",
   eligibleGroup: "TEST-GROUP",
@@ -76,7 +78,7 @@ const rowsOf = (name: string) =>
 const donateLink = () => screen.queryByRole("link", { name: text.donate });
 
 describe("/rounds/[id]", () => {
-  it("shows the goal, the terms, and who receives and pays out the money", async () => {
+  it("shows the progress, the terms, and who receives and pays out the money", async () => {
     answer(round);
 
     await open();
@@ -87,7 +89,10 @@ describe("/rounds/[id]", () => {
       "/schools/test-school",
     );
     expect(screen.getByText(rounds.statuses.FUNDRAISING)).toBeTruthy();
-    expect(screen.getByText("12 345,00 ₾")).toBeTruthy();
+    const amount = screen.getByText("2500,00 ₾");
+    expect(amount.parentElement?.textContent).toBe(
+      "2500,00\u00a0₾დადასტურებულია 12\u00a0345,00\u00a0₾-დან",
+    );
     expect(rowsOf(text.terms)).toEqual([
       [rounds.terms.recipientId, "სატესტო მიმღები, სკოლა"],
       [rounds.terms.disburserId, "სატესტო გამცემი, პარტნიორი ორგანიზაცია"],
@@ -100,6 +105,37 @@ describe("/rounds/[id]", () => {
       [text.remainder, "TEST-REFUND"],
     ]);
     expect(await generateMetadata(propsOf(round.id))).toEqual({ title: TITLE });
+  });
+
+  it.each([
+    ["0", 0],
+    ["250000", 20],
+    ["1234499", 99],
+    ["1234500", 100],
+    // More than the goal: the line is full, and the text has the whole amount.
+    ["2469000", 100],
+  ])("draws %s confirmed tetri as %d percent of the goal", async (confirmedTetri, percent) => {
+    answer({ ...round, confirmedTetri });
+
+    await open();
+
+    const progress = screen.getByRole("progressbar", { name: text.progress });
+    expect(progress.getAttribute("aria-valuenow")).toBe(String(percent));
+    expect(progress.getAttribute("aria-valuemin")).toBe("0");
+    expect(progress.getAttribute("aria-valuemax")).toBe("100");
+    const amount = formatGel(BigInt(confirmedTetri)).replaceAll("\u00a0", " ");
+    expect(screen.getByText(amount)).toBeTruthy();
+  });
+
+  it("shows the goal instead of the progress before the start", async () => {
+    answer({ ...round, status: "READY", confirmedTetri: "0" });
+
+    await open();
+
+    expect(screen.getByText("12 345,00 ₾").parentElement?.textContent).toContain(
+      rounds.terms.goalTetri,
+    );
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
   it("is made on the first visit and kept under the tag of the round, for an hour at most", async () => {
@@ -214,6 +250,7 @@ describe("/rounds/[id]", () => {
       ...{ id, program, school },
       status: "CANCELLED",
       statusReason: "TEST-REASON",
+      confirmedTetri: "0",
       recipient: null,
       disburser: null,
       pledgeAllowed: false,
@@ -224,6 +261,7 @@ describe("/rounds/[id]", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(TITLE);
     expect(screen.queryAllByRole("heading", { level: 2 })).toEqual([]);
     expect(screen.queryByText(rounds.terms.goalTetri)).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
   it("opens for a suspended school with a note, and promises no start", async () => {

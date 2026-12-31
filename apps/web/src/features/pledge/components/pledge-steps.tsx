@@ -1,4 +1,5 @@
-import type { PledgeStatus } from "@fesvebi/shared/pledge";
+import { formatGel } from "@fesvebi/shared/money";
+import type { PledgeStatus, PledgeStatusResponse } from "@fesvebi/shared/pledge";
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useFormatDay } from "@/lib/format-day";
@@ -28,19 +29,21 @@ const HAS_CHECK: StepState[] = ["sent", "confirmed", "ended"];
 
 interface Step {
   title: string;
-  text?: string;
+  text?: string | null;
   state: StepState;
 }
 
 interface PledgeStepsProps {
   status: PledgeStatus;
+  /** Only for a confirmed pledge. */
+  confirmation: PledgeStatusResponse["confirmation"];
   createdAt: string;
   /** The last moment for the transfer. */
   deadline: Date;
 }
 
 /** The way of the money. It is green only after the accountant has confirmed it. */
-export function PledgeSteps({ status, createdAt, deadline }: PledgeStepsProps) {
+export function PledgeSteps({ status, confirmation, createdAt, deadline }: PledgeStepsProps) {
   const t = useTranslations("pledgeStatus.steps");
   const formatDay = useFormatDay();
   const created = { title: t("created"), text: formatDay(createdAt, { hasYear: true }) };
@@ -57,8 +60,18 @@ export function PledgeSteps({ status, createdAt, deadline }: PledgeStepsProps) {
     ],
     CONFIRMED: [
       { ...created, state: "confirmed" },
-      { title: t("received"), state: "confirmed" },
-      { title: t("confirmed"), text: t("confirmedText"), state: "confirmed" },
+      {
+        title: t("received"),
+        text:
+          confirmation &&
+          t("receivedText", { day: formatDay(confirmation.bankDate, { hasYear: true }) }),
+        state: "confirmed",
+      },
+      {
+        title: t("confirmed"),
+        text: confirmation && t("confirmedText", { amount: formatGel(confirmation.receivedTetri) }),
+        state: "confirmed",
+      },
       { title: t("disbursement"), text: t("disbursementText"), state: "future" },
     ],
     EXPIRED: [

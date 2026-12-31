@@ -21,7 +21,7 @@ export function PledgeStatus({ pledge, statusUrl }: PledgeStatusProps) {
   const t = useTranslations("pledgeStatus");
   const tRounds = useTranslations("rounds");
   const [isTransferring, setIsTransferring] = useState(false);
-  const { referenceCode, status, amountTetri, school, round, transferInstructions } = pledge;
+  const { referenceCode, status, school, round, transferInstructions, confirmation } = pledge;
   const roundPath = `/rounds/${round.id}`;
 
   if (isTransferring && transferInstructions) {
@@ -42,7 +42,7 @@ export function PledgeStatus({ pledge, statusUrl }: PledgeStatusProps) {
         </h1>
         <p className="text-[19px]">
           {t.rich("summary", {
-            amount: formatGel(amountTetri),
+            amount: formatGel(confirmation?.receivedTetri ?? pledge.amountTetri),
             school: school.name,
             round: tRounds("name", { number: round.number }),
             strong: (text) => <strong className="tabular-nums">{text}</strong>,
@@ -59,6 +59,7 @@ export function PledgeStatus({ pledge, statusUrl }: PledgeStatusProps) {
       </div>
       <PledgeSteps
         status={status}
+        confirmation={confirmation}
         createdAt={pledge.createdAt}
         deadline={transferDeadline(
           new Date(pledge.expiresAt),

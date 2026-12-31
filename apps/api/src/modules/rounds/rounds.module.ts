@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { Clock } from "../../common/clock";
 import { AuditModule } from "../audit/audit.module";
+import { LedgerModule } from "../ledger/ledger.module";
 import { OperatorRoundsController } from "./operator-rounds.controller";
 import { ProgramsService } from "./programs.service";
 import { RoundsController } from "./rounds.controller";
@@ -9,7 +10,7 @@ import { SchoolProgramsController } from "./school-programs.controller";
 import { SchoolRoundsController } from "./school-rounds.controller";
 
 @Module({
-  imports: [AuditModule],
+  imports: [AuditModule, LedgerModule],
   controllers: [
     OperatorRoundsController,
     RoundsController,

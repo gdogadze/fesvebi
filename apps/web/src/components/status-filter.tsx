@@ -3,7 +3,8 @@ import { cn } from "@/lib/utils";
 interface StatusFilterProps<Status extends string> {
   label: string;
   options: readonly { value: Status; label: string }[];
-  selected: Status;
+  /** `null` while something else decides what the list shows, such as a search. */
+  selected: Status | null;
   onSelect: (status: Status) => void;
 }
 

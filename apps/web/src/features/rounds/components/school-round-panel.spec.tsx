@@ -12,7 +12,7 @@ import { SchoolRoleContext } from "@/features/school/school-role";
 import messages from "../../../../messages/ka.json";
 import { SchoolRoundPanel } from "./school-round-panel";
 
-const { rounds: text, errors, panel } = messages;
+const { rounds: text, schoolPledges, errors, panel } = messages;
 const { transitions, conditions } = text;
 const API = `${location.origin}/api/v1/school`;
 const PROGRAM = { id: "test-program", slug: "test", title: "სატესტო პროგრამა", description: "ა" };
@@ -104,6 +104,20 @@ it("shows the round, its status and how far it has come", async () => {
   const stages = within(screen.getByRole("list", { name: text.stages.label }));
   const current = stages.getAllByRole("listitem").filter((item) => item.ariaCurrent === "step");
   expect(current.map(({ textContent }) => textContent)).toEqual([text.stages.FUNDRAISING]);
+});
+
+it("leads the accountant, and not the admin, to the donations", async () => {
+  const link = () => screen.queryByRole("link", { name: schoolPledges.title });
+  await open({ status: "DISBURSING" }, "SCHOOL_ACCOUNTANT");
+  expect(link()?.getAttribute("href")).toBe("/school/rounds/test-round/pledges");
+  cleanup();
+
+  await open({ status: "DISBURSING" });
+  expect(link()).toBeNull();
+  cleanup();
+
+  await open({ status: "READY" }, "SCHOOL_ACCOUNTANT");
+  expect(link()).toBeNull();
 });
 
 it("says that the school has no such round", async () => {

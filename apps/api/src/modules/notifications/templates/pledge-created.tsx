@@ -3,6 +3,7 @@ import { formatGel } from "@fesvebi/shared/money";
 import type { TransferInstructions } from "@fesvebi/shared/pledge";
 import type { EmailTemplate } from ".";
 import { ActionButton } from "./action-button";
+import { Detail } from "./detail";
 import { EmailLayout } from "./layout";
 import { Paragraph } from "./paragraph";
 
@@ -47,11 +48,3 @@ export const pledgeCreatedEmail: EmailTemplate<PledgeCreatedProps> = {
     </EmailLayout>
   ),
 };
-
-function Detail({ name, value }: { name: string; value: string }) {
-  return (
-    <Paragraph style={{ margin: "0 0 8px" }}>
-      {name}: <strong>{value}</strong>
-    </Paragraph>
-  );
-}

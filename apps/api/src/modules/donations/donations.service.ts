@@ -15,8 +15,10 @@ import { newestFirst, toPage } from "../../common/pagination";
 import { PrismaService } from "../../common/prisma.service";
 import { type DomainEvent, TransactionService } from "../../common/transaction.service";
 import type { Pledge, Prisma } from "../../generated/prisma/client";
+import { LedgerService } from "../ledger/ledger.service";
 import { RoundsService } from "../rounds/rounds.service";
 import type { MyPledgesQueryDto } from "./dto/pledge.dto";
+import { CONFIRMATION, describeConfirmation } from "./describe-confirmation";
 import { hashStatusToken, isStatusToken, statusTokenOf } from "./status-token";
 
 /** A taken code is rare, so several in a row mean that something else is wrong. */
@@ -54,6 +56,7 @@ export class DonationsService {
     private readonly prisma: PrismaService,
     private readonly transactions: TransactionService,
     private readonly rounds: RoundsService,
+    private readonly ledger: LedgerService,
   ) {}
 
   /**
@@ -84,8 +87,12 @@ export class DonationsService {
     }
     const pledge = await this.prisma.pledge.findUniqueOrThrow({
       where: { referenceCode },
-      include: WITH_ROUND,
+      include: { ...WITH_ROUND, ...CONFIRMATION },
     });
+    const confirmation = describeConfirmation(
+      pledge,
+      await this.ledger.getReceivedByPledge([pledge.id]),
+    );
     const { fundraisingEndsAt, recipient } = pledge.round;
     const described = describeForDonor(pledge);
     return {
@@ -99,6 +106,11 @@ export class DonationsService {
         pledge.status === "PENDING" && recipient?.verifiedAt
           ? transferInstructionsOf(recipient, referenceCode)
           : null,
+      // Not the ID of the transfer: only the accountant needs it.
+      confirmation: confirmation && {
+        receivedTetri: confirmation.receivedTetri,
+        bankDate: confirmation.bankDate,
+      },
     };
   }
 

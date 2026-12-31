@@ -36,6 +36,10 @@ export function PanelFrame({
   const t = useTranslations("panel");
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  // One page can be below another. Then only the item that is closer to the open page is active.
+  const [activeItem] = items
+    .filter(({ href }) => isWithin(pathname, href))
+    .sort((a, b) => b.href.length - a.href.length);
   return (
     <div className="flex flex-1 flex-col text-base lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       <header className="lg:bg-sidebar">
@@ -71,7 +75,7 @@ export function PanelFrame({
             {items.length > 0 && (
               <nav aria-label={t("nav")} className="flex flex-col gap-0.5 pr-4">
                 {items.map(({ href, label }) => {
-                  const isActive = isWithin(pathname, href);
+                  const isActive = href === activeItem?.href;
                   return (
                     <Link
                       key={href}

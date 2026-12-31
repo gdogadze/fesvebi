@@ -1,5 +1,6 @@
 "use client";
 
+import { getSchoolRoundsListQueryKey, useSchoolRoundsList } from "@fesvebi/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -11,6 +12,7 @@ import { LOGIN_PATH, withCallback } from "@/features/auth/callback-path";
 import { PanelSignOut } from "@/features/auth/components/panel-sign-out";
 import { QueryProvider } from "@/features/auth/components/query-provider";
 import { failureOf } from "@/features/auth/failure-of";
+import { donationsPathOf, roundOfDonations } from "@/features/school-pledges/round-of-donations";
 import { SchoolChoice } from "@/features/school/components/school-choice";
 import { SuspensionNote } from "@/features/school/components/suspension-note";
 import { LeaveSchoolContext } from "@/features/school/leave-school";
@@ -36,8 +38,21 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
   const active = data?.active ?? null;
   const isSignedOut = data === null;
   const isAdmin = active?.role === "SCHOOL_ADMIN";
+  const { data: rounds = [] } = useSchoolRoundsList({
+    query: {
+      // The frame stays when the school changes, and so does what it has loaded.
+      queryKey: [...getSchoolRoundsListQueryKey(), active?.id],
+      enabled: active?.role === "SCHOOL_ACCOUNTANT",
+    },
+  });
+  const donationsRound = isAdmin ? undefined : roundOfDonations(rounds);
   // The ticket of each page adds its item.
-  const memberPages = [{ href: "/school/rounds", label: t("rounds.title") }];
+  const memberPages = [
+    { href: "/school/rounds", label: t("rounds.title") },
+    ...(donationsRound
+      ? [{ href: donationsPathOf(donationsRound), label: t("schoolPledges.title") }]
+      : []),
+  ];
   const adminPages = [
     { href: "/school/members", label: t("schoolMembers.title") },
     { href: "/school/recipients", label: t("recipients.title") },

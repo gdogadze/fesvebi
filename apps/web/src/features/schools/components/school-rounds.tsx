@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { TextLink } from "@/components/text-link";
 import { Button } from "@/components/ui/button";
+import { DonationProgress } from "@/features/rounds/components/donation-progress";
 import { RoundStatusBadge } from "@/features/rounds/components/round-status-badge";
 import { useFormatDay } from "@/lib/format-day";
 
@@ -44,14 +45,27 @@ function OpenRound({ round, isSchoolSuspended }: OpenRoundProps) {
   const tTerms = useTranslations("rounds.terms");
   const formatDay = useFormatDay();
   const name = useRoundName(round);
-  const { id, status, goalTetri, fundraisingStartsAt, fundraisingEndsAt } = round;
+  const { id, status, goalTetri, confirmedTetri, fundraisingStartsAt, fundraisingEndsAt } = round;
   const isCollecting = status === "FUNDRAISING";
   const nextDay = isCollecting ? fundraisingEndsAt : fundraisingStartsAt;
   return (
     <li className="flex flex-col items-start gap-3 rounded-2xl border bg-card p-5">
       <RoundStatusBadge status={status} />
       <h3 className="text-[21px] leading-[1.35] font-bold">{name}</h3>
-      {goalTetri !== null && (
+      {goalTetri !== null && isCollecting && (
+        <>
+          <DonationProgress
+            confirmedTetri={confirmedTetri}
+            goalTetri={goalTetri}
+            className="*:first:h-2.5"
+          />
+          <p>
+            <strong className="text-xl tabular-nums">{formatGel(confirmedTetri)}</strong>{" "}
+            {t("confirmedOf", { goal: formatGel(goalTetri) })}
+          </p>
+        </>
+      )}
+      {goalTetri !== null && !isCollecting && (
         <p>
           <strong className="text-xl tabular-nums">{formatGel(goalTetri)}</strong>{" "}
           {tTerms("goalTetri")}

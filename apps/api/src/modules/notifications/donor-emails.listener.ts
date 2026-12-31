@@ -1,6 +1,8 @@
 import { transferDeadline, type TransferInstructions } from "@fesvebi/shared/pledge";
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
+import { ENV } from "../../common/config/config.module";
+import type { Env } from "../../common/config/env";
 import { PrismaService } from "../../common/prisma.service";
 import { MailService } from "./mail.service";
 
@@ -8,6 +10,7 @@ import { MailService } from "./mail.service";
 @Injectable()
 export class DonorEmailsListener {
   constructor(
+    @Inject(ENV) private readonly env: Env,
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
   ) {}
@@ -42,6 +45,28 @@ export class DonorEmailsListener {
         deadline: transferDeadline(expiresAt, fundraisingEndsAt),
         statusUrl,
       },
+    });
+  }
+
+  /** The database has only the hash of the donor's token, so the link goes to the public page. */
+  @OnEvent("donation.confirmed")
+  async onDonationConfirmed({
+    roundId,
+    pledgeId,
+    receivedTetri,
+  }: {
+    roundId: string;
+    pledgeId: string;
+    receivedTetri: bigint;
+  }): Promise<void> {
+    const { donorEmail, referenceCode } = await this.prisma.pledge.findUniqueOrThrow({
+      where: { id: pledgeId },
+    });
+    const roundUrl = `${this.env.BETTER_AUTH_URL}/rounds/${roundId}`;
+    await this.mail.send({
+      to: donorEmail,
+      template: "donationConfirmed",
+      props: { referenceCode, receivedTetri, roundUrl },
     });
   }
 }

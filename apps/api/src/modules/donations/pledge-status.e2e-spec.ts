@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { lastDayCodec } from "@fesvebi/shared/day";
+import { firstDayCodec, lastDayCodec } from "@fesvebi/shared/day";
 import { generateReferenceCode, type PledgeStatus } from "@fesvebi/shared/pledge";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -13,6 +13,7 @@ import { createSession } from "../../../test/factories/session.factory";
 import { createUser } from "../../../test/factories/user.factory";
 import { sessionCookie } from "../../../test/session-cookie";
 import type { Pledge, Round, School } from "../../generated/prisma/client";
+import { LedgerService } from "../ledger/ledger.service";
 import { hashStatusToken, statusTokenOf } from "./status-token";
 
 const DONOR = { donorEmail: "donor@example.com", publicName: "TEST-NAME" };
@@ -105,6 +106,7 @@ describe("GET /api/v1/pledges/:code", () => {
         treasuryCode: null,
         purpose: `შემოწირულობა ${pledge.referenceCode}`,
       },
+      confirmation: null,
     });
   });
 
@@ -169,6 +171,32 @@ describe("GET /api/v1/pledges/:code", () => {
       expect(response.body).toMatchObject({ status, transferInstructions: null });
     },
   );
+
+  it("shows what the school received and when, but not the ID of the transfer", async () => {
+    const pledge = await createLinkedPledge({ expiresAt: new Date("2026-11-03T12:00:00.000Z") });
+    const { id: actorId } = await createUser(test.prisma);
+    await test.app.get(LedgerService).confirmDonation(
+      {
+        roundId: round.id,
+        idempotencyKey: randomUUID(),
+        context: { actorId, action: "donation.confirm" },
+      },
+      {
+        pledgeId: pledge.id,
+        receivedTetri: 4550n,
+        bankDate: firstDayCodec.decode("2026-10-25"),
+        bankTransactionRef: "TEST-TX-STATUS",
+      },
+    );
+
+    const response = await open(pledge.referenceCode, tokenOf(pledge)).expect(200);
+
+    expect(response.body).toMatchObject({ status: "CONFIRMED", amountTetri: "5000" });
+    expect((response.body as { confirmation: unknown }).confirmation).toEqual({
+      receivedTetri: "4550",
+      bankDate: "2026-10-25",
+    });
+  });
 });
 
 describe("GET /api/v1/me/pledges", () => {

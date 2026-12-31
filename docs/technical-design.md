@@ -689,7 +689,11 @@ POST /api/v1/rounds/:id/pledges (Idempotency-Key)
 
 1. SCHOOL_ACCOUNTANT `/school/rounds/[id]/pledges?status=PENDING` — ძებნა კოდით. კოდით ძებნა `EXPIRED` pledge-საც პოულობს, რომ დაგვიანებით შემოწმებული ჩარიცხვა არ დაიკარგოს (§7.4).
 2. ბანკის ამონაწერში პოულობს ჩარიცხვას, შეჰყავს: მიღებული თანხა, ბანკის თარიღი, ბანკის ტრანზაქციის ID.
-3. `LedgerService.confirmDonation` → `DONATION_CONFIRMED`; pledge `CONFIRMED`; ელფოსტა დონორს; საჯარო ჯამის revalidate.
+3. `LedgerService.confirmDonation` → `DONATION_CONFIRMED`; pledge `CONFIRMED`; ელფოსტა დონორს; საჯარო ჯამის revalidate (`round:<id>` და სკოლის ყოველი `school:<slug>`).
+
+უარი ყოველთვის `409`-ია: `ROUND_NOT_ACCEPTING_CONFIRMATIONS`, `BANK_DATE_AFTER_FUNDRAISING_END`, `PLEDGE_NOT_CONFIRMABLE`, `BANK_DATE_AFTER_PLEDGE_EXPIRY`, `BANK_TRANSACTION_ALREADY_CONFIRMED`. მომავალი `bankDate` `400`-ია. `bankDate` ინახება, როგორც დღის დასაწყისი `Asia/Tbilisi` დროით.
+
+კოდით ძებნა ნაწილობრივ კოდსაც პოულობს და, თუ `status` არ არის მითითებული, ყველა სტატუსს მოიცავს. მიღებული თანხა სიაშიც და დონორის სტატუსის გვერდზეც ledger-იდან მოდის, შესწორებებით (§7.4). ტრანზაქციის ID-ს მხოლოდ ბუღალტერი ხედავს: ის არც დონორის პასუხშია, არც ელფოსტაში, არც აუდიტში, არც ლოგში.
 
 ### 9.5 გაცემა
 
@@ -865,7 +869,7 @@ GET   /municipalities
 GET   /schools?q=&municipalityId=&cursor=  # შეჩერებული სკოლების გარეშე
 GET   /schools/:slug                       # პროფილი + აქტიური რაუნდები; ძველი slug-ითაც
 GET   /schools/:slug/posts
-GET   /rounds/:id                          # პირობები + ჯამები
+GET   /rounds/:id                          # პირობები + დადასტურებული თანხა (confirmedTetri) ledger-იდან
 GET   /rounds/:id/report
 POST  /rounds/:id/pledges                  # Turnstile, Idempotency-Key
 GET   /pledges/:code?t=token               # სტუმრის სტატუსი
@@ -898,8 +902,8 @@ GET/POST /school/recipients  ·  PATCH /school/recipients/:id
 GET/POST /school/programs  ·  PATCH /school/programs/:id    # GET ორივე როლს, ცვლილება მხოლოდ ადმინს
 GET/POST /school/rounds  ·  PATCH /school/rounds/:id        # იგივე; მხოლოდ DRAFT
 POST /school/rounds/:id/transitions {to, reason?}
-GET   /school/rounds/:id/pledges?status=
-POST  /school/pledges/:id/confirm                     # Idempotency-Key
+GET   /school/rounds/:id/pledges?status=&code=&cursor=&limit=   # მხოლოდ ბუღალტერს; ახალი პირველი; ნაგულისხმევად PENDING, კოდით კი ყველა სტატუსი
+POST  /school/pledges/:id/confirm {receivedTetri, bankDate, bankTransactionRef}   # მხოლოდ ბუღალტერს; Idempotency-Key
 GET/POST /school/rounds/:id/disbursements  ·  PATCH /school/disbursements/:id  ·  POST /school/disbursements/:id/confirm
 POST  /school/rounds/:id/carryover {toRoundId}
 POST  /school/rounds/:id/refund-plan  ·  POST /school/refunds/:id/complete  ·  POST /school/refunds/:id/fail
@@ -1044,7 +1048,7 @@ GET   /health
 ## 15. უსაფრთხოება და კონფიდენციალურობა
 
 - **PII მინიმიზაცია:** დონორი — ელფოსტა, არასავალდებულო საჯარო სახელი; სკოლის შემთავაზებელი — არასავალდებულო ელფოსტა, რომელსაც მხოლოდ ოპერატორი ხედავს; სკოლის განმცხადებელი — საკონტაქტო პირის სახელი, ელფოსტა, არასავალდებულო ტელეფონი და უფლებამოსილების წერილი, რომლებსაც მხოლოდ ოპერატორი ხედავს; სკოლის თანამშრომელი და ოპერატორი — ელფოსტა და აუდიტის ჟურნალში შენახული IP მისამართი; მათი სახელი არ ინახება (§10.1); მოწვეული — ელფოსტა, ანგარიშის შექმნამდეც, რომელსაც მოლოდინში მყოფ მოწვევაში სკოლის ადმინისტრატორი და ოპერატორი ხედავს; მიმღები (სკოლა ან პარტნიორი) — საბანკო რეკვიზიტები (`RecipientEntity`), რომლებსაც პანელში სკოლის ადმინისტრატორი და ოპერატორი ხედავს, დონორი კი — თავისი pledge-ის ინსტრუქციაში. ბავშვზე — არაფერი. დონორის საბანკო რეკვიზიტები არ ინახება.
-- **ლოგები:** pino-ს ყოველი დასრულებული სტრიქონი გადის საერთო `redact` ფუნქციაში — `email`, `iban`, `authorization`, `cookie`, `publicName`, token-ები, Postgres-ის უარყოფილი რიგი (`Failing row contains …`), ნებისმიერ სიღრმეზე და ტექსტის შიგნითაც (pino-ს ჩაშენებული `redact` მხოლოდ ფიქსირებულ path-ებს ფარავს); query string ლოგში არ იწერება; `/invite/`-ისა და `/invitations/`-ის შემდეგ მოწვევის ტოკენიც იშლება, ისევე როგორც `invitationId` და ატვირთული ფაილის `id` `/files/`-ისა და `incoming/`-ის შემდეგ; Sentry `beforeSend` (web და api) იგივე ფუნქციით `packages/shared`-დან, ხოლო SDK-ის ავტომატური შეგროვება (request body, cookie, header, IP, query) გამორთულია; ელფოსტა ლოგში ჰეშად.
+- **ლოგები:** pino-ს ყოველი დასრულებული სტრიქონი გადის საერთო `redact` ფუნქციაში — `email`, `iban`, `authorization`, `cookie`, `publicName`, token-ები, ბანკის ტრანზაქციის ID (`bankTransactionRef`), Postgres-ის უარყოფილი რიგი (`Failing row contains …`) და განმეორებული გასაღების მნიშვნელობები (`Key (…)=(…)`), ნებისმიერ სიღრმეზე და ტექსტის შიგნითაც (pino-ს ჩაშენებული `redact` მხოლოდ ფიქსირებულ path-ებს ფარავს); query string ლოგში არ იწერება; `/invite/`-ისა და `/invitations/`-ის შემდეგ მოწვევის ტოკენიც იშლება, ისევე როგორც `invitationId` და ატვირთული ფაილის `id` `/files/`-ისა და `incoming/`-ის შემდეგ; Sentry `beforeSend` (web და api) იგივე ფუნქციით `packages/shared`-დან, ხოლო SDK-ის ავტომატური შეგროვება (request body, cookie, header, IP, query) გამორთულია; ელფოსტა ლოგში ჰეშად.
 - **Rate limit:** `@nestjs/throttler` — auth endpoint-ები 5/წთ/IP, pledge 10/სთ/IP, ფორმები 5/სთ/IP. `request.ip`, `request.hostname` და `request.protocol` იმ header-ებიდან მოდის, რომელთა გაყალბება API-ს პირდაპირ გამომძახებელს შეუძლია, ამიტომ მხოლოდ მათზე არ უნდა იყოს დამოკიდებული არც rate limit, არც წვდომის გადაწყვეტილება, და არც ბმული იგება მათგან (ბმულისთვის — ფიქსირებული საბაზო URL env-იდან).
 - **Turnstile** ყველა საჯარო POST-ზე (pledge, განაცხადი, შეთავაზება, flag).
   - API: `@RequireTurnstile()` ტოკენს Cloudflare-ის `siteverify`-ით ამოწმებს. თუ ტოკენი აკლია ან არავალიდურია, ან Cloudflare მიუწვდომელია, პასუხია 403 `TURNSTILE_FAILED`. IP მისამართი Cloudflare-ს არ ეგზავნება.

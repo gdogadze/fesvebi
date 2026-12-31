@@ -29,12 +29,16 @@ export interface RealLedger {
   service: TestLedgerService;
   roundId: string;
   actorId: string;
+  /** The IDs of the pledges of the round that a command can confirm. */
+  pledgeIds: readonly string[];
 }
 
 /** The oracle: what the ledger has to contain, computed without the database. */
 export class LedgerModel {
   private readonly keys = new Map<number, string>();
   private readonly requests = new Map<string, readonly NewLedgerEntry[]>();
+  /** The confirmed pledges, by their place in the round, with the transfer of each. */
+  readonly confirmed = new Map<number, string>();
 
   /** Commands with the same slot send the same key. */
   keyOf(slot: number): string {
@@ -114,7 +118,8 @@ export async function assertLedgerProperties(
   );
 }
 
-async function expectInvariants(model: LedgerModel, { test, service, roundId }: RealLedger) {
+async function expectInvariants(model: LedgerModel, real: RealLedger) {
+  const { test, service, roundId, pledgeIds } = real;
   const stored = await test.prisma.ledgerEntry.findMany({ where: { roundId } });
   // The same entries and no others: a repeat adds none, and a refused operation changes nothing.
   expect(stored.map(summary).sort()).toEqual(model.entries.map(summary).sort());
@@ -127,6 +132,18 @@ async function expectInvariants(model: LedgerModel, { test, service, roundId }: 
 
   const carriedTwice = stored.filter((e) => e.type === "CARRYOVER_OUT" && e.origin === "CARRIED");
   expect(carriedTwice).toEqual([]);
+
+  const ofPledges = stored.filter(({ pledgeId }) => pledgeId !== null);
+  const confirmedIds = [...model.confirmed.keys()].map((index) => pledgeIds[index]).sort();
+  // One entry for each confirmed pledge, always of new money.
+  expect(ofPledges.map(({ pledgeId }) => pledgeId).sort()).toEqual(confirmedIds);
+  expect(ofPledges.every((e) => e.type === "DONATION_CONFIRMED" && e.origin === "NEW")).toBe(true);
+  const pledges = await test.prisma.pledge.findMany({ where: { roundId, status: "CONFIRMED" } });
+  expect(pledges.map(({ id }) => id).sort()).toEqual(confirmedIds);
+  const transfers = await test.prisma.bankConfirmation.findMany({ where: { roundId } });
+  expect(transfers.map(({ bankTransactionRef }) => bankTransactionRef).sort()).toEqual(
+    [...model.confirmed.values()].sort(),
+  );
 }
 
 function summary({ type, origin, amountTetri }: NewLedgerEntry): string {

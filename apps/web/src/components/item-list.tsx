@@ -58,7 +58,7 @@ export function ItemList<Item extends { id: string }>({
   const t = useTranslations("panel");
   const { query, items } = useItemPages({ queryKey, loadPage });
   const { data, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = query;
-  const { listRef, showMoreRef, expectMore } = useFocusOnNewItem(items.length);
+  const { listRef, showMoreRef, expectMore } = useFocusOnNewItem<HTMLUListElement>(items.length);
   const { detailRef, showDetail } = useDetailFocus();
 
   return (
@@ -133,10 +133,10 @@ export function ItemList<Item extends { id: string }>({
 
 /**
  * Moves the focus from "show more", which may be gone, to the first item that it added: to its
- * button, or to the item itself when it has none.
+ * button, or to the item itself when it has none. The list can also be the body of a table.
  */
-export function useFocusOnNewItem(count: number) {
-  const listRef = useRef<HTMLUListElement>(null);
+export function useFocusOnNewItem<List extends HTMLElement>(count: number) {
+  const listRef = useRef<List>(null);
   const showMoreRef = useRef<HTMLButtonElement>(null);
   const firstNewRef = useRef<number | null>(null);
 
@@ -146,7 +146,7 @@ export function useFocusOnNewItem(count: number) {
     firstNewRef.current = null;
     // Not when the user has gone on to something else meanwhile.
     if ([document.body, showMoreRef.current].includes(document.activeElement as HTMLElement)) {
-      const item = listRef.current?.querySelectorAll("li")[firstNew];
+      const item = listRef.current?.querySelectorAll<HTMLElement>("li, tr")[firstNew];
       (item?.querySelector("button") ?? item)?.focus();
     }
   }, [count]);

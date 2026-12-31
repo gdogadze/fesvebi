@@ -45,6 +45,7 @@ import {
 } from "../../generated/prisma/client";
 import type { SchoolRole } from "../../generated/prisma/enums";
 import { AuditService } from "../audit/audit.service";
+import { LedgerService } from "../ledger/ledger.service";
 import type { OperatorRoundListQueryDto, RoundDraftDto, RoundTransitionDto } from "./dto/round.dto";
 import { unmetConditions } from "./round-conditions";
 import type { RoundTermsLocked } from "./round-terms-locked";
@@ -75,6 +76,7 @@ export class RoundsService {
     private readonly transactions: TransactionService,
     private readonly audit: AuditService,
     private readonly clock: Clock,
+    private readonly ledger: LedgerService,
   ) {}
 
   /** The newest round first. */
@@ -140,6 +142,7 @@ export class RoundsService {
     const recipientVerified = Boolean(round.recipient?.verifiedAt);
     return {
       ...terms,
+      confirmedTetri: await this.ledger.getConfirmedDonations(id),
       program: { title: program.title, description: program.description },
       school: { name, slug, suspended: status === "SUSPENDED" },
       recipientVerified,
@@ -149,12 +152,18 @@ export class RoundsService {
   }
 
   /** The public rounds of a school, the newest first. */
-  listPublic(schoolId: string) {
-    return this.prisma.round.findMany({
+  async listPublic(schoolId: string) {
+    const rounds = await this.prisma.round.findMany({
       where: { program: { schoolId }, status: { in: PUBLIC_STATUSES } },
       orderBy: { number: "desc" },
       include: { program: { select: { title: true } } },
     });
+    return Promise.all(
+      rounds.map(async (round) => ({
+        ...round,
+        confirmedTetri: await this.ledger.getConfirmedDonations(round.id),
+      })),
+    );
   }
 
   /** Adds a draft to the program of the school. */

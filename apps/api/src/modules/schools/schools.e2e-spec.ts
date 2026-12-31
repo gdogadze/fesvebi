@@ -221,6 +221,7 @@ describe("GET /api/v1/schools/:slug", () => {
       number: 9,
       status: "FUNDRAISING",
       goalTetri: "100000",
+      confirmedTetri: "0",
       fundraisingStartsAt: "2027-01-15",
       fundraisingEndsAt: "2027-02-15",
       program: { title: "სატესტო პროგრამა" },

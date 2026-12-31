@@ -68,6 +68,7 @@ model User {
   verifiedRecipients   RecipientEntity[]
   ledgerEntries        LedgerEntry[]
   pledges              Pledge[]
+  bankConfirmations    BankConfirmation[]
 
   @@unique([email])
   @@map("user")
@@ -240,9 +241,9 @@ enum RecipientType {
 
 /// The bank details of an organization that receives or pays out the money of a school.
 model RecipientEntity {
-  id                     String        @id @default(cuid())
+  id                     String             @id @default(cuid())
   schoolId               String
-  school                 School        @relation(fields: [schoolId], references: [id])
+  school                 School             @relation(fields: [schoolId], references: [id])
   type                   RecipientType
   legalName              String
   identificationCode     String
@@ -255,14 +256,15 @@ model RecipientEntity {
   /// `{code}` stands for the reference code of a donation.
   paymentPurposeTemplate String
   /// Grows with every change of the details. The operator verifies one revision, not the row.
-  revision               Int           @default(1)
+  revision               Int                @default(1)
   /// Every change of the details empties it.
   verifiedAt             DateTime?
   verifiedById           String?
-  verifiedBy             User?         @relation(fields: [verifiedById], references: [id])
-  createdAt              DateTime      @default(now())
-  receivingRounds        Round[]       @relation("RoundRecipient")
-  disbursingRounds       Round[]       @relation("RoundDisburser")
+  verifiedBy             User?              @relation(fields: [verifiedById], references: [id])
+  createdAt              DateTime           @default(now())
+  receivingRounds        Round[]            @relation("RoundRecipient")
+  disbursingRounds       Round[]            @relation("RoundDisburser")
+  bankConfirmations      BankConfirmation[]
 
   @@index([schoolId])
   @@map("recipient_entity")
@@ -337,6 +339,7 @@ model Round {
   ledgerEntries          LedgerEntry[]      @relation("LedgerRound")
   carriedEntries         LedgerEntry[]      @relation("LedgerSourceRound")
   pledges                Pledge[]
+  bankConfirmations      BankConfirmation[]
 
   @@unique([programId, number])
   @@map("round")
@@ -356,33 +359,61 @@ enum PaymentMethod {
 /// A promise of a donor to transfer money to the recipient of a round. It is not money yet: only a
 /// confirmed transfer is written to the ledger.
 model Pledge {
-  id                   String        @id @default(cuid())
+  id                   String             @id @default(cuid())
   roundId              String
-  round                Round         @relation(fields: [roundId], references: [id], onDelete: Restrict)
+  round                Round              @relation(fields: [roundId], references: [id], onDelete: Restrict)
   /// What the donor writes in the purpose of the transfer, such as `FSV-7K3Q`.
-  referenceCode        String        @unique
+  referenceCode        String             @unique
   /// What was promised. The transfer can be different.
   amountTetri          BigInt
-  method               PaymentMethod @default(BANK_TRANSFER)
+  method               PaymentMethod      @default(BANK_TRANSFER)
   /// Null for a guest.
   donorUserId          String?
-  donorUser            User?         @relation(fields: [donorUserId], references: [id])
+  donorUser            User?              @relation(fields: [donorUserId], references: [id])
   /// Trimmed and in lower case.
   donorEmail           String
   /// Null when the donor is anonymous in public.
   publicName           String?
-  status               PledgeStatus  @default(PENDING)
+  status               PledgeStatus       @default(PENDING)
   /// SHA-256 of the token in the link of the donor.
-  statusToken          String        @unique
+  statusToken          String             @unique
   /// The key of the request that created it, so that a repeated request finds it.
-  idempotencyKey       String        @unique
+  idempotencyKey       String             @unique
   expiresAt            DateTime
   /// The reminder is sent once.
   expiryReminderSentAt DateTime?
-  createdAt            DateTime      @default(now())
+  createdAt            DateTime           @default(now())
   ledgerEntries        LedgerEntry[]
+  bankConfirmations    BankConfirmation[]
 
   @@map("pledge")
+}
+
+/// A transfer that the accountant found in the bank statement. A pledge has at most one that is not
+/// reversed. Also a partial unique index: a transfer is confirmed once.
+model BankConfirmation {
+  id                 String          @id @default(cuid())
+  pledgeId           String
+  pledge             Pledge          @relation(fields: [pledgeId], references: [id], onDelete: Restrict)
+  roundId            String
+  round              Round           @relation(fields: [roundId], references: [id], onDelete: Restrict)
+  /// What the accountant entered. Pages show the ledger, which also has the corrections.
+  receivedTetri      BigInt
+  /// The start of a day in Tbilisi.
+  bankDate           DateTime
+  /// The ID of the transaction in the bank statement.
+  bankTransactionRef String
+  /// Whose account the money came to.
+  recipientId        String
+  recipient          RecipientEntity @relation(fields: [recipientId], references: [id], onDelete: Restrict)
+  confirmedById      String
+  confirmedBy        User            @relation(fields: [confirmedById], references: [id], onDelete: Restrict)
+  createdAt          DateTime        @default(now())
+  /// Set when a correction takes back the whole amount. The row stays.
+  reversedAt         DateTime?
+
+  @@index([pledgeId])
+  @@map("bank_confirmation")
 }
 
 /// What each type means, its sign and its origin: §7.1 of the technical design.

@@ -4,8 +4,11 @@ import { z } from "zod";
 const TBILISI_OFFSET = "+04:00";
 const TBILISI_OFFSET_MS = 4 * 60 * 60 * 1000;
 
-/** Also refuses a half-typed year, such as `0202`. */
-const daySchema = z.iso.date().check(z.regex(/^2/));
+/**
+ * Also refuses a half-typed year, such as `0202`. Not with a second pattern: the API client would
+ * lose the type of the field.
+ */
+const daySchema = z.iso.date().refine((day) => day.startsWith("2"));
 
 function dayOf(moment: Date): string {
   return new Date(moment.getTime() + TBILISI_OFFSET_MS).toISOString().slice(0, 10);
