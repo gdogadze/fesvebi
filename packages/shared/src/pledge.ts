@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { positiveTetriCodec, tetriCodec } from "./money.js";
+import { pageSchema } from "./pagination.js";
 import { PAYMENT_CODE_PLACEHOLDER, recipientEntityDetailSchema } from "./recipient.js";
+import { publicRoundSchema } from "./rounds/public-round.js";
 
 const CODE_PREFIX = "FSV-";
 const CODE_LENGTH = 4;
@@ -55,6 +57,43 @@ export const pledgeCreatedResponseSchema = z.object({
   transferInstructions: transferInstructionsSchema,
 });
 
+export const pledgeStatusSchema = z.enum(["PENDING", "CONFIRMED", "EXPIRED", "CANCELLED"]);
+export type PledgeStatus = z.infer<typeof pledgeStatusSchema>;
+
+const roundShape = publicRoundSchema.shape;
+
+/** What the donor sees of a pledge everywhere. Never the email: the link can reach other people. */
+const donorPledgeSchema = pledgeCreatedResponseSchema
+  .pick({ referenceCode: true, amountTetri: true, expiresAt: true })
+  .extend({
+    status: pledgeStatusSchema,
+    createdAt: z.iso.datetime(),
+    round: publicRoundSchema
+      .pick({ id: true, number: true })
+      .extend({ program: roundShape.program.pick({ title: true }) }),
+    school: roundShape.school.pick({ name: true, slug: true }),
+  });
+
+/** `t` is the token from the link of the donor. */
+export const pledgeStatusQuerySchema = z.object({ t: z.string() });
+
+/** The page of one pledge. */
+export const pledgeStatusResponseSchema = donorPledgeSchema.extend({
+  round: donorPledgeSchema.shape.round.extend({
+    /** The transfer has to come before it too: `transferDeadline`. */
+    fundraisingEndsAt: roundShape.fundraisingEndsAt,
+    recipient: roundShape.recipient,
+  }),
+  /** Only while the pledge is `PENDING`, and `null` while the bank details are not verified. */
+  transferInstructions: transferInstructionsSchema.nullable(),
+});
+export type PledgeStatusResponse = z.infer<typeof pledgeStatusResponseSchema>;
+
+/** The pledges of the signed-in donor. */
+export const myPledgePageSchema = pageSchema(
+  donorPledgeSchema.extend({ statusUrl: pledgeCreatedResponseSchema.shape.statusUrl }),
+);
+
 type BankDetails = Omit<TransferInstructions, "purpose"> & { paymentPurposeTemplate: string };
 
 /** Where the donor sends the money, and with which text. */
@@ -76,3 +115,6 @@ export function transferDeadline(expiresAt: Date, fundraisingEndsAt: Date): Date
 
 /** The error code when the round does not collect money now. */
 export const ROUND_NOT_ACCEPTING_PLEDGES = "ROUND_NOT_ACCEPTING_PLEDGES";
+
+/** The error code of an unknown reference code and of a wrong token: nobody learns which it is. */
+export const PLEDGE_NOT_FOUND = "PLEDGE_NOT_FOUND";

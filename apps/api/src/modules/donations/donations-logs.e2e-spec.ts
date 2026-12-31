@@ -68,12 +68,20 @@ it("logs pledges and their failures without the donor, the token and the account
   await vi.waitFor(() => expect(logged()).toContain("Email sent"));
 
   const { statusUrl } = response.body as { statusUrl: string };
-  const token = new URL(statusUrl).searchParams.get("t") ?? "";
+  const { pathname, searchParams } = new URL(statusUrl);
+  const token = searchParams.get("t") ?? "";
+  const openStatus = () =>
+    request(test.app.getHttpServer()).get(`/api/v1${pathname}`).query({ t: token });
+  await openStatus().expect(200);
+  await test.prisma.$executeRawUnsafe(`ALTER TABLE "pledge" RENAME TO "pledge_away"`);
+  await openStatus().expect(500);
+  await test.prisma.$executeRawUnsafe(`ALTER TABLE "pledge_away" RENAME TO "pledge"`);
   const { statusToken } = await test.prisma.pledge.findFirstOrThrow({
     orderBy: { createdAt: "desc" },
   });
   const output = logged();
   expect(output).toContain(`"path":"/api/v1/rounds/${id}/pledges"`);
+  expect(output).toContain(`"path":"/api/v1${pathname}"`);
   expect(output).toContain('"context":"AllExceptionsFilter"');
   expect(token).not.toBe("");
   for (const value of [...Object.values(DONOR), token, statusToken, iban]) {

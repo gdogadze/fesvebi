@@ -64,6 +64,103 @@ export const DonationsCreateResponse = zod.object({
 })
 
 
+export const myPledgesListQueryCursorMin = 1;
+
+export const myPledgesListQueryLimitDefault = 20;
+export const myPledgesListQueryLimitMin = 1;
+export const myPledgesListQueryLimitMax = 100;
+
+
+
+export const MyPledgesListQueryParams = zod.object({
+  "cursor": zod.string().min(myPledgesListQueryCursorMin).optional(),
+  "limit": zod.int().min(myPledgesListQueryLimitMin).max(myPledgesListQueryLimitMax).default(myPledgesListQueryLimitDefault)
+})
+
+export const myPledgesListResponseItemsItemReferenceCodeRegExp = new RegExp('^FSV-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$');
+export const myPledgesListResponseItemsItemAmountTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const myPledgesListResponseItemsItemExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const myPledgesListResponseItemsItemCreatedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const myPledgesListResponseItemsItemRoundNumberMin = -9007199254740991;
+export const myPledgesListResponseItemsItemRoundNumberMax = 9007199254740991;
+
+
+
+export const MyPledgesListResponse = zod.object({
+  "items": zod.array(zod.object({
+  "referenceCode": zod.string().regex(myPledgesListResponseItemsItemReferenceCodeRegExp),
+  "amountTetri": zod.string().regex(myPledgesListResponseItemsItemAmountTetriRegExp),
+  "expiresAt": zod.iso.datetime({"offset":true}).regex(myPledgesListResponseItemsItemExpiresAtRegExp),
+  "status": zod.enum(['PENDING', 'CONFIRMED', 'EXPIRED', 'CANCELLED']),
+  "createdAt": zod.iso.datetime({"offset":true}).regex(myPledgesListResponseItemsItemCreatedAtRegExp),
+  "round": zod.object({
+  "id": zod.string(),
+  "number": zod.int().min(myPledgesListResponseItemsItemRoundNumberMin).max(myPledgesListResponseItemsItemRoundNumberMax),
+  "program": zod.object({
+  "title": zod.string()
+})
+}),
+  "school": zod.object({
+  "name": zod.string(),
+  "slug": zod.string()
+}),
+  "statusUrl": zod.url()
+})),
+  "nextCursor": zod.string().nullable()
+})
+
+
+export const PledgesFindParams = zod.object({
+  "code": zod.string()
+})
+
+export const PledgesFindQueryParams = zod.object({
+  "t": zod.string()
+})
+
+export const pledgesFindResponseReferenceCodeRegExp = new RegExp('^FSV-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$');
+export const pledgesFindResponseAmountTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const pledgesFindResponseExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const pledgesFindResponseCreatedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const pledgesFindResponseRoundNumberMin = -9007199254740991;
+export const pledgesFindResponseRoundNumberMax = 9007199254740991;
+
+export const pledgesFindResponseRoundFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const pledgesFindResponseRoundFundraisingEndsAtTwoRegExp = new RegExp('^2');
+
+
+export const PledgesFindResponse = zod.object({
+  "referenceCode": zod.string().regex(pledgesFindResponseReferenceCodeRegExp),
+  "amountTetri": zod.string().regex(pledgesFindResponseAmountTetriRegExp),
+  "expiresAt": zod.iso.datetime({"offset":true}).regex(pledgesFindResponseExpiresAtRegExp),
+  "status": zod.enum(['PENDING', 'CONFIRMED', 'EXPIRED', 'CANCELLED']),
+  "createdAt": zod.iso.datetime({"offset":true}).regex(pledgesFindResponseCreatedAtRegExp),
+  "round": zod.object({
+  "id": zod.string(),
+  "number": zod.int().min(pledgesFindResponseRoundNumberMin).max(pledgesFindResponseRoundNumberMax),
+  "program": zod.object({
+  "title": zod.string()
+}),
+  "fundraisingEndsAt": zod.string().regex(pledgesFindResponseRoundFundraisingEndsAtOneRegExp).and(zod.string().regex(pledgesFindResponseRoundFundraisingEndsAtTwoRegExp)).nullable(),
+  "recipient": zod.object({
+  "legalName": zod.string(),
+  "type": zod.enum(['SCHOOL', 'PARTNER'])
+}).nullable()
+}),
+  "school": zod.object({
+  "name": zod.string(),
+  "slug": zod.string()
+}),
+  "transferInstructions": zod.object({
+  "accountHolder": zod.string(),
+  "iban": zod.string(),
+  "bankName": zod.string(),
+  "treasuryCode": zod.string().nullable(),
+  "purpose": zod.string()
+}).nullable()
+})
+
+
 export const operatorRoundsListQueryCursorMin = 1;
 
 export const operatorRoundsListQueryLimitDefault = 20;

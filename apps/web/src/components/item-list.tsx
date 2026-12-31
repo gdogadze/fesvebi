@@ -131,8 +131,11 @@ export function ItemList<Item extends { id: string }>({
   );
 }
 
-/** Moves the focus from "show more", which may be gone, to the first item that it added. */
-function useFocusOnNewItem(count: number) {
+/**
+ * Moves the focus from "show more", which may be gone, to the first item that it added: to its
+ * button, or to the item itself when it has none.
+ */
+export function useFocusOnNewItem(count: number) {
   const listRef = useRef<HTMLUListElement>(null);
   const showMoreRef = useRef<HTMLButtonElement>(null);
   const firstNewRef = useRef<number | null>(null);
@@ -143,7 +146,8 @@ function useFocusOnNewItem(count: number) {
     firstNewRef.current = null;
     // Not when the user has gone on to something else meanwhile.
     if ([document.body, showMoreRef.current].includes(document.activeElement as HTMLElement)) {
-      listRef.current?.querySelectorAll("button")[firstNew]?.focus();
+      const item = listRef.current?.querySelectorAll("li")[firstNew];
+      (item?.querySelector("button") ?? item)?.focus();
     }
   }, [count]);
 

@@ -2,21 +2,31 @@ import { randomInt } from "node:crypto";
 import { IDEMPOTENCY_KEY_REUSED } from "@fesvebi/shared/idempotency";
 import {
   generateReferenceCode,
+  PLEDGE_NOT_FOUND,
   type TransferInstructions,
   transferInstructionsOf,
 } from "@fesvebi/shared/pledge";
 import { RECIPIENT_NOT_VERIFIED } from "@fesvebi/shared/recipient";
-import { ConflictException, Inject, Injectable } from "@nestjs/common";
+import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { ENV } from "../../common/config/config.module";
 import type { Env } from "../../common/config/env";
 import { isUniqueViolation } from "../../common/errors/is-unique-violation";
+import { newestFirst, toPage } from "../../common/pagination";
+import { PrismaService } from "../../common/prisma.service";
 import { type DomainEvent, TransactionService } from "../../common/transaction.service";
 import type { Pledge, Prisma } from "../../generated/prisma/client";
 import { RoundsService } from "../rounds/rounds.service";
-import { hashStatusToken, statusTokenOf } from "./status-token";
+import type { MyPledgesQueryDto } from "./dto/pledge.dto";
+import { hashStatusToken, isStatusToken, statusTokenOf } from "./status-token";
 
 /** A taken code is rare, so several in a row mean that something else is wrong. */
 const MAX_ATTEMPTS = 5;
+
+/** The round and the school as the donor sees them. */
+const WITH_ROUND = {
+  round: { include: { recipient: true, program: { include: { school: true } } } },
+} satisfies Prisma.PledgeInclude;
+type PledgeWithRound = Prisma.PledgeGetPayload<{ include: typeof WITH_ROUND }>;
 
 type NewPledge = Pick<
   Pledge,
@@ -41,6 +51,7 @@ interface PledgeCreated extends DomainEvent {
 export class DonationsService {
   constructor(
     @Inject(ENV) private readonly env: Env,
+    private readonly prisma: PrismaService,
     private readonly transactions: TransactionService,
     private readonly rounds: RoundsService,
   ) {}
@@ -59,6 +70,57 @@ export class DonationsService {
         if (!isUniqueViolation(error) || attempt === MAX_ATTEMPTS) throw error;
       }
     }
+  }
+
+  /** For the link of the donor. A wrong token gets the same answer as a code that nobody has. */
+  async findByToken(referenceCode: string, token: string) {
+    // Without the round, whose queries would make the answer for an existing code slower.
+    const found = await this.prisma.pledge.findUnique({
+      where: { referenceCode },
+      select: { statusToken: true },
+    });
+    if (!found || !isStatusToken(token, found.statusToken)) {
+      throw new NotFoundException({ code: PLEDGE_NOT_FOUND });
+    }
+    const pledge = await this.prisma.pledge.findUniqueOrThrow({
+      where: { referenceCode },
+      include: WITH_ROUND,
+    });
+    const { fundraisingEndsAt, recipient } = pledge.round;
+    const described = describeForDonor(pledge);
+    return {
+      ...described,
+      round: {
+        ...described.round,
+        fundraisingEndsAt,
+        recipient: recipient && { legalName: recipient.legalName, type: recipient.type },
+      },
+      transferInstructions:
+        pledge.status === "PENDING" && recipient?.verifiedAt
+          ? transferInstructionsOf(recipient, referenceCode)
+          : null,
+    };
+  }
+
+  /** The newest pledge first. */
+  async listOfDonor(donorUserId: string, page: MyPledgesQueryDto) {
+    const rows = await this.prisma.pledge.findMany({
+      where: { donorUserId },
+      include: WITH_ROUND,
+      ...newestFirst(page),
+    });
+    return toPage(rows, page.limit, (pledge) => ({
+      ...describeForDonor(pledge),
+      statusUrl: this.statusUrlOf(pledge),
+    }));
+  }
+
+  /** Call it only when the user has proved that the address is theirs. */
+  async attachGuestPledges(donorUserId: string, email: string): Promise<void> {
+    await this.prisma.pledge.updateMany({
+      where: { donorEmail: email.toLowerCase(), donorUserId: null },
+      data: { donorUserId },
+    });
   }
 
   private findOrCreate(request: NewPledge): Promise<PledgeWithInstructions> {
@@ -108,6 +170,20 @@ export class DonationsService {
   private statusTokenOf({ idempotencyKey }: Pick<Pledge, "idempotencyKey">): string {
     return statusTokenOf(idempotencyKey, this.env.BETTER_AUTH_SECRET);
   }
+}
+
+function describeForDonor({ round, ...pledge }: PledgeWithRound) {
+  const { referenceCode, status, amountTetri, expiresAt, createdAt } = pledge;
+  const { program } = round;
+  return {
+    referenceCode,
+    status,
+    amountTetri,
+    expiresAt: expiresAt.toISOString(),
+    createdAt: createdAt.toISOString(),
+    round: { id: round.id, number: round.number, program: { title: program.title } },
+    school: { name: program.school.name, slug: program.school.slug },
+  };
 }
 
 async function findExisting(

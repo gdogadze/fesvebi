@@ -1,6 +1,10 @@
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
+import { createPledge } from "../../../test/factories/pledge.factory";
+import { createProgram } from "../../../test/factories/program.factory";
+import { createRound } from "../../../test/factories/round.factory";
+import { createSchool } from "../../../test/factories/school.factory";
 import { cookieHeader, lastMagicLink, setCookies, signIn } from "../../../test/sign-in";
 import { AuthService } from "./auth.service";
 
@@ -295,6 +299,11 @@ describe("Google", () => {
         picture: "https://example.com/picture.png",
       });
 
+      const { id: schoolId } = await createSchool(app.prisma);
+      const { id: programId } = await createProgram(app.prisma, { schoolId });
+      const { id: roundId } = await createRound(app.prisma, { programId });
+      await createPledge(app.prisma, { roundId, donorEmail: "google@example.com" });
+
       const state = google.searchParams.get("state");
       const response = await http(app)
         .get(`/api/auth/callback/google?code=test-code&state=${state}`)
@@ -305,6 +314,8 @@ describe("Google", () => {
       const session = await getSession(cookieHeader(response), app);
       expect(session.body).toMatchObject({ user: { email: "google@example.com" } });
       const user = await app.prisma.user.findFirstOrThrow({ include: { accounts: true } });
+      // What the donor pledged as a guest belongs to the new account.
+      expect((await app.prisma.pledge.findFirstOrThrow()).donorUserId).toBe(user.id);
       expect(user).toMatchObject({
         name: "",
         image: null,

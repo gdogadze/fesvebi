@@ -24,15 +24,14 @@ export function resetPasswordLink({ BETTER_AUTH_URL }: Env, url: string, token: 
 }
 
 /**
- * Whoever set a password through the link owns the mailbox, so the address is confirmed too. Like
- * after a sign-in link, nothing that was attached before this proof may stay: somebody else could
- * have registered the address.
+ * For an address that is not confirmed yet. Whoever set a password through the link owns the
+ * mailbox, so the address is confirmed too. Like after a sign-in link, nothing that was attached
+ * before this proof may stay: somebody else could have registered the address.
  */
 export async function confirmEmailAfterReset(
   prisma: PrismaClient,
-  { id, emailVerified }: { id: string; emailVerified: boolean },
+  { id }: { id: string },
 ): Promise<void> {
-  if (emailVerified) return;
   await prisma.$transaction([
     prisma.account.deleteMany({ where: { userId: id, providerId: { not: "credential" } } }),
     prisma.user.update({ where: { id }, data: { emailVerified: true } }),

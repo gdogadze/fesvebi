@@ -42,7 +42,9 @@ export function DonatePanel({ round }: { round: PublicRound }) {
   const [pledge, setPledge] = useState<PledgeCreatedDto | null>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
 
-  if (pledge) return <TransferInstructions round={round} pledge={pledge} />;
+  if (pledge) {
+    return <TransferInstructions round={round} pledge={pledge} statusUrl={pledge.statusUrl} />;
+  }
 
   // The page is cached, so the API can refuse although the round was open.
   if (refusal || !round.pledgeAllowed) {

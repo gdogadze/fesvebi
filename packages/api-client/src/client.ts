@@ -71,6 +71,133 @@ export interface PledgeCreatedDto {
   transferInstructions: PledgeCreatedDtoTransferInstructions;
 }
 
+export type MyPledgePageDtoItemsItemStatus = typeof MyPledgePageDtoItemsItemStatus[keyof typeof MyPledgePageDtoItemsItemStatus];
+
+
+export const MyPledgePageDtoItemsItemStatus = {
+  PENDING: 'PENDING',
+  CONFIRMED: 'CONFIRMED',
+  EXPIRED: 'EXPIRED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type MyPledgePageDtoItemsItemRoundProgram = {
+  title: string;
+};
+
+export type MyPledgePageDtoItemsItemRound = {
+  id: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  number: number;
+  program: MyPledgePageDtoItemsItemRoundProgram;
+};
+
+export type MyPledgePageDtoItemsItemSchool = {
+  name: string;
+  slug: string;
+};
+
+export type MyPledgePageDtoItemsItem = {
+  /** @pattern ^FSV-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$ */
+  referenceCode: string;
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  amountTetri: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  expiresAt: string;
+  status: MyPledgePageDtoItemsItemStatus;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  round: MyPledgePageDtoItemsItemRound;
+  school: MyPledgePageDtoItemsItemSchool;
+  statusUrl: string;
+};
+
+export interface MyPledgePageDto {
+  items: MyPledgePageDtoItemsItem[];
+  /** @nullable */
+  nextCursor: string | null;
+}
+
+export type PledgeStatusDtoStatus = typeof PledgeStatusDtoStatus[keyof typeof PledgeStatusDtoStatus];
+
+
+export const PledgeStatusDtoStatus = {
+  PENDING: 'PENDING',
+  CONFIRMED: 'CONFIRMED',
+  EXPIRED: 'EXPIRED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type PledgeStatusDtoRoundProgram = {
+  title: string;
+};
+
+export type PledgeStatusDtoRoundRecipientType = typeof PledgeStatusDtoRoundRecipientType[keyof typeof PledgeStatusDtoRoundRecipientType];
+
+
+export const PledgeStatusDtoRoundRecipientType = {
+  SCHOOL: 'SCHOOL',
+  PARTNER: 'PARTNER',
+} as const;
+
+/**
+ * @nullable
+ */
+export type PledgeStatusDtoRoundRecipient = {
+  legalName: string;
+  type: PledgeStatusDtoRoundRecipientType;
+} | null;
+
+export type PledgeStatusDtoRound = {
+  id: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  number: number;
+  program: PledgeStatusDtoRoundProgram;
+  /** @nullable */
+  fundraisingEndsAt: string | null;
+  /** @nullable */
+  recipient: PledgeStatusDtoRoundRecipient;
+};
+
+export type PledgeStatusDtoSchool = {
+  name: string;
+  slug: string;
+};
+
+/**
+ * @nullable
+ */
+export type PledgeStatusDtoTransferInstructions = {
+  accountHolder: string;
+  iban: string;
+  bankName: string;
+  /** @nullable */
+  treasuryCode: string | null;
+  purpose: string;
+} | null;
+
+export interface PledgeStatusDto {
+  /** @pattern ^FSV-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$ */
+  referenceCode: string;
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  amountTetri: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  expiresAt: string;
+  status: PledgeStatusDtoStatus;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  round: PledgeStatusDtoRound;
+  school: PledgeStatusDtoSchool;
+  /** @nullable */
+  transferInstructions: PledgeStatusDtoTransferInstructions;
+}
+
 export type OperatorRoundPageDtoItemsItemStatus = typeof OperatorRoundPageDtoItemsItemStatus[keyof typeof OperatorRoundPageDtoItemsItemStatus];
 
 
@@ -1305,6 +1432,20 @@ export type InvitationsFindParams = {
   token: string;
 };
 
+export type MyPledgesListParams = {
+  /** @minLength 1 */
+  cursor?: string;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+};
+
+export type PledgesFindParams = {
+  t: string;
+};
+
 export type OperatorRoundsListParams = {
   /** @minLength 1 */
   cursor?: string;
@@ -1632,6 +1773,252 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
       > => {
       return useMutation(getDonationsCreateMutationOptions(options), queryClient);
     }
+
+export const getMyPledgesListUrl = (params?: MyPledgesListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/me/pledges?${stringifiedParams}` : `/api/v1/me/pledges`
+}
+
+export const myPledgesList = async (params?: MyPledgesListParams, options?: RequestInit): Promise<MyPledgePageDto> => {
+
+  const res = await fetch(getMyPledgesListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: MyPledgePageDto = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getMyPledgesListQueryKey = (params?: MyPledgesListParams,) => {
+    const queryKey = [
+    `/api/v1/me/pledges`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof myPledgesList>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getMyPledgesListQueryOptions = <TData = Awaited<ReturnType<typeof myPledgesList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(params?: MyPledgesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof myPledgesList>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMyPledgesListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof myPledgesList>>> = ({ signal }) => myPledgesList(params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof myPledgesList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myPledgesList>>, TError> }
+}
+
+export type MyPledgesListQueryResult = NonNullable<Awaited<ReturnType<typeof myPledgesList>>>
+export type MyPledgesListQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useMyPledgesList<TData = Awaited<ReturnType<typeof myPledgesList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params: undefined |  MyPledgesListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof myPledgesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof myPledgesList>>,
+          TError,
+          Awaited<ReturnType<typeof myPledgesList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myPledgesList>>, TError> }
+export function useMyPledgesList<TData = Awaited<ReturnType<typeof myPledgesList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: MyPledgesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof myPledgesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof myPledgesList>>,
+          TError,
+          Awaited<ReturnType<typeof myPledgesList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myPledgesList>>, TError> }
+export function useMyPledgesList<TData = Awaited<ReturnType<typeof myPledgesList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: MyPledgesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof myPledgesList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myPledgesList>>, TError> }
+export function useMyPledgesList<TData = Awaited<ReturnType<typeof myPledgesList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ params?: MyPledgesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof myPledgesList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myPledgesList>>, TError> } {
+
+  const queryOptions = getMyPledgesListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myPledgesList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPledgesFindUrl = (code: string,
+    params: PledgesFindParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/pledges/${code}?${stringifiedParams}` : `/api/v1/pledges/${code}`
+}
+
+export const pledgesFind = async (code: string,
+    params: PledgesFindParams, options?: RequestInit): Promise<PledgeStatusDto> => {
+
+  const res = await fetch(getPledgesFindUrl(code,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: PledgeStatusDto = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getPledgesFindQueryKey = (code: string,
+    params?: PledgesFindParams,) => {
+    const queryKey = [
+    `/api/v1/pledges/${code}`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof pledgesFind>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getPledgesFindQueryOptions = <TData = Awaited<ReturnType<typeof pledgesFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(code: string,
+    params: PledgesFindParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pledgesFind>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPledgesFindQueryKey(code,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof pledgesFind>>> = ({ signal }) => pledgesFind(code,params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: code !== null && code !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pledgesFind>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof pledgesFind>>, TError> }
+}
+
+export type PledgesFindQueryResult = NonNullable<Awaited<ReturnType<typeof pledgesFind>>>
+export type PledgesFindQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function usePledgesFind<TData = Awaited<ReturnType<typeof pledgesFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ code: string,
+    params: PledgesFindParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pledgesFind>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof pledgesFind>>,
+          TError,
+          Awaited<ReturnType<typeof pledgesFind>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof pledgesFind>>, TError> }
+export function usePledgesFind<TData = Awaited<ReturnType<typeof pledgesFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ code: string,
+    params: PledgesFindParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pledgesFind>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof pledgesFind>>,
+          TError,
+          Awaited<ReturnType<typeof pledgesFind>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof pledgesFind>>, TError> }
+export function usePledgesFind<TData = Awaited<ReturnType<typeof pledgesFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ code: string,
+    params: PledgesFindParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pledgesFind>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof pledgesFind>>, TError> }
+export function usePledgesFind<TData = Awaited<ReturnType<typeof pledgesFind>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ code: string,
+    params: PledgesFindParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pledgesFind>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof pledgesFind>>, TError> } {
+
+  const queryOptions = getPledgesFindQueryOptions(code,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof pledgesFind>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getOperatorRoundsListUrl = (params?: OperatorRoundsListParams,) => {
   const normalizedParams = new URLSearchParams();

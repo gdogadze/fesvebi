@@ -1,4 +1,4 @@
-import { createHash, createHmac } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * The secret in the link of a guest. The database holds only its hash, yet a repeated request has
@@ -13,4 +13,9 @@ export function statusTokenOf(idempotencyKey: string, secret: string): string {
 
 export function hashStatusToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
+}
+
+/** Takes the same time wherever the hashes differ. They always have the same length. */
+export function isStatusToken(token: string, storedHash: string): boolean {
+  return timingSafeEqual(Buffer.from(hashStatusToken(token)), Buffer.from(storedHash));
 }

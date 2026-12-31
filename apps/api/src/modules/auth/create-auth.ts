@@ -9,6 +9,7 @@ import type { Env } from "../../common/config/env";
 import { PlatformRole, SchoolRole } from "../../generated/prisma/enums";
 import type { PrismaClient } from "../../generated/prisma/client";
 import type { AuditService } from "../audit/audit.service";
+import type { DonationsService } from "../donations/donations.service";
 import type { MailService } from "../notifications/mail.service";
 import { auditAcceptance, exposeTransactions } from "./audit-acceptance";
 import { INVITATION_HOURS, invitationEmail } from "./invitation-email";
@@ -32,12 +33,28 @@ const RESET_LINK_MINUTES = 60;
  */
 const DISABLED_ACCOUNT_PATHS = ["/link-social", "/update-user"];
 
+interface ConfirmableUser {
+  id: string;
+  email: string;
+  emailVerified: boolean;
+}
+
 /** Google is only asked who the user is. Its tokens are never used, so none is stored. */
 const NO_TOKENS = { accessToken: null, refreshToken: null, idToken: null };
 
 export type Auth = ReturnType<typeof createAuth>;
 
-export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, audit: AuditService) {
+export function createAuth(
+  env: Env,
+  prisma: PrismaClient,
+  mail: MailService,
+  audit: AuditService,
+  donations: DonationsService,
+) {
+  /** Gives a donor the pledges they made as a guest, once the address is known to be theirs. */
+  const attachPledges = async ({ id, email, emailVerified }: ConfirmableUser): Promise<void> => {
+    if (emailVerified) await donations.attachGuestPledges(id, email);
+  };
   const logger = new Logger("BetterAuth");
   const passwordAttempts = new PasswordAttempts();
   return betterAuth({
@@ -123,7 +140,11 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, au
         });
         return Promise.resolve();
       },
-      onPasswordReset: ({ user }) => confirmEmailAfterReset(prisma, user),
+      onPasswordReset: async ({ user }) => {
+        if (user.emailVerified) return;
+        await confirmEmailAfterReset(prisma, user);
+        await attachPledges({ ...user, emailVerified: true });
+      },
     },
     emailVerification: {
       expiresIn: CONFIRMATION_LINK_HOURS * 60 * 60,
@@ -149,7 +170,12 @@ export function createAuth(env: Env, prisma: PrismaClient, mail: MailService, au
         create: {
           // Of a user only the email is kept (design doc §15).
           before: () => Promise.resolve({ data: { name: "", image: null } }),
+          // A sign-in link or Google: the address is confirmed from the start.
+          after: attachPledges,
         },
+        // A password: the address is confirmed later, by the link in the email. Other updates of a
+        // confirmed user also come here, and attaching again does no harm.
+        update: { after: attachPledges },
       },
       session: {
         create: {
