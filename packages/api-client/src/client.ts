@@ -519,6 +519,7 @@ export interface PublicRoundDto {
   recipient: PublicRoundDtoRecipient;
   /** @nullable */
   disburser: PublicRoundDtoDisburser;
+  recipientVerified: boolean;
   pledgeAllowed: boolean;
   termsLocked: boolean;
 }

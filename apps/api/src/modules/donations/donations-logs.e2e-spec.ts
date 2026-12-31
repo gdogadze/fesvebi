@@ -34,7 +34,10 @@ const logged = () => streamWrite.mock.results.map(({ value }) => String(value)).
 it("logs pledges and their failures without the donor, the token and the account", async () => {
   const { id: schoolId } = await createSchool(test.prisma);
   const { id: programId } = await createProgram(test.prisma, { schoolId });
-  const { id: recipientId, iban } = await createRecipient(test.prisma, { schoolId });
+  const { id: recipientId, iban } = await createRecipient(test.prisma, {
+    schoolId,
+    verifiedAt: new Date(),
+  });
   const { id } = await createRound(test.prisma, {
     programId,
     recipientId,

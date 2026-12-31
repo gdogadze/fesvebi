@@ -37,6 +37,7 @@ const round = publicRoundSchema.parse({
   school: { name: "სატესტო სკოლა", slug: "test-school", suspended: false },
   recipient: { legalName: "სატესტო მიმღები", type: "PARTNER" },
   disburser: { legalName: "სატესტო გამცემი", type: "PARTNER" },
+  recipientVerified: true,
   pledgeAllowed: true,
   termsLocked: false,
 });
@@ -263,20 +264,35 @@ describe("a round that takes no pledges", () => {
     );
   });
 
-  it.each(["ROUND_NOT_ACCEPTING_PLEDGES", "SCHOOL_SUSPENDED", "ROUND_NOT_FOUND"] as const)(
-    "takes the form away when the API answers %s",
-    async (code) => {
-      server.use(refuse(code));
-      await renderPanel();
-      fillIn();
+  it("says when it waits for the bank details to be verified", async () => {
+    await renderPanel({ pledgeAllowed: false, recipientVerified: false });
 
-      send();
+    expect(screen.getByText(errors.RECIPIENT_NOT_VERIFIED)).toBeTruthy();
+    expect(document.querySelector("form")).toBeNull();
+  });
 
-      expect(await screen.findByText(errors[code])).toBeTruthy();
-      expect(document.querySelector("form")).toBeNull();
-      expect(document.activeElement).toBe(screen.getByRole("heading", { name: text.closedTitle }));
-    },
-  );
+  it("does not blame the bank details when the fundraising is over", async () => {
+    await renderPanel({ status: "DISBURSING", pledgeAllowed: false, recipientVerified: false });
+
+    expect(screen.getByText(errors.ROUND_NOT_ACCEPTING_PLEDGES)).toBeTruthy();
+  });
+
+  it.each([
+    "ROUND_NOT_ACCEPTING_PLEDGES",
+    "RECIPIENT_NOT_VERIFIED",
+    "SCHOOL_SUSPENDED",
+    "ROUND_NOT_FOUND",
+  ] as const)("takes the form away when the API answers %s", async (code) => {
+    server.use(refuse(code));
+    await renderPanel();
+    fillIn();
+
+    send();
+
+    expect(await screen.findByText(errors[code])).toBeTruthy();
+    expect(document.querySelector("form")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: text.closedTitle }));
+  });
 });
 
 describe("the instructions", () => {

@@ -18,6 +18,7 @@ import { FakeTurnstileService } from "../../../test/fake-turnstile.service";
 import { sessionCookie } from "../../../test/session-cookie";
 import { Clock } from "../../common/clock";
 import type { Round, School } from "../../generated/prisma/client";
+import { RoundsService } from "../rounds/rounds.service";
 
 vi.mock(import("@fesvebi/shared/pledge"), async (importOriginal) => {
   const original = await importOriginal();
@@ -50,6 +51,7 @@ beforeEach(async () => {
       schoolId: school.id,
       accountHolder: "TEST-HOLDER",
       identificationCode: "111111111",
+      verifiedAt: NOW,
     })
   ).id;
   round = await createOpenRound();
@@ -102,6 +104,16 @@ const createdOf = (response: { body: unknown }) => response.body as Created;
 const stored = () => test.prisma.pledge.findMany();
 const lockedAt = async (id = round.id) =>
   (await test.prisma.round.findUniqueOrThrow({ where: { id } })).termsLockedAt;
+const NEW_IBAN = "GE30XX0000000000005678";
+/** What the school does by changing its bank details. */
+const changeAccount = () =>
+  test.prisma.recipientEntity.update({
+    where: { id: recipientId },
+    data: { iban: NEW_IBAN, verifiedAt: null },
+  });
+/** What the operator does after it. */
+const verifyAccount = () =>
+  test.prisma.recipientEntity.update({ where: { id: recipientId }, data: { verifiedAt: NOW } });
 const sentTo = (address: string) => test.mail.sent.filter(({ to }) => to === address);
 /** An address of its own for a test that looks at emails: those of other tests can come late. */
 const newAddress = () => `donor-${randomUUID()}@example.com`;
@@ -256,6 +268,38 @@ describe("a round that takes no pledges", () => {
     await test.prisma.school.update({ where: { id: school.id }, data: { status: "SUSPENDED" } });
     await expectRefusal(round.id, 403, "SCHOOL_SUSPENDED");
   });
+
+  it("refuses while the bank details are not verified, and accepts after the operator verifies them", async () => {
+    await changeAccount();
+    await expectRefusal(round.id, 409, "RECIPIENT_NOT_VERIFIED");
+
+    await verifyAccount();
+
+    const response = await pledge().expect(201);
+    expect(response.body).toMatchObject({ transferInstructions: { iban: NEW_IBAN } });
+  });
+});
+
+describe("bank details that change while a pledge is created", () => {
+  it("reach neither the answer nor the email", async () => {
+    const rounds = test.app.get(RoundsService);
+    const acceptPledge = rounds.acceptPledge.bind(rounds);
+    vi.spyOn(rounds, "acceptPledge").mockImplementation(async (...args) => {
+      const accepted = await acceptPledge(...args);
+      await changeAccount();
+      return accepted;
+    });
+    const donorEmail = newAddress();
+
+    const response = await pledge({ ...PLEDGE, donorEmail }).expect(201);
+
+    expect(response.body).toMatchObject({
+      transferInstructions: { iban: "GE57XX0000000000001234" },
+    });
+    const { html } = await receiveEmail(donorEmail);
+    expect(html).toContain("GE57 XX00 0000 0000 0012 34");
+    expect(html).not.toContain("5678");
+  });
 });
 
 describe("the terms of the round", () => {
@@ -323,6 +367,25 @@ describe("a repeated idempotency key", () => {
     await pledge({ ...PLEDGE, donorEmail: later }).expect(201);
     await receiveEmail(later);
     expect(sentTo(body.donorEmail)).toHaveLength(1);
+  });
+
+  it("shows no bank details that are not verified", async () => {
+    const key = randomUUID();
+    const first = createdOf(await pledge(PLEDGE, { key }).expect(201));
+    await changeAccount();
+
+    const refused = await pledge(PLEDGE, { key }).expect(409);
+
+    expect(refused.body).toMatchObject({ code: "RECIPIENT_NOT_VERIFIED" });
+    expect(refused.text).not.toMatch(/GE\d\d|TEST-HOLDER|FSV-/);
+    await verifyAccount();
+    const repeated = await pledge(PLEDGE, { key }).expect(201);
+    expect(repeated.body).toMatchObject({
+      referenceCode: first.referenceCode,
+      statusUrl: first.statusUrl,
+      transferInstructions: { iban: NEW_IBAN },
+    });
+    expect(await stored()).toHaveLength(1);
   });
 
   it("creates one pledge when the requests come at the same time", async () => {

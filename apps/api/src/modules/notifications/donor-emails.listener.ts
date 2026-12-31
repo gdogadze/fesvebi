@@ -1,4 +1,4 @@
-import { transferDeadline, transferInstructionsOf } from "@fesvebi/shared/pledge";
+import { transferDeadline, type TransferInstructions } from "@fesvebi/shared/pledge";
 import { Injectable } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
 import { PrismaService } from "../../common/prisma.service";
@@ -12,24 +12,35 @@ export class DonorEmailsListener {
     private readonly mail: MailService,
   ) {}
 
-  /** The link comes with the event, because the database has only the hash of its token. */
+  /**
+   * The link comes with the event, because the database has only the hash of its token. So do the
+   * instructions, because the bank details in the database can be newer and not verified.
+   */
   @OnEvent("pledge.created")
-  async onPledgeCreated(event: { pledgeId: string; statusUrl: string }): Promise<void> {
-    const { donorEmail, amountTetri, referenceCode, expiresAt, round } =
+  async onPledgeCreated({
+    pledgeId,
+    statusUrl,
+    instructions,
+  }: {
+    pledgeId: string;
+    statusUrl: string;
+    instructions: TransferInstructions;
+  }): Promise<void> {
+    const { donorEmail, amountTetri, expiresAt, round } =
       await this.prisma.pledge.findUniqueOrThrow({
-        where: { id: event.pledgeId },
-        include: { round: { include: { recipient: true } } },
+        where: { id: pledgeId },
+        include: { round: true },
       });
-    const { recipient, fundraisingEndsAt } = round;
-    if (!recipient || !fundraisingEndsAt) throw new Error("The round has incomplete terms");
+    const { fundraisingEndsAt } = round;
+    if (!fundraisingEndsAt) throw new Error("The round has incomplete terms");
     await this.mail.send({
       to: donorEmail,
       template: "pledgeCreated",
       props: {
         amountTetri,
-        instructions: transferInstructionsOf(recipient, referenceCode),
+        instructions,
         deadline: transferDeadline(expiresAt, fundraisingEndsAt),
-        statusUrl: event.statusUrl,
+        statusUrl,
       },
     });
   }

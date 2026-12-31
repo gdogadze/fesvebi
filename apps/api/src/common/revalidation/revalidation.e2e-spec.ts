@@ -186,6 +186,23 @@ describe("the operator", () => {
     for (const { tags } of received) expect(tags).toEqual([`school:${slug}`, `round:${round.id}`]);
   });
 
+  it("refreshes the page and the rounds by verifying the bank details, but not by repeating it", async () => {
+    const { id: schoolId, slug } = await createSchool(test.prisma);
+    const { id: programId } = await createProgram(test.prisma, { schoolId });
+    const { id: recipientId } = await createRecipient(test.prisma, { schoolId });
+    const round = await createRound(test.prisma, { programId, recipientId, status: "FUNDRAISING" });
+    const verify = () => operate("post", `recipients/${recipientId}/verify`, { revision: 1 });
+
+    await verify().expect(200);
+    await receive(1);
+    await verify().expect(200);
+    // A later change shows that the repeat sent nothing.
+    await operate("patch", `schools/${schoolId}`, { name: "ახალი სატესტო სახელი" }).expect(200);
+    await receive(2);
+
+    expect(received[0]?.tags).toEqual([`school:${slug}`, `round:${round.id}`]);
+  });
+
   it("refreshes the address of a new school, which may be cached as not found", async () => {
     const { id } = await createApplication(test.prisma);
 
@@ -201,7 +218,10 @@ describe("the first pledge", () => {
   it("refreshes the page of the round, which shows that the terms are frozen", async () => {
     const { id: schoolId } = await createSchool(test.prisma);
     const { id: programId } = await createProgram(test.prisma, { schoolId });
-    const { id: recipientId } = await createRecipient(test.prisma, { schoolId });
+    const { id: recipientId } = await createRecipient(test.prisma, {
+      schoolId,
+      verifiedAt: new Date(),
+    });
     const rounds = [1, 2].map((number) =>
       createRound(test.prisma, {
         programId,

@@ -33,6 +33,8 @@ export const publicRoundSchema = schoolRoundSchema
     school: z.object({ name: z.string(), slug: z.string(), suspended: z.boolean() }),
     recipient: publicRecipientSchema.nullable(),
     disburser: publicRecipientSchema.nullable(),
+    /** Whether the operator has verified the present bank details of the recipient. */
+    recipientVerified: z.boolean(),
     /** A hint for the page. The final check is made when a pledge is created. */
     pledgeAllowed: z.boolean(),
     /** The first pledge has frozen the terms. */

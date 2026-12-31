@@ -316,6 +316,7 @@ export const RoundsFindResponse = zod.object({
   "legalName": zod.string(),
   "type": zod.enum(['SCHOOL', 'PARTNER'])
 }).nullable(),
+  "recipientVerified": zod.boolean(),
   "pledgeAllowed": zod.boolean(),
   "termsLocked": zod.boolean()
 })

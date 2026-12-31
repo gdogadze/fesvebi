@@ -2,6 +2,7 @@
 
 import type { PledgeCreatedDto } from "@fesvebi/api-client";
 import { ROUND_NOT_ACCEPTING_PLEDGES } from "@fesvebi/shared/pledge";
+import { RECIPIENT_NOT_VERIFIED } from "@fesvebi/shared/recipient";
 import { type PublicRound, ROUND_NOT_FOUND } from "@fesvebi/shared/rounds/public-round";
 import { SCHOOL_SUSPENDED } from "@fesvebi/shared/school";
 import { useTranslations } from "next-intl";
@@ -13,13 +14,25 @@ import { PledgeForm } from "@/features/pledge/components/pledge-form";
 import { TransferInstructions } from "@/features/pledge/components/transfer-instructions";
 import { apiErrorCode } from "@/lib/api-error";
 
-const REFUSALS = [ROUND_NOT_ACCEPTING_PLEDGES, SCHOOL_SUSPENDED, ROUND_NOT_FOUND] as const;
+const REFUSALS = [
+  ROUND_NOT_ACCEPTING_PLEDGES,
+  RECIPIENT_NOT_VERIFIED,
+  SCHOOL_SUSPENDED,
+  ROUND_NOT_FOUND,
+] as const;
 type Refusal = (typeof REFUSALS)[number];
 
 /** Why the round takes no pledges, or `undefined` when the request failed for another reason. */
 function refusalOf(error: unknown): Refusal | undefined {
   const code = apiErrorCode(error);
   return REFUSALS.find((refusal) => refusal === code);
+}
+
+/** The same for a page that is opened when the round already takes none. */
+function closedReasonOf({ status, school, recipientVerified }: PublicRound): Refusal {
+  if (school.suspended) return SCHOOL_SUSPENDED;
+  const waitsForVerification = status === "FUNDRAISING" && !recipientVerified;
+  return waitsForVerification ? RECIPIENT_NOT_VERIFIED : ROUND_NOT_ACCEPTING_PLEDGES;
 }
 
 /** The screen `donate` and after it `donate-instructions`. */
@@ -33,14 +46,12 @@ export function DonatePanel({ round }: { round: PublicRound }) {
 
   // The page is cached, so the API can refuse although the round was open.
   if (refusal || !round.pledgeAllowed) {
-    const reason =
-      refusal ?? (round.school.suspended ? SCHOOL_SUSPENDED : ROUND_NOT_ACCEPTING_PLEDGES);
     return (
       <>
         <PageTitle key="closed" takesFocus={refusal !== null}>
           {t("closedTitle")}
         </PageTitle>
-        <Note variant="warning">{tErrors(reason)}</Note>
+        <Note variant="warning">{tErrors(refusal ?? closedReasonOf(round))}</Note>
         <TextLink href={`/rounds/${round.id}`}>{t("openRound")}</TextLink>
       </>
     );

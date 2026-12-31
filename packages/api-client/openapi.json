@@ -2266,6 +2266,9 @@
             ],
             "nullable": true
           },
+          "recipientVerified": {
+            "type": "boolean"
+          },
           "pledgeAllowed": {
             "type": "boolean"
           },
@@ -2294,6 +2297,7 @@
           "school",
           "recipient",
           "disburser",
+          "recipientVerified",
           "pledgeAllowed",
           "termsLocked"
         ]

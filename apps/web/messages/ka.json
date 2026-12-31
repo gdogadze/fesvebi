@@ -869,6 +869,7 @@
     "ROUND_TRANSITION_REASON_REQUIRED": "საჭიროა მიზეზის ან შენიშვნის დაწერა.",
     "ROUND_TRANSITION_NOT_AVAILABLE": "რაუნდის დახურვა ჯერ შეუძლებელია.",
     "ROUND_NOT_ACCEPTING_PLEDGES": "რაუნდი ახლა დონაციას არ იღებს.",
+    "RECIPIENT_NOT_VERIFIED": "მიმღების საბანკო რეკვიზიტები მოწმდება. დონაცია შემოწმების შემდეგ გაგრძელდება.",
     "ROUND_NOT_FOUND": "რაუნდი ვერ მოიძებნა."
   },
   "turnstile": {

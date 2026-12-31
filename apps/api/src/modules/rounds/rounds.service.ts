@@ -1,4 +1,5 @@
 import { ROUND_NOT_ACCEPTING_PLEDGES } from "@fesvebi/shared/pledge";
+import { RECIPIENT_NOT_VERIFIED } from "@fesvebi/shared/recipient";
 import { isOperationAllowed } from "@fesvebi/shared/rounds/financial-operations";
 import { ROUND_NOT_FOUND } from "@fesvebi/shared/rounds/public-round";
 import { type RoundStatus, roundStatusSchema } from "@fesvebi/shared/rounds/status";
@@ -36,7 +37,12 @@ import { hasChanges } from "../../common/has-changes";
 import { newestFirst, toPage } from "../../common/pagination";
 import { PrismaService } from "../../common/prisma.service";
 import { type EmitAfterCommit, TransactionService } from "../../common/transaction.service";
-import { Prisma, type Round, type School } from "../../generated/prisma/client";
+import {
+  Prisma,
+  type RecipientEntity,
+  type Round,
+  type School,
+} from "../../generated/prisma/client";
 import type { SchoolRole } from "../../generated/prisma/enums";
 import { AuditService } from "../audit/audit.service";
 import type { OperatorRoundListQueryDto, RoundDraftDto, RoundTransitionDto } from "./dto/round.dto";
@@ -124,18 +130,20 @@ export class RoundsService {
       where: { id, status: { in: PUBLIC_STATUSES } },
       include: {
         program: { include: { school: true } },
-        recipient: { select: { legalName: true, type: true } },
+        recipient: { select: ROUND_RECIPIENT },
         disburser: { select: { legalName: true, type: true } },
       },
     });
     if (!round) throw new NotFoundException({ code: ROUND_NOT_FOUND });
     const { program, termsLockedAt, ...terms } = round;
     const { name, slug, status } = program.school;
+    const recipientVerified = Boolean(round.recipient?.verifiedAt);
     return {
       ...terms,
       program: { title: program.title, description: program.description },
       school: { name, slug, suspended: status === "SUSPENDED" },
-      pledgeAllowed: isPledgeAllowed(round, program.school, this.clock.now()),
+      recipientVerified,
+      pledgeAllowed: recipientVerified && isCollecting(round, program.school, this.clock.now()),
       termsLocked: termsLockedAt !== null,
     };
   }
@@ -241,27 +249,31 @@ export class RoundsService {
 
   /**
    * Prepares the round for a pledge that the same transaction creates: refuses when the round takes
-   * none now, and freezes the terms with the first one (§9.3). Returns when the pledge expires.
+   * none now, and freezes the terms with the first one (§9.3). Returns when the pledge expires and
+   * the verified bank details. Use these and do not read them again: the school can change them.
    */
   async acceptPledge(
     tx: Prisma.TransactionClient,
     emitAfterCommit: EmitAfterCommit,
     id: string,
-  ): Promise<Date> {
+  ): Promise<{ expiresAt: Date; recipient: RecipientEntity }> {
     const round = await findAndLock(tx, undefined, id);
     if (!round || !isPublicStatus(round.status)) {
       throw new NotFoundException({ code: ROUND_NOT_FOUND });
     }
     refuseSuspended(round.program.school);
     const now = this.clock.now();
-    if (!isPledgeAllowed(round, round.program.school, now)) {
+    if (!isCollecting(round, round.program.school, now)) {
       throw new ConflictException({ code: ROUND_NOT_ACCEPTING_PLEDGES });
     }
+    const { recipient } = round;
+    if (!recipient?.verifiedAt) throw new ConflictException({ code: RECIPIENT_NOT_VERIFIED });
     if (!round.termsLockedAt) {
       await tx.round.update({ where: { id }, data: { termsLockedAt: now } });
       emitAfterCommit<RoundTermsLocked>({ name: "round.termsLocked", roundId: id });
     }
-    return new Date(now.getTime() + round.pledgeExpiryDays * DAY_MS);
+    const expiresAt = new Date(now.getTime() + round.pledgeExpiryDays * DAY_MS);
+    return { expiresAt, recipient };
   }
 
   private record(
@@ -296,7 +308,7 @@ export class RoundsService {
 }
 
 /** §8.3: only while the money is collected, inside its days, and not for a suspended school. */
-function isPledgeAllowed(
+function isCollecting(
   { status, fundraisingStartsAt, fundraisingEndsAt }: Round,
   school: School,
   now: Date,

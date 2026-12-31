@@ -1,12 +1,17 @@
 import { randomInt } from "node:crypto";
 import { IDEMPOTENCY_KEY_REUSED } from "@fesvebi/shared/idempotency";
-import { generateReferenceCode, transferInstructionsOf } from "@fesvebi/shared/pledge";
+import {
+  generateReferenceCode,
+  type TransferInstructions,
+  transferInstructionsOf,
+} from "@fesvebi/shared/pledge";
+import { RECIPIENT_NOT_VERIFIED } from "@fesvebi/shared/recipient";
 import { ConflictException, Inject, Injectable } from "@nestjs/common";
 import { ENV } from "../../common/config/config.module";
 import type { Env } from "../../common/config/env";
 import { isUniqueViolation } from "../../common/errors/is-unique-violation";
 import { type DomainEvent, TransactionService } from "../../common/transaction.service";
-import type { Pledge, Prisma, RecipientEntity } from "../../generated/prisma/client";
+import type { Pledge, Prisma } from "../../generated/prisma/client";
 import { RoundsService } from "../rounds/rounds.service";
 import { hashStatusToken, statusTokenOf } from "./status-token";
 
@@ -17,13 +22,18 @@ type NewPledge = Pick<
   Pledge,
   "roundId" | "amountTetri" | "donorEmail" | "publicName" | "donorUserId" | "idempotencyKey"
 >;
-type PledgeWithRecipient = Pledge & { round: { recipient: RecipientEntity | null } };
+interface PledgeWithInstructions {
+  pledge: Pledge;
+  instructions: TransferInstructions;
+}
 
 interface PledgeCreated extends DomainEvent {
   name: "pledge.created";
   pledgeId: string;
   /** Holds the token, of which the database has only the hash. */
   statusUrl: string;
+  /** The verified bank details. By the time of the email the school can have changed them. */
+  instructions: TransferInstructions;
 }
 
 /** The pledges of donors (§9.3). A pledge is not money yet, so nothing here writes the ledger. */
@@ -35,7 +45,10 @@ export class DonationsService {
     private readonly rounds: RoundsService,
   ) {}
 
-  /** A repeated key creates nothing and gets the answer of the first request. */
+  /**
+   * A repeated key creates nothing and gets the answer of the first request, but never bank details
+   * that are not verified now.
+   */
   async createPledge(request: NewPledge) {
     for (let attempt = 1; ; attempt += 1) {
       try {
@@ -48,11 +61,15 @@ export class DonationsService {
     }
   }
 
-  private findOrCreate(request: NewPledge): Promise<PledgeWithRecipient> {
+  private findOrCreate(request: NewPledge): Promise<PledgeWithInstructions> {
     return this.transactions.run(async (tx, emitAfterCommit) => {
       const existing = await findExisting(tx, request);
       if (existing) return existing;
-      const expiresAt = await this.rounds.acceptPledge(tx, emitAfterCommit, request.roundId);
+      const { expiresAt, recipient } = await this.rounds.acceptPledge(
+        tx,
+        emitAfterCommit,
+        request.roundId,
+      );
       const pledge = await tx.pledge.create({
         data: {
           ...request,
@@ -60,26 +77,26 @@ export class DonationsService {
           statusToken: hashStatusToken(this.statusTokenOf(request)),
           expiresAt,
         },
-        include: { round: { include: { recipient: true } } },
       });
+      const instructions = transferInstructionsOf(recipient, pledge.referenceCode);
       emitAfterCommit<PledgeCreated>({
         name: "pledge.created",
         pledgeId: pledge.id,
         statusUrl: this.statusUrlOf(pledge),
+        instructions,
       });
-      return pledge;
+      return { pledge, instructions };
     });
   }
 
-  private describe(pledge: PledgeWithRecipient) {
-    const { referenceCode, amountTetri, expiresAt, round } = pledge;
-    if (!round.recipient) throw new Error("A round that takes pledges has a recipient");
+  private describe({ pledge, instructions }: PledgeWithInstructions) {
+    const { referenceCode, amountTetri, expiresAt } = pledge;
     return {
       referenceCode,
       statusUrl: this.statusUrlOf(pledge),
       amountTetri,
       expiresAt: expiresAt.toISOString(),
-      transferInstructions: transferInstructionsOf(round.recipient, referenceCode),
+      transferInstructions: instructions,
     };
   }
 
@@ -96,14 +113,18 @@ export class DonationsService {
 async function findExisting(
   tx: Prisma.TransactionClient,
   { idempotencyKey, roundId }: NewPledge,
-): Promise<PledgeWithRecipient | null> {
-  const pledge = await tx.pledge.findUnique({
+): Promise<PledgeWithInstructions | null> {
+  const existing = await tx.pledge.findUnique({
     where: { idempotencyKey },
     include: { round: { include: { recipient: true } } },
   });
+  if (!existing) return null;
+  const { round, ...pledge } = existing;
   // Not a retry, so the donor must not get the instructions of the other round.
-  if (pledge && pledge.roundId !== roundId) {
-    throw new ConflictException({ code: IDEMPOTENCY_KEY_REUSED });
-  }
-  return pledge;
+  if (pledge.roundId !== roundId) throw new ConflictException({ code: IDEMPOTENCY_KEY_REUSED });
+  if (!round.recipient?.verifiedAt) throw new ConflictException({ code: RECIPIENT_NOT_VERIFIED });
+  return {
+    pledge,
+    instructions: transferInstructionsOf(round.recipient, pledge.referenceCode),
+  };
 }
