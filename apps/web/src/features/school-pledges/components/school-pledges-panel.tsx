@@ -31,6 +31,7 @@ import { PeopleTable } from "@/features/school/components/people-table";
 import { useSchoolRole } from "@/features/school/school-role";
 import { PledgeConfirmation } from "@/features/school-pledges/components/pledge-confirmation";
 import { useFormatDay } from "@/lib/format-day";
+import { cn } from "@/lib/utils";
 
 /** A cancelled pledge shows only in a search, because nothing waits for the accountant there. */
 const LISTED = ["PENDING", "CONFIRMED", "EXPIRED"] as const;
@@ -94,13 +95,14 @@ export function SchoolPledgesPanel({ roundId }: { roundId: string }) {
 
 function Pledges({ round }: { round: SchoolRoundDto }) {
   const t = useTranslations("schoolPledges");
+  const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<Listed>("PENDING");
   const { text, setText, code, clear } = useCodeSearch();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   /** Takes the row out at once: the dialog that is open in it must not wait for the list. */
-  function finish(pledge: SchoolPledgePageDtoItemsItem, { receivedTetri }: DonationConfirmedDto) {
+  function takeOut(pledge: SchoolPledgePageDtoItemsItem) {
     const queryKey = getSchoolPledgesListQueryKey(round.id);
     queryClient.setQueriesData<InfiniteData<SchoolPledgePageDto>>(
       { queryKey },
@@ -114,8 +116,17 @@ function Pledges({ round }: { round: SchoolRoundDto }) {
         },
     );
     void queryClient.invalidateQueries({ queryKey });
+  }
+
+  function finish(pledge: SchoolPledgePageDtoItemsItem, { receivedTetri }: DonationConfirmedDto) {
+    takeOut(pledge);
     const amount = formatGel(BigInt(receivedTetri));
     setOutcome({ text: t("confirmed", { code: pledge.referenceCode, amount }) });
+  }
+
+  function refuseOutdated(pledge: SchoolPledgePageDtoItemsItem) {
+    takeOut(pledge);
+    setOutcome({ text: tErrors("PLEDGE_NOT_CONFIRMABLE"), hasFailed: true });
   }
 
   return (
@@ -145,10 +156,10 @@ function Pledges({ round }: { round: SchoolRoundDto }) {
         />
       </div>
       <PledgeTable
-        key={code || status}
         round={round}
         filter={code ? { code } : { status }}
         onConfirmed={finish}
+        onOutdated={refuseOutdated}
       />
     </>
   );
@@ -181,21 +192,57 @@ interface PledgeTableProps {
   round: SchoolRoundDto;
   filter: { status: Listed; code?: undefined } | { code: string; status?: undefined };
   onConfirmed: (pledge: SchoolPledgePageDtoItemsItem, confirmed: DonationConfirmedDto) => void;
+  onOutdated: (pledge: SchoolPledgePageDtoItemsItem) => void;
 }
 
-function PledgeTable({ round, filter, onConfirmed }: PledgeTableProps) {
+function PledgeTable({ round, filter, ...actions }: PledgeTableProps) {
   const t = useTranslations("schoolPledges");
-  const tPanel = useTranslations("panel");
-  const formatDay = useFormatDay();
-  const { query, items } = useItemPages({
+  const pages = useItemPages({
     queryKey: getSchoolPledgesListQueryKey(round.id, filter),
     loadPage: (cursor, signal) => schoolPledgesList(round.id, { ...filter, cursor }, { signal }),
   });
-  const { data, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = query;
+  const { items } = pages;
+  const { data, error } = pages.query;
+  const list = filter.status ?? "found";
+
+  return (
+    <div tabIndex={-1} className="flex flex-col items-start gap-4 outline-none">
+      {/* It stays when the list changes, because a new live region does not announce its text. */}
+      <p
+        role="status"
+        className={cn("text-muted-foreground empty:sr-only", items.length > 0 && "sr-only")}
+      >
+        {!data && !error && t("loading")}
+        {data &&
+          (items.length > 0
+            ? t("shown", { list: t(`lists.${list}`), count: items.length })
+            : t(`empty.${list}`))}
+      </p>
+      <PledgeRows
+        key={filter.code ?? filter.status}
+        round={round}
+        list={list}
+        pages={pages}
+        {...actions}
+      />
+    </div>
+  );
+}
+
+interface PledgeRowsProps extends Omit<PledgeTableProps, "filter"> {
+  list: Listed | "found";
+  pages: ReturnType<typeof useItemPages<SchoolPledgePageDtoItemsItem>>;
+}
+
+function PledgeRows({ round, list, pages, onConfirmed, onOutdated }: PledgeRowsProps) {
+  const t = useTranslations("schoolPledges");
+  const tPanel = useTranslations("panel");
+  const formatDay = useFormatDay();
+  const { query, items } = pages;
+  const { error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = query;
   const { listRef, showMoreRef, expectMore } = useFocusOnNewItem<HTMLTableSectionElement>(
     items.length,
   );
-  const list = filter.status ?? "found";
 
   function deadlineOf({ expiresAt }: SchoolPledgePageDtoItemsItem): Date {
     const expiry = new Date(expiresAt);
@@ -205,12 +252,7 @@ function PledgeTable({ round, filter, onConfirmed }: PledgeTableProps) {
   }
 
   return (
-    <div tabIndex={-1} className="flex flex-col items-start gap-4 outline-none">
-      {/* Always there, because a new live region does not announce what it already holds. */}
-      <p role="status" className="text-muted-foreground empty:sr-only">
-        {!data && !error && t("loading")}
-        {data && items.length === 0 && t(`empty.${list}`)}
-      </p>
+    <>
       {items.length > 0 && (
         <PeopleTable
           label={t(`lists.${list}`)}
@@ -228,9 +270,14 @@ function PledgeTable({ round, filter, onConfirmed }: PledgeTableProps) {
           rows={items.map((pledge) => ({
             id: pledge.id,
             cells: [
-              pledge.referenceCode,
+              <span key="code" className="whitespace-nowrap">
+                {pledge.referenceCode}
+              </span>,
               formatGel(BigInt(pledge.amountTetri)),
-              pledge.donorEmail,
+              // The only column that gives way, because an address can be longer than the rest.
+              <span key="email" className="wrap-anywhere whitespace-normal">
+                {pledge.donorEmail}
+              </span>,
               formatDay(pledge.createdAt),
               formatDay(deadlineOf(pledge)),
               <Confirmation
@@ -239,6 +286,7 @@ function PledgeTable({ round, filter, onConfirmed }: PledgeTableProps) {
                 hasStatus={list === "found"}
                 canConfirm={isOperationAllowed("confirmDonation", round.status)}
                 onConfirmed={(confirmed) => onConfirmed(pledge, confirmed)}
+                onOutdated={() => onOutdated(pledge)}
               />,
             ],
           }))}
@@ -261,7 +309,7 @@ function PledgeTable({ round, filter, onConfirmed }: PledgeTableProps) {
           {isFetchingNextPage ? t("loading") : tPanel("showMore")}
         </ActionButton>
       )}
-    </div>
+    </>
   );
 }
 
@@ -271,10 +319,11 @@ interface ConfirmationProps {
   hasStatus: boolean;
   canConfirm: boolean;
   onConfirmed: (confirmed: DonationConfirmedDto) => void;
+  onOutdated: () => void;
 }
 
 /** What was received, or the button to write it down. */
-function Confirmation({ pledge, hasStatus, canConfirm, onConfirmed }: ConfirmationProps) {
+function Confirmation({ pledge, hasStatus, canConfirm, ...actions }: ConfirmationProps) {
   const t = useTranslations("schoolPledges");
   const formatDay = useFormatDay();
   const { status, confirmation } = pledge;
@@ -295,7 +344,7 @@ function Confirmation({ pledge, hasStatus, canConfirm, onConfirmed }: Confirmati
           </span>
         </>
       )}
-      {isOpen && canConfirm && <PledgeConfirmation pledge={pledge} onConfirmed={onConfirmed} />}
+      {isOpen && canConfirm && <PledgeConfirmation pledge={pledge} {...actions} />}
     </span>
   );
 }

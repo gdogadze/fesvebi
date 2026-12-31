@@ -453,6 +453,8 @@ describe("the email to the donor", () => {
 
     expect(subject).toBe("გადარიცხვის ინსტრუქცია");
     expect(html).toContain(`href="${statusUrl}"`);
+    // The code stays on one line and is copied as it is.
+    expect(html).toContain(`<span style="white-space:nowrap">${referenceCode}</span>`);
     const text = textOfEmail(html);
     for (const part of [
       `დანიშნულება: შემოწირულობა ${referenceCode}`,

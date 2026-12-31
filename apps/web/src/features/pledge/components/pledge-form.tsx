@@ -1,6 +1,6 @@
 "use client";
 
-import { type CreatePledgeDto, donationsCreate, type PledgeCreatedDto } from "@fesvebi/api-client";
+import { donationsCreate, type PledgeCreatedDto } from "@fesvebi/api-client";
 import { IDEMPOTENCY_KEY_HEADER } from "@fesvebi/shared/idempotency";
 import { tetriCodec } from "@fesvebi/shared/money";
 import {
@@ -13,7 +13,7 @@ import { TURNSTILE_TOKEN_HEADER } from "@fesvebi/shared/turnstile";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useController, useForm } from "react-hook-form";
 import type { z } from "zod";
 import { ActionButton } from "@/components/action-button";
@@ -24,6 +24,7 @@ import { useTurnstile } from "@/components/use-turnstile";
 import { AmountField } from "@/features/rounds/components/amount-field";
 import { useApiErrorText } from "@/lib/api-error";
 import { authClient } from "@/lib/auth-client";
+import { useIdempotencyKey } from "@/lib/use-idempotency-key";
 
 interface PledgeFormProps {
   round: PublicRound;
@@ -155,17 +156,4 @@ function Recipient({ round: { recipient, program, number } }: { round: PublicRou
       </p>
     </div>
   );
-}
-
-/**
- * Sending the same data again repeats the request, so it gets the key of the first one. The API
- * answers a repeated key with the first pledge, so changed data is a new request.
- */
-function useIdempotencyKey() {
-  const lastRef = useRef<{ data: string; key: string } | null>(null);
-  return (pledge: CreatePledgeDto): string => {
-    const data = JSON.stringify(pledge);
-    if (lastRef.current?.data !== data) lastRef.current = { data, key: crypto.randomUUID() };
-    return lastRef.current.key;
-  };
 }

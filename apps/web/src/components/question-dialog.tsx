@@ -14,7 +14,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { ActionButton } from "@/components/action-button";
-import { useApiErrorText } from "@/lib/api-error";
+import { isRefusal, useApiErrorText } from "@/lib/api-error";
 
 interface QuestionDialogProps {
   /** The button that opens the dialog. */
@@ -30,6 +30,8 @@ interface QuestionDialogProps {
   };
   /** Explains a failure that has no text of its own. */
   failed: string;
+  /** Takes the place of `failed` when no refusal came back: the action may have been done. */
+  unanswered?: string;
   onOpen?: () => void;
   /** Checks what was filled in, and shows what is wrong. The action waits until it is right. */
   isReady?: () => boolean | Promise<boolean>;
@@ -45,6 +47,7 @@ export function QuestionDialog({
   children,
   action,
   failed,
+  unanswered = failed,
   onOpen,
   isReady,
   onConfirm,
@@ -74,7 +77,7 @@ export function QuestionDialog({
     try {
       await onConfirm();
     } catch (error) {
-      setFailure(apiErrorText(error, failed));
+      setFailure(apiErrorText(error, isRefusal(error) ? failed : unanswered));
       setIsPending(false);
     }
   }

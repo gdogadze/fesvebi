@@ -9,11 +9,12 @@ interface DonationProgressProps {
 
 /**
  * The line of `round` and `school`: solid is confirmed, dots are still to come. It ends at the goal,
- * also when more was confirmed: the amount is in the text next to it.
+ * also when more was confirmed: the amount is in the text next to it. The first tetri already shows.
  */
 export function DonationProgress({ confirmedTetri, goalTetri, className }: DonationProgressProps) {
   const t = useTranslations("publicRound");
-  const percent = Math.min(100, Number((confirmedTetri * 100n) / goalTetri));
+  const reached = Math.min(100, Number((confirmedTetri * 100n) / goalTetri));
+  const percent = confirmedTetri > 0n ? Math.max(1, reached) : reached;
   return (
     <div
       role="progressbar"

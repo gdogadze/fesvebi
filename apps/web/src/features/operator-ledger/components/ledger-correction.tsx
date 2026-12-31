@@ -19,21 +19,25 @@ import { TextareaField } from "@/components/textarea-field";
 import { Button } from "@/components/ui/button";
 import { AmountField } from "@/features/rounds/components/amount-field";
 import { useFormatDay } from "@/lib/format-day";
+import { useIdempotencyKey } from "@/lib/use-idempotency-key";
 
 interface LedgerCorrectionProps {
   entry: LedgerEntryPageDtoItemsItem;
   /** The caller takes the dialog away. */
   onCorrected: (corrected: LedgerCorrectedDto) => void;
+  /** The entry may have been corrected all the same: by this request or by someone else. */
+  onFailed: (error: unknown) => void;
 }
 
 /** The button of an entry with the dialog that corrects it, built from `school-pledge-confirm`. */
-export function LedgerCorrection({ entry, onCorrected }: LedgerCorrectionProps) {
+export function LedgerCorrection({ entry, onCorrected, onFailed }: LedgerCorrectionProps) {
   const t = useTranslations("operatorLedger");
   const formatDay = useFormatDay();
-  // One key for one opening, so that a second try after a lost answer does not correct twice.
-  const [idempotencyKey, setIdempotencyKey] = useState("");
+  // The same data has one key for one opening: a second try after a lost answer corrects once.
+  const keyOf = useIdempotencyKey();
+  const [openings, setOpenings] = useState(0);
   const { register, control, reset, trigger, getValues, formState } = useForm({
-    resolver: zodResolver(correctLedgerEntrySchema),
+    resolver: zodResolver(correctLedgerEntrySchema.omit({ correctedTetri: true })),
     defaultValues: { amountTetri: "", reason: "" },
   });
   // Registered before the other field: an invalid form focuses its first field in this order.
@@ -45,13 +49,21 @@ export function LedgerCorrection({ entry, onCorrected }: LedgerCorrectionProps) 
   const amount = formatGel(BigInt(entry.amountTetri));
 
   function start() {
-    setIdempotencyKey(crypto.randomUUID());
+    setOpenings((count) => count + 1);
     reset();
   }
 
   async function correct() {
-    const headers = { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey };
-    onCorrected(await ledgerCorrect(entry.id, getValues(), { headers }));
+    const change = getValues();
+    // Without the current amount: after a lost answer it is a new one, but the request is the same.
+    const headers = { [IDEMPOTENCY_KEY_HEADER]: keyOf({ openings, ...change }) };
+    const { id, correctedTetri } = entry;
+    try {
+      onCorrected(await ledgerCorrect(id, { ...change, correctedTetri }, { headers }));
+    } catch (error) {
+      onFailed(error);
+      throw error;
+    }
   }
 
   return (
@@ -80,6 +92,7 @@ export function LedgerCorrection({ entry, onCorrected }: LedgerCorrectionProps) 
       }
       action={{ label: t("correct"), pending: t("correcting") }}
       failed={t("correctFailed")}
+      unanswered={t("correctUnanswered")}
       onOpen={start}
       isReady={() => trigger(undefined, { shouldFocus: true })}
       onConfirm={correct}

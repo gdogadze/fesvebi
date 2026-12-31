@@ -1,4 +1,9 @@
-import { type TransferInstructions, transferInstructionsOf } from "@fesvebi/shared/pledge";
+import {
+  transferBlockOf,
+  type TransferInstructions,
+  transferInstructionsOf,
+} from "@fesvebi/shared/pledge";
+import { financialOperations } from "@fesvebi/shared/rounds/financial-operations";
 import { Injectable } from "@nestjs/common";
 import { Clock } from "../../common/clock";
 import { PrismaService } from "../../common/prisma.service";
@@ -57,13 +62,18 @@ export class PledgeExpiryService {
     return this.transactions.run(async (tx, emitAfterCommit) => {
       const due = await tx.pledge.findMany({
         where: dueForReminder(now),
-        include: { round: { include: { recipient: true } } },
+        include: {
+          round: { include: { recipient: true, program: { include: { school: true } } } },
+        },
         take: BATCH_SIZE,
       });
+      // Prisma reads the related rows after the pledges, so they can have changed in between. A
+      // pledge that is left out stays unmarked, and the next query sees the change.
+      const sendable = due.filter((pledge) => !transferBlockOf(pledge, now));
       // Another tick can have taken a listed pledge, and the accountant can have confirmed it.
       const reminded = await tx.pledge.updateManyAndReturn({
         where: {
-          id: { in: due.map(({ id }) => id) },
+          id: { in: sendable.map(({ id }) => id) },
           status: "PENDING",
           expiryReminderSentAt: null,
         },
@@ -71,7 +81,7 @@ export class PledgeExpiryService {
         select: { id: true },
       });
       const remindedIds = new Set(reminded.map(({ id }) => id));
-      for (const { id, referenceCode, round } of due) {
+      for (const { id, referenceCode, round } of sendable) {
         if (!remindedIds.has(id) || !round.recipient) continue;
         emitAfterCommit<PledgeExpiring>({
           name: "pledge.expiring",
@@ -85,8 +95,8 @@ export class PledgeExpiryService {
 }
 
 /**
- * The reminder asks for a transfer, so it needs a round that can still take one (§9.3): the bank
- * details are verified, the money can be confirmed, and neither the round nor the school is stopped.
+ * The reminder asks for a transfer, so the query leaves out what `transferBlockOf` refuses (§9.3).
+ * Otherwise the pledges that wait for a change would fill every batch.
  */
 function dueForReminder(now: Date): Prisma.PledgeWhereInput {
   return {
@@ -94,8 +104,7 @@ function dueForReminder(now: Date): Prisma.PledgeWhereInput {
     expiryReminderSentAt: null,
     expiresAt: { gt: now, lte: new Date(now.getTime() + DAY_MS) },
     round: {
-      // Closing the fundraising early does not end its pledges (§8.2).
-      status: { in: ["FUNDRAISING", "DISBURSING"] },
+      status: { in: [...financialOperations.requestTransfer] },
       fundraisingEndsAt: { gte: now },
       recipient: { verifiedAt: { not: null } },
       program: { school: { status: "ACTIVE" } },
@@ -108,7 +117,7 @@ interface Batch {
   done: number;
 }
 
-/** A pledge is not listed again after its batch, so this ends. */
+/** A pledge is not listed again after its batch, unless its round changes back, so this ends. */
 async function inBatches(runBatch: () => Promise<Batch>): Promise<number> {
   let total = 0;
   for (;;) {

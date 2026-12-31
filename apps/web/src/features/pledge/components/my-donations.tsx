@@ -73,7 +73,8 @@ function Donation({ donation }: { donation: MyPledgePageDtoItemsItem }) {
   const t = useTranslations("myDonations");
   const tRounds = useTranslations("rounds");
   const formatDay = useFormatDay();
-  const { referenceCode, status, amountTetri, createdAt, round, school, statusUrl } = donation;
+  const { referenceCode, status, createdAt, round, school, statusUrl } = donation;
+  const amountTetri = donation.receivedTetri ?? donation.amountTetri;
   /** Several links have the same text, so a screen reader also hears whose they are. */
   const withCode = {
     code: referenceCode,

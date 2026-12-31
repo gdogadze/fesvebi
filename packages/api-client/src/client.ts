@@ -113,6 +113,11 @@ export type MyPledgePageDtoItemsItem = {
   round: MyPledgePageDtoItemsItemRound;
   school: MyPledgePageDtoItemsItemSchool;
   statusUrl: string;
+  /**
+     * @nullable
+     * @pattern ^(0|-?[1-9]\d*)$
+     */
+  receivedTetri: string | null;
 };
 
 export interface MyPledgePageDto {
@@ -188,6 +193,20 @@ export type PledgeStatusDtoTransferInstructions = {
 /**
  * @nullable
  */
+export type PledgeStatusDtoTransferBlock = typeof PledgeStatusDtoTransferBlock[keyof typeof PledgeStatusDtoTransferBlock] | null;
+
+
+export const PledgeStatusDtoTransferBlock = {
+  DEADLINE_PASSED: 'DEADLINE_PASSED',
+  ROUND_CANCELLED: 'ROUND_CANCELLED',
+  ROUND_SUSPENDED: 'ROUND_SUSPENDED',
+  SCHOOL_SUSPENDED: 'SCHOOL_SUSPENDED',
+  RECIPIENT_NOT_VERIFIED: 'RECIPIENT_NOT_VERIFIED',
+} as const;
+
+/**
+ * @nullable
+ */
 export type PledgeStatusDtoConfirmation = {
   /** @pattern ^(0|-?[1-9]\d*)$ */
   receivedTetri: string;
@@ -209,6 +228,8 @@ export interface PledgeStatusDto {
   school: PledgeStatusDtoSchool;
   /** @nullable */
   transferInstructions: PledgeStatusDtoTransferInstructions;
+  /** @nullable */
+  transferBlock: PledgeStatusDtoTransferBlock;
   /** @nullable */
   confirmation: PledgeStatusDtoConfirmation;
 }
@@ -330,6 +351,8 @@ export interface LedgerEntryPageDto {
 export interface CorrectLedgerEntryDto {
   /** @pattern ^(0|-?[1-9]\d*)$ */
   amountTetri: string;
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  correctedTetri: string;
   /**
      * @minLength 1
      * @maxLength 1000

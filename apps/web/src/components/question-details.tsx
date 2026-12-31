@@ -18,7 +18,7 @@ export function QuestionDetails({ details, className }: QuestionDetailsProps) {
       )}
     >
       {details.map(({ name, value }) => (
-        <span key={name} className="flex flex-1 flex-col">
+        <span key={name} className="flex flex-1 flex-col not-first:last:text-right">
           <span className="text-[15px] text-muted-foreground">{name}</span>
           <strong className="text-xl tabular-nums">{value}</strong>
         </span>

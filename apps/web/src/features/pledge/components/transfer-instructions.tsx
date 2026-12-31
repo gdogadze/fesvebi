@@ -9,7 +9,7 @@ import {
 import type { PublicRound } from "@fesvebi/shared/rounds/public-round";
 import { Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { Note } from "@/components/note";
 import { Button } from "@/components/ui/button";
 import { focusOnMount } from "@/lib/focus-on-mount";
@@ -18,6 +18,7 @@ import { useFormatDay } from "@/lib/format-day";
 interface TransferInstructionsProps {
   round: Pick<PublicRound, "recipient" | "fundraisingEndsAt">;
   pledge: {
+    referenceCode: string;
     amountTetri: string | bigint;
     expiresAt: string;
     transferInstructions: Instructions;
@@ -26,7 +27,7 @@ interface TransferInstructionsProps {
   statusUrl: string;
 }
 
-/** What the donor enters in the bank. Nothing here is green: the money has not come yet. */
+/** What the donor enters in the bank. */
 export function TransferInstructions({ round, pledge, statusUrl }: TransferInstructionsProps) {
   const t = useTranslations("donate.instructions");
   const [copyStatus, setCopyStatus] = useState("");
@@ -34,6 +35,8 @@ export function TransferInstructions({ round, pledge, statusUrl }: TransferInstr
   const amount = BigInt(pledge.amountTetri);
 
   function copy(name: string, text: string) {
+    // The same text again would not be announced.
+    setCopyStatus("");
     // The browser can refuse it, and without HTTPS there is no clipboard at all.
     Promise.resolve()
       .then(() => navigator.clipboard.writeText(text))
@@ -56,7 +59,7 @@ export function TransferInstructions({ round, pledge, statusUrl }: TransferInstr
       <section aria-label={t("details")} className="mt-1">
         <ul className="rounded-2xl border bg-card px-5 py-2">
           <Detail name={t("purpose")} copied={purpose} onCopy={copy} isMain>
-            {purpose}
+            <Purpose text={purpose} code={pledge.referenceCode} />
           </Detail>
           <Detail name={t("amount")} copied={tetriToGel(amount)} onCopy={copy}>
             {formatGel(amount)}
@@ -95,7 +98,10 @@ export function TransferInstructions({ round, pledge, statusUrl }: TransferInstr
   );
 }
 
-/** From the bank of the donor to the recipient: dashed, because the money is not there yet. */
+/**
+ * From the bank of the donor to the recipient: dashed, because the money is not there yet. Green is
+ * only the outline of the place where it will be confirmed.
+ */
 function TransferPath({ recipient }: { recipient: string }) {
   const t = useTranslations("donate.instructions");
   return (
@@ -124,6 +130,19 @@ function TransferPath({ recipient }: { recipient: string }) {
   );
 }
 
+/**
+ * The code can stand anywhere in the purpose, also more than once. It stays on one line, and not with
+ * another hyphen: whoever selects the text has to copy the real one.
+ */
+function Purpose({ text, code }: { text: string; code: string }) {
+  return text.split(code).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && <span className="whitespace-nowrap">{code}</span>}
+      {part}
+    </Fragment>
+  ));
+}
+
 interface DetailProps {
   name: string;
   /** What goes to the clipboard: without the spaces and signs that are only for reading. */
@@ -144,7 +163,8 @@ function Detail({ name, copied, onCopy, isMain = false, children }: DetailProps)
           <p
             className={
               isMain
-                ? "mt-0.5 text-[22px] leading-[1.4] font-bold"
+                ? // Smaller at 320 px, where the usual first word of the purpose would break.
+                  "mt-0.5 text-[19px] min-[360px]:text-[22px] leading-[1.4] font-bold"
                 : "mt-0.5 leading-[1.4] font-bold tabular-nums"
             }
           >
@@ -178,7 +198,7 @@ function Deadline({ fundraisingEndsAt, expiresAt }: DeadlineProps) {
   return (
     <p>
       {t.rich(deadline < expiresAt ? "fundraisingEnds" : "codeExpires", {
-        day: formatDay(deadline, { form: "by" }),
+        day: formatDay(deadline, { form: "by", isInSentence: true }),
         strong: (text) => <strong>{text}</strong>,
       })}
     </p>

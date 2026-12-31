@@ -1,9 +1,11 @@
 import { z } from "zod";
-import { firstDayCodec } from "./day.js";
+import { firstDayCodec, startOfDay } from "./day.js";
 import { positiveTetriCodec, tetriCodec } from "./money.js";
 import { pageSchema } from "./pagination.js";
 import { PAYMENT_CODE_PLACEHOLDER, recipientEntityDetailSchema } from "./recipient.js";
+import { isOperationAllowed } from "./rounds/financial-operations.js";
 import { publicRoundSchema } from "./rounds/public-round.js";
+import type { RoundStatus } from "./rounds/status.js";
 
 export const CODE_PREFIX = "FSV-";
 const CODE_LENGTH = 4;
@@ -61,6 +63,16 @@ export const pledgeCreatedResponseSchema = z.object({
 export const pledgeStatusSchema = z.enum(["PENDING", "CONFIRMED", "EXPIRED", "CANCELLED"]);
 export type PledgeStatus = z.infer<typeof pledgeStatusSchema>;
 
+/** Why the donor must not transfer the money of a pending pledge now (§9.3). */
+export const transferBlockSchema = z.enum([
+  "DEADLINE_PASSED",
+  "ROUND_CANCELLED",
+  "ROUND_SUSPENDED",
+  "SCHOOL_SUSPENDED",
+  "RECIPIENT_NOT_VERIFIED",
+]);
+export type TransferBlock = z.infer<typeof transferBlockSchema>;
+
 const roundShape = publicRoundSchema.shape;
 
 /** What the donor sees of a pledge everywhere. Never the email: the link can reach other people. */
@@ -85,8 +97,10 @@ export const pledgeStatusResponseSchema = donorPledgeSchema.extend({
     fundraisingEndsAt: roundShape.fundraisingEndsAt,
     recipient: roundShape.recipient,
   }),
-  /** Only while the pledge is `PENDING`, and `null` while the bank details are not verified. */
+  /** Only for a `PENDING` pledge without a `transferBlock`. */
   transferInstructions: transferInstructionsSchema.nullable(),
+  /** Why a `PENDING` pledge has no instructions. `null` in every other status. */
+  transferBlock: transferBlockSchema.nullable(),
   /** What the school received, from the ledger. `null` until it confirms the transfer. */
   confirmation: z.object({ receivedTetri: tetriCodec, bankDate: firstDayCodec }).nullable(),
 });
@@ -94,7 +108,11 @@ export type PledgeStatusResponse = z.infer<typeof pledgeStatusResponseSchema>;
 
 /** The pledges of the signed-in donor. */
 export const myPledgePageSchema = pageSchema(
-  donorPledgeSchema.extend({ statusUrl: pledgeCreatedResponseSchema.shape.statusUrl }),
+  donorPledgeSchema.extend({
+    statusUrl: pledgeCreatedResponseSchema.shape.statusUrl,
+    /** What the school received, from the ledger. Only for a `CONFIRMED` pledge. */
+    receivedTetri: tetriCodec.nullable(),
+  }),
 );
 
 type BankDetails = Omit<TransferInstructions, "purpose"> & { paymentPurposeTemplate: string };
@@ -114,6 +132,35 @@ export function transferInstructionsOf(
  */
 export function transferDeadline(expiresAt: Date, fundraisingEndsAt: Date): Date {
   return expiresAt < fundraisingEndsAt ? expiresAt : fundraisingEndsAt;
+}
+
+interface AwaitedTransfer {
+  expiresAt: Date;
+  round: {
+    status: RoundStatus;
+    fundraisingEndsAt: Date | null;
+    recipient: { verifiedAt: Date | null } | null;
+    program: { school: { status: "ACTIVE" | "SUSPENDED" } };
+  };
+}
+
+/**
+ * Whether a pending pledge may still ask for its transfer. The first reason is the one that lasts
+ * longest. The last day counts as a whole, as when the transfer is confirmed (§7.4).
+ */
+export function transferBlockOf(
+  { expiresAt, round }: AwaitedTransfer,
+  now: Date,
+): TransferBlock | null {
+  const { status, fundraisingEndsAt, recipient, program } = round;
+  if (startOfDay(now) > transferDeadline(expiresAt, fundraisingEndsAt ?? expiresAt)) {
+    return "DEADLINE_PASSED";
+  }
+  if (!isOperationAllowed("requestTransfer", status)) {
+    return status === "SUSPENDED" ? "ROUND_SUSPENDED" : "ROUND_CANCELLED";
+  }
+  if (program.school.status !== "ACTIVE") return "SCHOOL_SUSPENDED";
+  return recipient?.verifiedAt ? null : "RECIPIENT_NOT_VERIFIED";
 }
 
 /** The error code when the round does not collect money now. */

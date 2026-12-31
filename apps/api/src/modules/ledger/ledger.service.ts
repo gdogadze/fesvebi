@@ -3,6 +3,7 @@ import {
   CORRECTION_CHANGES_SIGN,
   correctionRefusal,
   type CorrectLedgerEntry,
+  LEDGER_ENTRY_CHANGED,
   LEDGER_NEGATIVE_BALANCE,
   ROUND_CLOSED,
 } from "@fesvebi/shared/ledger";
@@ -165,7 +166,7 @@ export class LedgerService {
    */
   async correct(
     request: Omit<LedgerRequest, "roundId">,
-    { entryId, amountTetri, reason }: CorrectLedgerEntry & { entryId: string },
+    { entryId, reason, ...change }: CorrectLedgerEntry & { entryId: string },
   ): Promise<LedgerEntry> {
     const target = await this.prisma.ledgerEntry.findUnique({
       where: { id: entryId },
@@ -181,8 +182,8 @@ export class LedgerService {
         }
         const original = await this.ledger.findWithCorrections(tx, entryId);
         const now = this.clock.now();
-        const correctedTetri = requireCorrectable(original, amountTetri);
-        if (correctedTetri === 0n && original.type === "DONATION_CONFIRMED" && original.pledgeId) {
+        const remainingTetri = requireCorrectable(original, change);
+        if (remainingTetri === 0n && original.type === "DONATION_CONFIRMED" && original.pledgeId) {
           await reverseConfirmation(tx, original.pledgeId, now);
         }
         emitAfterCommit<LedgerCorrected>({ name: "ledger.corrected", roundId });
@@ -190,7 +191,7 @@ export class LedgerService {
           {
             type: "CORRECTION",
             origin: original.origin,
-            amountTetri,
+            amountTetri: change.amountTetri,
             occurredAt: now,
             relatedEntryId: entryId,
             sourceRoundId: original.sourceRoundId,
@@ -325,11 +326,13 @@ async function requireConfirmable(
 /** The rules of §7.4. Returns what the entry is worth after the correction. */
 function requireCorrectable(
   original: Parameters<typeof correctedAmountOf>[0],
-  amountTetri: bigint,
+  { amountTetri, correctedTetri }: Pick<CorrectLedgerEntry, "amountTetri" | "correctedTetri">,
 ): bigint {
   const current = correctedAmountOf(original);
   const refusal = correctionRefusal({ type: original.type, correctedTetri: current });
   if (refusal) throw new ConflictException({ code: refusal });
+  // Another correction came first: of another operator, or of this one when its answer was lost.
+  if (current !== correctedTetri) throw new ConflictException({ code: LEDGER_ENTRY_CHANGED });
   const corrected = current + amountTetri;
   if (corrected !== 0n && corrected > 0n !== original.amountTetri > 0n) {
     throw new ConflictException({ code: CORRECTION_CHANGES_SIGN });

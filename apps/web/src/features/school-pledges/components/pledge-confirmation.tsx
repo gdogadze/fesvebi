@@ -11,6 +11,7 @@ import { formatGel } from "@fesvebi/shared/money";
 import {
   BANK_TRANSACTION_REF_MAX_LENGTH,
   confirmDonationSchema,
+  PLEDGE_NOT_CONFIRMABLE,
 } from "@fesvebi/shared/school-pledge";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
@@ -22,19 +23,24 @@ import { QuestionDialog } from "@/components/question-dialog";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { AmountField } from "@/features/rounds/components/amount-field";
+import { apiErrorCode } from "@/lib/api-error";
+import { useIdempotencyKey } from "@/lib/use-idempotency-key";
 
 interface PledgeConfirmationProps {
   pledge: SchoolPledgePageDtoItemsItem;
   /** The caller takes the row away, and the dialog with it. */
   onConfirmed: (confirmed: DonationConfirmedDto) => void;
+  /** The same, because the pledge waits for no confirmation any more. */
+  onOutdated: () => void;
 }
 
 /** The button of a pledge with the dialog of `school-pledge-confirm`. */
-export function PledgeConfirmation({ pledge, onConfirmed }: PledgeConfirmationProps) {
+export function PledgeConfirmation({ pledge, onConfirmed, onOutdated }: PledgeConfirmationProps) {
   const t = useTranslations("schoolPledges");
   const { id, referenceCode: code, amountTetri } = pledge;
-  // One key for one opening, so that a second try after a lost answer does not confirm twice.
-  const [idempotencyKey, setIdempotencyKey] = useState("");
+  // The same data has one key for one opening: a second try after a lost answer confirms once.
+  const keyOf = useIdempotencyKey();
+  const [openings, setOpenings] = useState(0);
   const { register, control, reset, trigger, getValues, formState } = useForm({
     resolver: zodResolver(confirmDonationSchema),
     defaultValues: { receivedTetri: amountTetri, bankDate: "", bankTransactionRef: "" },
@@ -45,13 +51,19 @@ export function PledgeConfirmation({ pledge, onConfirmed }: PledgeConfirmationPr
   const promised = formatGel(BigInt(amountTetri));
 
   function start() {
-    setIdempotencyKey(crypto.randomUUID());
+    setOpenings((count) => count + 1);
     reset();
   }
 
   async function confirm() {
-    const headers = { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey };
-    onConfirmed(await schoolPledgesConfirm(id, getValues(), { headers }));
+    const transfer = getValues();
+    const headers = { [IDEMPOTENCY_KEY_HEADER]: keyOf({ openings, ...transfer }) };
+    try {
+      onConfirmed(await schoolPledgesConfirm(id, transfer, { headers }));
+    } catch (error) {
+      if (apiErrorCode(error) !== PLEDGE_NOT_CONFIRMABLE) throw error;
+      onOutdated();
+    }
   }
 
   return (
@@ -87,6 +99,7 @@ export function PledgeConfirmation({ pledge, onConfirmed }: PledgeConfirmationPr
       }
       action={{ label: t("confirm"), pending: t("confirming") }}
       failed={t("confirmFailed")}
+      unanswered={t("confirmUnanswered")}
       onOpen={start}
       isReady={() => trigger(undefined, { shouldFocus: true })}
       onConfirm={confirm}

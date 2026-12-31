@@ -80,6 +80,29 @@ describe("the table", () => {
     expect(await stored()).toEqual(entries);
   });
 
+  it("rejects an entry without an amount", async () => {
+    await expect(
+      test.prisma.$executeRawUnsafe(
+        `INSERT INTO "ledger_entry"
+           ("id", "roundId", "type", "origin", "amountTetri", "idempotencyKey", "occurredAt", "createdById")
+         VALUES (gen_random_uuid(), $1, 'FEE', 'NEW', 0, gen_random_uuid(), now(), $2)`,
+        roundId,
+        actorId,
+      ),
+    ).rejects.toThrow("ledger_entry_amountTetri_not_zero");
+
+    expect(await stored()).toEqual([]);
+  });
+
+  // Prisma does not know the operator class, so a new migration could lose it unnoticed.
+  it("has an index for the beginning of a key", async () => {
+    const [index] = await test.prisma.$queryRaw<{ indexdef: string }[]>`
+      SELECT "indexdef" FROM "pg_indexes"
+      WHERE "indexname" = 'ledger_entry_idempotencyKey_prefix_idx'`;
+
+    expect(index?.indexdef).toContain('("idempotencyKey" text_pattern_ops)');
+  });
+
   it("rejects a change through Prisma too", async () => {
     const [entry] = await write(entryOf(500n));
     const where = { id: entry?.id };
@@ -133,6 +156,16 @@ describe("an operation", () => {
     await expect(
       ledger.operate(requestOf({ roundId: "missing" }), writing(entryOf(1n))),
     ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("gives a repeated request its entries in the order in which it wrote them", async () => {
+    const request = requestOf();
+    const amounts = Array.from({ length: 11 }, (_, index) => entryOf(BigInt(index + 1)));
+    const [first, ...rest] = amounts;
+    if (!first) throw new Error("There are no entries");
+    const written = await ledger.operate(request, writing(first, ...rest));
+
+    expect(await ledger.operate(request, writing(first))).toEqual(written);
   });
 
   it("decides by the status of the locked round", async () => {

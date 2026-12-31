@@ -313,10 +313,12 @@ describe("the instructions", () => {
       `${instructions.iban}GE57 XX00 0000 0000 0012 34`,
       `${instructions.bankName}TEST-BANK`,
     ]);
+    // The code stays on one line.
+    expect(screen.getByText("FSV-7K3Q").className).toBe("whitespace-nowrap");
     expect(screen.getByRole("link", { name: instructions.status }).getAttribute("href")).toBe(
       STATUS_URL,
     );
-    expect(screen.getByText(`3 თებერვლამდე, ${YEAR}`).parentElement?.textContent).toContain(
+    expect(screen.getByText(`${YEAR} წლის 3 თებერვლამდე`).parentElement?.textContent).toContain(
       "კოდს ვადა გაუვა",
     );
   });
@@ -333,7 +335,7 @@ describe("the instructions", () => {
       expiresAt: lastDayCodec.decode(`${YEAR}-02-24`).toISOString(),
     });
 
-    expect(screen.getByText(`15 თებერვლამდე, ${YEAR}`).parentElement?.textContent).toContain(
+    expect(screen.getByText(`${YEAR} წლის 15 თებერვლამდე`).parentElement?.textContent).toContain(
       "შეგროვება სრულდება",
     );
   });
@@ -357,6 +359,27 @@ describe("the instructions", () => {
       ["1234.50"],
       ["GE57XX0000000000001234"],
     ]);
+  });
+
+  it("say so again when the same row is copied twice", async () => {
+    let finish = () => {};
+    const writeText = () => new Promise<void>((resolve) => (finish = resolve));
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    await openInstructions();
+    const copy = async () => {
+      fireEvent.click(screen.getByRole("button", { name: `დააკოპირე: ${instructions.iban}` }));
+      await act(() => Promise.resolve());
+    };
+    const copied = `დაკოპირდა: ${instructions.iban}.`;
+
+    await copy();
+    finish();
+    const status = await screen.findByText(copied);
+    await copy();
+    expect(status.textContent).toBe("");
+    finish();
+
+    await vi.waitFor(() => expect(status.textContent).toBe(copied));
   });
 
   it("say when the browser does not copy", async () => {

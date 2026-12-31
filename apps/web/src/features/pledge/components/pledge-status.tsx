@@ -1,7 +1,12 @@
 "use client";
 
 import { formatGel } from "@fesvebi/shared/money";
-import { type PledgeStatusResponse, transferDeadline } from "@fesvebi/shared/pledge";
+import {
+  type PledgeStatus as Status,
+  type PledgeStatusResponse,
+  type TransferBlock,
+  transferDeadline,
+} from "@fesvebi/shared/pledge";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -16,12 +21,25 @@ interface PledgeStatusProps {
   statusUrl: string;
 }
 
+/**
+ * What a pending pledge looks like when its transfer will not be asked for again. The scheduled job
+ * marks it as expired later than the last day, and nothing marks it when its round is cancelled.
+ */
+const ENDED_BY: Partial<Record<TransferBlock, Status>> = {
+  DEADLINE_PASSED: "EXPIRED",
+  ROUND_CANCELLED: "CANCELLED",
+};
+
 /** The screens `pledge-pending` and `pledge-confirmed`, and the same page for the other states. */
 export function PledgeStatus({ pledge, statusUrl }: PledgeStatusProps) {
   const t = useTranslations("pledgeStatus");
   const tRounds = useTranslations("rounds");
   const [isTransferring, setIsTransferring] = useState(false);
-  const { referenceCode, status, school, round, transferInstructions, confirmation } = pledge;
+  const { referenceCode, school, round, transferInstructions, transferBlock, confirmation } =
+    pledge;
+  const isOver = transferBlock === "DEADLINE_PASSED";
+  const isRoundCancelled = transferBlock === "ROUND_CANCELLED";
+  const status = (transferBlock && ENDED_BY[transferBlock]) ?? pledge.status;
   const roundPath = `/rounds/${round.id}`;
 
   if (isTransferring && transferInstructions) {
@@ -38,7 +56,7 @@ export function PledgeStatus({ pledge, statusUrl }: PledgeStatusProps) {
       <div className="flex flex-col gap-2.5">
         <p className="font-semibold text-muted-foreground">{t("code", { code: referenceCode })}</p>
         <h1 className="text-[32px] leading-[1.15] font-bold tracking-[-0.01em]">
-          {t(`titles.${status}`)}
+          {t(`titles.${isRoundCancelled ? transferBlock : status}`)}
         </h1>
         <p className="text-[19px]">
           {t.rich("summary", {
@@ -59,6 +77,7 @@ export function PledgeStatus({ pledge, statusUrl }: PledgeStatusProps) {
       </div>
       <PledgeSteps
         status={status}
+        isBlocked={transferBlock !== null}
         confirmation={confirmation}
         createdAt={pledge.createdAt}
         deadline={transferDeadline(
@@ -69,20 +88,22 @@ export function PledgeStatus({ pledge, statusUrl }: PledgeStatusProps) {
       <div className="flex flex-col gap-4">
         {status === "PENDING" ? (
           <>
-            {transferInstructions ? (
+            {transferInstructions && (
               <Button size="lg" className="w-full" onClick={() => setIsTransferring(true)}>
                 {t("instructions")}
               </Button>
-            ) : (
-              <Note variant="warning">{t("detailsUnverified")}</Note>
             )}
-            <p>{t("alreadyTransferred")}</p>
+            {transferBlock && !isOver && !isRoundCancelled && (
+              <Note variant="warning">{t(`blocked.${transferBlock}`)}</Note>
+            )}
           </>
         ) : (
           <Button asChild size="lg" className="w-full">
             <Link href={roundPath}>{t("openRound")}</Link>
           </Button>
         )}
+        {/* The school can still confirm it, also in a cancelled round. */}
+        {pledge.status === "PENDING" && !isOver && <p>{t("alreadyTransferred")}</p>}
         {status === "EXPIRED" && <p>{t("transferredInTime")}</p>}
         {status === "CONFIRMED" && <Note>{t("notReceipt")}</Note>}
       </div>

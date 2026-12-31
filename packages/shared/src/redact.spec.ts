@@ -87,6 +87,7 @@ describe("redact", () => {
     ["the secret of an authenticator app", "otpauth://totp/Fesvebi:x?secret=s3cret", "s3cret"],
     ["the query of a path", "GET /pledges/ABC?t=s3cret", "s3cret"],
     ["an unquoted name", "publicName=Test S3cret, ok", "S3cret"],
+    ["an unquoted bank transaction", "bankTransactionRef=TX 1 S3cret, ok", "S3cret"],
     ["a name in escaped JSON", '{\\"publicName\\":\\"Test S3cret\\"}', "S3cret"],
     ["a name in a Postgres message", 'Key ("publicName")=(Test S3cret) exists', "S3cret"],
     ["a refused Postgres row", "Failing row contains (1, a) b\n, S3cret).", "S3cret"],

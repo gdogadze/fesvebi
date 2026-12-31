@@ -3,11 +3,13 @@ import { IDEMPOTENCY_KEY_REUSED } from "@fesvebi/shared/idempotency";
 import {
   generateReferenceCode,
   PLEDGE_NOT_FOUND,
+  transferBlockOf,
   type TransferInstructions,
   transferInstructionsOf,
 } from "@fesvebi/shared/pledge";
 import { RECIPIENT_NOT_VERIFIED } from "@fesvebi/shared/recipient";
 import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { Clock } from "../../common/clock";
 import { ENV } from "../../common/config/config.module";
 import type { Env } from "../../common/config/env";
 import { isUniqueViolation } from "../../common/errors/is-unique-violation";
@@ -57,6 +59,7 @@ export class DonationsService {
     private readonly transactions: TransactionService,
     private readonly rounds: RoundsService,
     private readonly ledger: LedgerService,
+    private readonly clock: Clock,
   ) {}
 
   /**
@@ -95,6 +98,8 @@ export class DonationsService {
     );
     const { fundraisingEndsAt, recipient } = pledge.round;
     const described = describeForDonor(pledge);
+    const isPending = pledge.status === "PENDING";
+    const transferBlock = isPending ? transferBlockOf(pledge, this.clock.now()) : null;
     return {
       ...described,
       round: {
@@ -103,9 +108,10 @@ export class DonationsService {
         recipient: recipient && { legalName: recipient.legalName, type: recipient.type },
       },
       transferInstructions:
-        pledge.status === "PENDING" && recipient?.verifiedAt
+        isPending && !transferBlock && recipient
           ? transferInstructionsOf(recipient, referenceCode)
           : null,
+      transferBlock,
       // Not the ID of the transfer: only the accountant needs it.
       confirmation: confirmation && {
         receivedTetri: confirmation.receivedTetri,
@@ -121,9 +127,12 @@ export class DonationsService {
       include: WITH_ROUND,
       ...newestFirst(page),
     });
+    const received = await this.ledger.getReceivedByPledge(rows.map(({ id }) => id));
     return toPage(rows, page.limit, (pledge) => ({
       ...describeForDonor(pledge),
       statusUrl: this.statusUrlOf(pledge),
+      // A donation that was taken back completely has entries too, but waits for its transfer.
+      receivedTetri: pledge.status === "CONFIRMED" ? (received.get(pledge.id) ?? null) : null,
     }));
   }
 

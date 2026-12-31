@@ -5,6 +5,8 @@ interface DayOptions {
   form?: "day" | "on" | "by";
   /** Writes the year always or never. Without it only a year that is not this one is written. */
   hasYear?: boolean;
+  /** Puts the year first, as the form `on` always does. A date in a row of its own has it last. */
+  isInSentence?: boolean;
 }
 
 /**
@@ -29,11 +31,14 @@ export function useFormatDay() {
     return { day: valueOf("day"), month: valueOf("month"), year: valueOf("year") };
   }
 
-  return (moment: string | Date, { form = "day", hasYear }: DayOptions = {}): string => {
+  return (
+    moment: string | Date,
+    { form = "day", hasYear, isInSentence = form === "on" }: DayOptions = {},
+  ): string => {
     const { day, month, year } = partsOf(new Date(moment));
     const text = t(form, { day, month });
     if (!(hasYear ?? year !== partsOf(new Date()).year)) return text;
     // „15 იანვარს, 2027“ would break the sentence around it.
-    return t(form === "on" ? "onWithYear" : "withYear", { day: text, year });
+    return t(isInSentence ? "yearFirst" : "withYear", { day: text, year });
   };
 }

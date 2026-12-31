@@ -6,6 +6,8 @@ import type { RoundStatus } from "./status.js";
  */
 export const financialOperations = {
   createPledge: ["FUNDRAISING"],
+  /** Asking a donor for the transfer. Closing the fundraising early does not end its pledges. */
+  requestTransfer: ["FUNDRAISING", "DISBURSING"],
   confirmDonation: ["FUNDRAISING", "DISBURSING", "SUSPENDED", "CANCELLED"],
   disburse: ["DISBURSING"],
   carryOverOut: ["DISBURSING", "CANCELLED"],

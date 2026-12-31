@@ -132,12 +132,15 @@ const sentTo = (address: string) => test.mail.sent.filter(({ to }) => to === add
 async function correct(amountTetri: bigint) {
   const [entry] = await entriesOf();
   const { id: actorId } = await createUser(test.prisma);
-  await test.app
-    .get(LedgerService)
-    .correct(
-      { idempotencyKey: randomUUID(), context: { actorId, action: "ledger.correct" } },
-      { entryId: entry?.id ?? "", amountTetri, reason: "TEST-REASON" },
-    );
+  await test.app.get(LedgerService).correct(
+    { idempotencyKey: randomUUID(), context: { actorId, action: "ledger.correct" } },
+    {
+      entryId: entry?.id ?? "",
+      amountTetri,
+      correctedTetri: entry?.amountTetri ?? 0n,
+      reason: "TEST-REASON",
+    },
+  );
 }
 
 describe("POST /api/v1/school/pledges/:id/confirm", () => {

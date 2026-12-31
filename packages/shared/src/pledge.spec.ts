@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { lastDayCodec } from "./day.js";
 import {
   createPledgeSchema,
   generateReferenceCode,
   referenceCodeSchema,
+  transferBlockOf,
   transferDeadline,
   transferInstructionsOf,
 } from "./pledge.js";
@@ -97,4 +99,45 @@ it("ends the transfer with the pledge or with the fundraising, whichever is firs
   const [early, late] = [new Date("2027-01-15"), new Date("2027-01-20")];
   expect(transferDeadline(early, late)).toBe(early);
   expect(transferDeadline(late, early)).toBe(early);
+});
+
+describe("transferBlockOf", () => {
+  const NOW = new Date("2027-01-20T12:00:00.000Z");
+  const round = {
+    status: "FUNDRAISING" as const,
+    fundraisingEndsAt: lastDayCodec.decode("2027-02-15"),
+    recipient: { verifiedAt: NOW },
+    program: { school: { status: "ACTIVE" as const } },
+  };
+  const expiresAt = new Date("2027-02-03T12:00:00.000Z");
+  const suspendedSchool = { program: { school: { status: "SUSPENDED" as const } } };
+
+  it.each([
+    [null, {}],
+    [null, { status: "DISBURSING" as const }],
+    ["ROUND_SUSPENDED", { status: "SUSPENDED" as const, ...suspendedSchool }],
+    ["ROUND_CANCELLED", { status: "CANCELLED" as const, recipient: null }],
+    ["SCHOOL_SUSPENDED", { ...suspendedSchool, recipient: { verifiedAt: null } }],
+    ["RECIPIENT_NOT_VERIFIED", { recipient: { verifiedAt: null } }],
+    ["RECIPIENT_NOT_VERIFIED", { recipient: null }],
+  ])("is %s for a round with %j", (block, change) => {
+    expect(transferBlockOf({ expiresAt, round: { ...round, ...change } }, NOW)).toBe(block);
+  });
+
+  it.each([
+    ["the pledge", "2027-02-15"],
+    ["the fundraising", "2027-02-03"],
+  ])("ends with the last day of %s, in Tbilisi", (_what, endsOn) => {
+    const pledge = {
+      expiresAt: endsOn === "2027-02-03" ? new Date("2027-02-20T12:00:00.000Z") : expiresAt,
+      round: {
+        ...round,
+        status: "CANCELLED" as const,
+        fundraisingEndsAt: lastDayCodec.decode(endsOn),
+      },
+    };
+
+    expect(transferBlockOf(pledge, new Date("2027-02-03T19:59:59.999Z"))).toBe("ROUND_CANCELLED");
+    expect(transferBlockOf(pledge, new Date("2027-02-03T20:00:00.000Z"))).toBe("DEADLINE_PASSED");
+  });
 });

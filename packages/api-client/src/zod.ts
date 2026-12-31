@@ -84,6 +84,7 @@ export const myPledgesListResponseItemsItemCreatedAtRegExp = new RegExp('^(?:(?:
 export const myPledgesListResponseItemsItemRoundNumberMin = -9007199254740991;
 export const myPledgesListResponseItemsItemRoundNumberMax = 9007199254740991;
 
+export const myPledgesListResponseItemsItemReceivedTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
 
 
 export const MyPledgesListResponse = zod.object({
@@ -104,7 +105,8 @@ export const MyPledgesListResponse = zod.object({
   "name": zod.string(),
   "slug": zod.string()
 }),
-  "statusUrl": zod.url()
+  "statusUrl": zod.url(),
+  "receivedTetri": zod.string().regex(myPledgesListResponseItemsItemReceivedTetriRegExp).nullable()
 })),
   "nextCursor": zod.string().nullable()
 })
@@ -159,6 +161,7 @@ export const PledgesFindResponse = zod.object({
   "treasuryCode": zod.string().nullable(),
   "purpose": zod.string()
 }).nullable(),
+  "transferBlock": zod.union([zod.literal('DEADLINE_PASSED'),zod.literal('ROUND_CANCELLED'),zod.literal('ROUND_SUSPENDED'),zod.literal('SCHOOL_SUSPENDED'),zod.literal('RECIPIENT_NOT_VERIFIED'),zod.literal(null)]).nullable(),
   "confirmation": zod.object({
   "receivedTetri": zod.string().regex(pledgesFindResponseConfirmationReceivedTetriRegExp),
   "bankDate": zod.iso.date().regex(pledgesFindResponseConfirmationBankDateRegExp)
@@ -296,6 +299,7 @@ export const LedgerCorrectHeader = zod.object({
 })
 
 export const ledgerCorrectBodyAmountTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const ledgerCorrectBodyCorrectedTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
 export const ledgerCorrectBodyReasonMin = 1;
 export const ledgerCorrectBodyReasonMax = 1000;
 
@@ -303,6 +307,7 @@ export const ledgerCorrectBodyReasonMax = 1000;
 
 export const LedgerCorrectBody = zod.object({
   "amountTetri": zod.string().regex(ledgerCorrectBodyAmountTetriRegExp),
+  "correctedTetri": zod.string().regex(ledgerCorrectBodyCorrectedTetriRegExp),
   "reason": zod.string().min(ledgerCorrectBodyReasonMin).max(ledgerCorrectBodyReasonMax)
 })
 

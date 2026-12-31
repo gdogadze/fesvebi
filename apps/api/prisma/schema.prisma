@@ -386,6 +386,8 @@ model Pledge {
   ledgerEntries        LedgerEntry[]
   bankConfirmations    BankConfirmation[]
 
+  @@index([roundId])
+  @@index([donorUserId])
   @@map("pledge")
 }
 
@@ -442,7 +444,7 @@ model LedgerEntry {
   round          Round         @relation("LedgerRound", fields: [roundId], references: [id], onDelete: Restrict)
   type           LedgerType
   origin         FundOrigin
-  /// Signed: positive comes in, negative goes out.
+  /// Signed: positive comes in, negative goes out. A CHECK refuses 0.
   amountTetri    BigInt
   pledgeId       String?
   pledge         Pledge?       @relation(fields: [pledgeId], references: [id], onDelete: Restrict)
@@ -469,6 +471,12 @@ model LedgerEntry {
   note           String?
 
   @@index([roundId, origin])
+  @@index([pledgeId])
+  @@index([relatedEntryId])
+  /// For the entries of one request, which are found by the beginning of their keys. The migration
+  /// gives it `text_pattern_ops`, which `LIKE` needs. Prisma does not see that in the database, and
+  /// would create the index again in every migration if it were written here.
+  @@index([idempotencyKey], map: "ledger_entry_idempotencyKey_prefix_idx")
   @@map("ledger_entry")
 }
 

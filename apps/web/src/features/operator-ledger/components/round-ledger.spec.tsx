@@ -127,6 +127,8 @@ describe("the entries", () => {
       expect(plain(correction)).toContain(part);
     }
     expect(plain(correction)).toContain("ასწორებს: დონაცია, 21 იანვარი, 2027");
+    const day = [...(correction?.querySelectorAll(".whitespace-nowrap") ?? [])].map(plain);
+    expect(day).toContain("21 იანვარი, 2027");
     for (const part of ["50,00 ₾", text.origins.NEW, "შესწორების შემდეგ 45,50 ₾"]) {
       expect(plain(donation)).toContain(part);
     }
@@ -180,7 +182,7 @@ describe("the correction", () => {
       {
         id: DONATION.id,
         key: expect.stringMatching(/^[\da-f-]{36}$/) as string,
-        body: { amountTetri: "-450", reason: "სატესტო მიზეზი" },
+        body: { amountTetri: "-450", correctedTetri: "5000", reason: "სატესტო მიზეზი" },
       },
     ]);
     // The row stays, but its dialog is gone.
@@ -211,7 +213,7 @@ describe("the correction", () => {
     expect(dialog.queryByText(text.reversal)).toBeNull();
   });
 
-  it("explains a refusal, and only a second try has the same key", async () => {
+  it("explains a refusal, and only a second try with the same data has the same key", async () => {
     const keys: (string | null)[] = [];
     server.use(
       http.post(`${API}/ledger/:id/corrections`, ({ request }) => {
@@ -229,13 +231,124 @@ describe("the correction", () => {
     fillIn();
     await send(1);
     await send(2);
+    fillIn({ amount: "-5" });
+    await send(3);
     fireEvent.click(screen.getByRole("button", { name: panel.back }));
     await openDialog();
     expect(field(text.amount).value).toBe("");
     fillIn();
-    await send(3);
+    await send(4);
 
     expect(keys[1]).toBe(keys[0]);
-    expect(keys[2]).not.toBe(keys[0]);
+    expect(new Set(keys).size).toBe(3);
+  });
+
+  it.each([
+    ["the answer was lost", () => HttpResponse.error(), text.correctUnanswered],
+    [
+      "a proxy answered for the API",
+      () => new HttpResponse(null, { status: 502 }),
+      text.correctUnanswered,
+    ],
+    [
+      "somebody else was faster",
+      () => HttpResponse.json({ code: "LEDGER_ENTRY_CHANGED" }, { status: 409 }),
+      errors.LEDGER_ENTRY_CHANGED,
+    ],
+  ])("shows the new amount when %s, and repeats the request with it", async (_why, fail, why) => {
+    const requests: { key: string | null; body: unknown }[] = [];
+    server.use(
+      http.post(`${API}/ledger/:id/corrections`, async ({ request }) => {
+        requests.push({ key: request.headers.get("Idempotency-Key"), body: await request.json() });
+        entries = [CORRECTION, { ...DONATION, correctedTetri: "4550" }];
+        return fail();
+      }),
+    );
+    renderLedger();
+    const dialog = await openDialog();
+    fillIn();
+
+    fireEvent.click(dialog.getByRole("button", { name: text.correct }));
+    expect(await dialog.findByText(why)).toBeTruthy();
+    expect(await dialog.findByText("45,50 ₾")).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: text.correct }));
+    await waitFor(() => expect(requests).toHaveLength(2));
+
+    const [first, second] = requests;
+    expect(first?.body).toMatchObject({ amountTetri: "-450", correctedTetri: "5000" });
+    expect(second?.body).toMatchObject({ amountTetri: "-450", correctedTetri: "4550" });
+    // The API recognises a correction that it has already written by the key.
+    expect(second?.key).toBe(first?.key);
+  });
+
+  it("says that a refused correction was not written", async () => {
+    server.use(
+      http.post(`${API}/ledger/:id/corrections`, () => new HttpResponse(null, { status: 403 })),
+    );
+    renderLedger();
+    const dialog = await openDialog();
+    fillIn();
+
+    fireEvent.click(dialog.getByRole("button", { name: text.correct }));
+
+    expect(await dialog.findByText(text.correctFailed)).toBeTruthy();
+  });
+
+  it.each([
+    [
+      "was taken back meanwhile",
+      () => HttpResponse.json({ code: "LEDGER_ENTRY_REVERSED" }, { status: 409 }),
+    ],
+    ["was taken back by a request whose answer was lost", () => HttpResponse.error()],
+  ])("closes the dialog of an entry that %s, and says so", async (_why, fail) => {
+    server.use(
+      http.post(`${API}/ledger/:id/corrections`, () => {
+        entries = [CORRECTION, { ...DONATION, correctedTetri: "0" }];
+        return fail();
+      }),
+    );
+    renderLedger();
+    const dialog = await openDialog();
+    fillIn();
+
+    fireEvent.click(dialog.getByRole("button", { name: text.correct }));
+
+    const note = await screen.findByText(errors.LEDGER_ENTRY_REVERSED);
+    expect(note.closest("[aria-live=polite]")).toBe(document.activeElement);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    await waitFor(() => expect(corrections()).toEqual([]));
+  });
+
+  it("leaves the dialog of another entry open when the lost answer was a full reversal", async () => {
+    entries = [FEE, DONATION];
+    let answerList = () => {};
+    server.use(
+      http.post(`${API}/ledger/:id/corrections`, () => {
+        entries = [FEE, { ...DONATION, correctedTetri: "0" }];
+        server.use(
+          http.get(`${API}/rounds/test-round/ledger`, async () => {
+            await new Promise<void>((resolve) => (answerList = resolve));
+            return HttpResponse.json({ items: entries, nextCursor: null });
+          }),
+        );
+        return HttpResponse.error();
+      }),
+    );
+    renderLedger();
+    await table();
+    fireEvent.click(corrections()[1] as HTMLElement);
+    fillIn();
+    fireEvent.click(screen.getByRole("button", { name: text.correct }));
+    await screen.findByText(text.correctUnanswered);
+    fireEvent.click(screen.getByRole("button", { name: panel.back }));
+    fireEvent.click(corrections()[0] as HTMLElement);
+    fillIn({ amount: "1" });
+    field(text.reason).focus();
+
+    answerList();
+
+    expect(await screen.findByText(errors.LEDGER_ENTRY_REVERSED)).toBeTruthy();
+    expect(field(text.amount).value).toBe("1");
+    expect(document.activeElement).toBe(field(text.reason));
   });
 });

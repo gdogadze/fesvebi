@@ -12,7 +12,11 @@ import { LOGIN_PATH, withCallback } from "@/features/auth/callback-path";
 import { PanelSignOut } from "@/features/auth/components/panel-sign-out";
 import { QueryProvider } from "@/features/auth/components/query-provider";
 import { failureOf } from "@/features/auth/failure-of";
-import { donationsPathOf, roundOfDonations } from "@/features/school-pledges/round-of-donations";
+import {
+  donationsPathOf,
+  isDonationsPath,
+  roundOfDonations,
+} from "@/features/school-pledges/round-of-donations";
 import { SchoolChoice } from "@/features/school/components/school-choice";
 import { SuspensionNote } from "@/features/school/components/suspension-note";
 import { LeaveSchoolContext } from "@/features/school/leave-school";
@@ -50,7 +54,14 @@ export function SchoolFrame({ children }: { children: ReactNode }) {
   const memberPages = [
     { href: "/school/rounds", label: t("rounds.title") },
     ...(donationsRound
-      ? [{ href: donationsPathOf(donationsRound), label: t("schoolPledges.title") }]
+      ? [
+          {
+            href: donationsPathOf(donationsRound),
+            label: t("schoolPledges.title"),
+            // Every round has such a page, and the menu leads to only one of them.
+            isOpen: isDonationsPath(pathname),
+          },
+        ]
       : []),
   ];
   const adminPages = [

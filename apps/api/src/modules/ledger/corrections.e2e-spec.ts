@@ -111,14 +111,15 @@ async function write(entry: Partial<NewLedgerEntry>): Promise<LedgerEntry> {
 
 const http = () => request(test.app.getHttpServer());
 
+/** `correctedTetri` is what the operator saw. Without it nobody has corrected the entry before. */
 function correct(
-  { id }: Pick<LedgerEntry, "id">,
+  { id, amountTetri = 0n }: Pick<LedgerEntry, "id"> & Partial<LedgerEntry>,
   body: object,
   { key = randomUUID(), cookie = operatorCookie }: { key?: string | null; cookie?: string } = {},
 ) {
   const sent = http().post(`/api/v1/operator/ledger/${id}/corrections`).set({ cookie });
   if (key) sent.set("Idempotency-Key", key);
-  return sent.send({ reason: REASON, ...body });
+  return sent.send({ reason: REASON, correctedTetri: amountTetri.toString(), ...body });
 }
 
 const stored = () =>
@@ -179,7 +180,7 @@ describe("POST /api/v1/operator/ledger/:entryId/corrections", () => {
 
     await correct(original, { amountTetri: "-450" }).expect(201);
     // There is no upper limit: too little can be written by mistake too.
-    await correct(original, { amountTetri: "2000" }).expect(201);
+    await correct(original, { amountTetri: "2000", correctedTetri: "4550" }).expect(201);
 
     expect(await ledger.getConfirmedDonations(round.id)).toBe(6550n);
     expect(await ledger.getBalances(round.id)).toMatchObject({ NEW: 6550n, CARRIED: 0n });
@@ -239,12 +240,12 @@ describe("POST /api/v1/operator/ledger/:entryId/corrections", () => {
     const fee = await write({ type: "FEE", amountTetri: -100n });
     await correct(donation, { amountTetri: "-3000" }).expect(201);
 
-    for (const [entry, amountTetri] of [
+    for (const [entry, amountTetri, correctedTetri] of [
       // Less than the original, but more than what is left of it.
-      [donation, "-2001"],
-      [fee, "101"],
+      [donation, "-2001", "2000"],
+      [fee, "101", "-100"],
     ] as const) {
-      const response = await correct(entry, { amountTetri }).expect(409);
+      const response = await correct(entry, { amountTetri, correctedTetri }).expect(409);
       expect(response.body).toMatchObject({ code: "CORRECTION_CHANGES_SIGN" });
     }
     expect(await stored()).toHaveLength(3);
@@ -264,9 +265,8 @@ describe("POST /api/v1/operator/ledger/:entryId/corrections", () => {
     const original = await confirm(await newPledge());
     const correction = await correct(original, { amountTetri: "-5000" }).expect(201);
 
-    const ofCorrection = await correct(correction.body as LedgerEntry, { amountTetri: "1" }).expect(
-      409,
-    );
+    const { id } = correction.body as LedgerEntry;
+    const ofCorrection = await correct({ id }, { amountTetri: "1" }).expect(409);
     const ofReversed = await correct(original, { amountTetri: "5000" }).expect(409);
 
     expect(ofCorrection.body).toMatchObject({ code: "LEDGER_ENTRY_IS_CORRECTION" });
@@ -283,6 +283,34 @@ describe("POST /api/v1/operator/ledger/:entryId/corrections", () => {
 
     expect(second.body).toEqual(first.body);
     expect(await stored()).toHaveLength(2);
+  });
+
+  it("is not written twice when the answer was lost or another operator was faster", async () => {
+    const original = await confirm(await newPledge());
+    const lost = randomUUID();
+    const body = { amountTetri: "-450", correctedTetri: "5000" };
+    const first = await correct(original, body, { key: lost }).expect(201);
+
+    const refused = await correct(original, body).expect(409);
+    // The repeat still says what the operator saw then, and is not refused for it.
+    const repeated = await correct(original, body, { key: lost }).expect(201);
+
+    expect(refused.body).toMatchObject({ code: "LEDGER_ENTRY_CHANGED" });
+    expect(repeated.body).toEqual(first.body);
+    expect(await ledger.getConfirmedDonations(round.id)).toBe(4550n);
+    // Whoever has seen the correction can add another one.
+    await correct(original, { ...body, correctedTetri: "4550" }).expect(201);
+    expect(await ledger.getConfirmedDonations(round.id)).toBe(4100n);
+  });
+
+  it("lets only one of two equal corrections at the same time through", async () => {
+    const original = await confirm(await newPledge());
+    const takeSome = () => correct(original, { amountTetri: "-450" });
+
+    const answers = await Promise.all([takeSome(), takeSome()]);
+
+    expect(answers.map(({ status }) => status).sort()).toEqual([201, 409]);
+    expect(await ledger.getConfirmedDonations(round.id)).toBe(4550n);
   });
 
   it("does not take the key of another operation for a repeat", async () => {
@@ -319,6 +347,7 @@ describe("POST /api/v1/operator/ledger/:entryId/corrections", () => {
   it.each([
     { amountTetri: "0" },
     { amountTetri: "1.5" },
+    { amountTetri: "-1", correctedTetri: undefined },
     { amountTetri: "-1", reason: undefined },
     { amountTetri: "-1", reason: "  " },
   ])("refuses %j", async (body) => {
@@ -360,7 +389,7 @@ describe("the pledge of a corrected donation", () => {
     await correct(original, { amountTetri: "-2000" }).expect(201);
     setNow(now);
 
-    await correct(original, { amountTetri: "-3000" }).expect(201);
+    await correct(original, { amountTetri: "-3000", correctedTetri: "3000" }).expect(201);
 
     expect(await statusOf(pledge)).toBe(status);
     expect(await confirmationsOf(pledge)).toMatchObject([{ reversedAt: now }]);
