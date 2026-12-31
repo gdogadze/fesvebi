@@ -159,7 +159,10 @@ export type PledgeStatusDtoRound = {
      */
   number: number;
   program: PledgeStatusDtoRoundProgram;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   fundraisingEndsAt: string | null;
   /** @nullable */
   recipient: PledgeStatusDtoRoundRecipient;
@@ -182,6 +185,16 @@ export type PledgeStatusDtoTransferInstructions = {
   purpose: string;
 } | null;
 
+/**
+ * @nullable
+ */
+export type PledgeStatusDtoConfirmation = {
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  receivedTetri: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$ */
+  bankDate: string;
+} | null;
+
 export interface PledgeStatusDto {
   /** @pattern ^FSV-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$ */
   referenceCode: string;
@@ -196,6 +209,71 @@ export interface PledgeStatusDto {
   school: PledgeStatusDtoSchool;
   /** @nullable */
   transferInstructions: PledgeStatusDtoTransferInstructions;
+  /** @nullable */
+  confirmation: PledgeStatusDtoConfirmation;
+}
+
+export type SchoolPledgePageDtoItemsItemStatus = typeof SchoolPledgePageDtoItemsItemStatus[keyof typeof SchoolPledgePageDtoItemsItemStatus];
+
+
+export const SchoolPledgePageDtoItemsItemStatus = {
+  PENDING: 'PENDING',
+  CONFIRMED: 'CONFIRMED',
+  EXPIRED: 'EXPIRED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+/**
+ * @nullable
+ */
+export type SchoolPledgePageDtoItemsItemConfirmation = {
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  receivedTetri: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$ */
+  bankDate: string;
+  bankTransactionRef: string;
+} | null;
+
+export type SchoolPledgePageDtoItemsItem = {
+  /** @pattern ^FSV-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$ */
+  referenceCode: string;
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  amountTetri: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  expiresAt: string;
+  id: string;
+  status: SchoolPledgePageDtoItemsItemStatus;
+  donorEmail: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /** @nullable */
+  confirmation: SchoolPledgePageDtoItemsItemConfirmation;
+};
+
+export interface SchoolPledgePageDto {
+  items: SchoolPledgePageDtoItemsItem[];
+  /** @nullable */
+  nextCursor: string | null;
+}
+
+export interface ConfirmDonationDto {
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  receivedTetri: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$ */
+  bankDate: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  bankTransactionRef: string;
+}
+
+export interface DonationConfirmedDto {
+  pledgeId: string;
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  receivedTetri: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$ */
+  bankDate: string;
 }
 
 export type OperatorRoundPageDtoItemsItemStatus = typeof OperatorRoundPageDtoItemsItemStatus[keyof typeof OperatorRoundPageDtoItemsItemStatus];
@@ -327,13 +405,25 @@ export type OperatorRoundPageDtoItemsItem = {
      * @nullable
      */
   feePolicy: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   fundraisingStartsAt: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   fundraisingEndsAt: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   disbursementDeadline: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   carryoverDeadline: string | null;
   /**
      * @minLength 1
@@ -481,13 +571,25 @@ export interface SchoolRoundDto {
      * @nullable
      */
   feePolicy: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   fundraisingStartsAt: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   fundraisingEndsAt: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   disbursementDeadline: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   carryoverDeadline: string | null;
   /**
      * @minLength 1
@@ -632,14 +734,28 @@ export interface PublicRoundDto {
      * @nullable
      */
   feePolicy: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   fundraisingStartsAt: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   fundraisingEndsAt: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   disbursementDeadline: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   carryoverDeadline: string | null;
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  confirmedTetri: string;
   program: PublicRoundDtoProgram;
   school: PublicRoundDtoSchool;
   /** @nullable */
@@ -743,13 +859,25 @@ export interface RoundDraftDto {
      * @nullable
      */
   feePolicy?: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   fundraisingStartsAt?: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   fundraisingEndsAt?: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   disbursementDeadline?: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   carryoverDeadline?: string | null;
   /**
      * @minLength 1
@@ -1406,9 +1534,17 @@ export type PublicSchoolDtoRoundsItem = {
      * @pattern ^(0|-?[1-9]\d*)$
      */
   goalTetri: string | null;
-  /** @nullable */
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  confirmedTetri: string;
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   fundraisingStartsAt: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
   fundraisingEndsAt: string | null;
   program: PublicSchoolDtoRoundsItemProgram;
 };
@@ -1445,6 +1581,29 @@ export type MyPledgesListParams = {
 export type PledgesFindParams = {
   t: string;
 };
+
+export type SchoolPledgesListParams = {
+  /** @minLength 1 */
+  cursor?: string;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  status?: SchoolPledgesListStatus;
+  /** @maxLength 20 */
+  code?: string;
+};
+
+export type SchoolPledgesListStatus = typeof SchoolPledgesListStatus[keyof typeof SchoolPledgesListStatus];
+
+
+export const SchoolPledgesListStatus = {
+  PENDING: 'PENDING',
+  CONFIRMED: 'CONFIRMED',
+  EXPIRED: 'EXPIRED',
+  CANCELLED: 'CANCELLED',
+} as const;
 
 export type OperatorRoundsListParams = {
   /** @minLength 1 */
@@ -2019,6 +2178,219 @@ export function usePledgesFind<TData = Awaited<ReturnType<typeof pledgesFind>>, 
 
 
 
+
+export const getSchoolPledgesListUrl = (id: string,
+    params?: SchoolPledgesListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/school/rounds/${id}/pledges?${stringifiedParams}` : `/api/v1/school/rounds/${id}/pledges`
+}
+
+export const schoolPledgesList = async (id: string,
+    params?: SchoolPledgesListParams, options?: RequestInit): Promise<SchoolPledgePageDto> => {
+
+  const res = await fetch(getSchoolPledgesListUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: SchoolPledgePageDto = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolPledgesListQueryKey = (id: string,
+    params?: SchoolPledgesListParams,) => {
+    const queryKey = [
+    `/api/v1/school/rounds/${id}/pledges`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof schoolPledgesList>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getSchoolPledgesListQueryOptions = <TData = Awaited<ReturnType<typeof schoolPledgesList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(id: string,
+    params?: SchoolPledgesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolPledgesList>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSchoolPledgesListQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof schoolPledgesList>>> = ({ signal }) => schoolPledgesList(id,params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schoolPledgesList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolPledgesList>>, TError> }
+}
+
+export type SchoolPledgesListQueryResult = NonNullable<Awaited<ReturnType<typeof schoolPledgesList>>>
+export type SchoolPledgesListQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useSchoolPledgesList<TData = Awaited<ReturnType<typeof schoolPledgesList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string,
+    params: undefined |  SchoolPledgesListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolPledgesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof schoolPledgesList>>,
+          TError,
+          Awaited<ReturnType<typeof schoolPledgesList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolPledgesList>>, TError> }
+export function useSchoolPledgesList<TData = Awaited<ReturnType<typeof schoolPledgesList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string,
+    params?: SchoolPledgesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolPledgesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof schoolPledgesList>>,
+          TError,
+          Awaited<ReturnType<typeof schoolPledgesList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolPledgesList>>, TError> }
+export function useSchoolPledgesList<TData = Awaited<ReturnType<typeof schoolPledgesList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string,
+    params?: SchoolPledgesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolPledgesList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolPledgesList>>, TError> }
+export function useSchoolPledgesList<TData = Awaited<ReturnType<typeof schoolPledgesList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string,
+    params?: SchoolPledgesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schoolPledgesList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolPledgesList>>, TError> } {
+
+  const queryOptions = getSchoolPledgesListQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schoolPledgesList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSchoolPledgesConfirmUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/school/pledges/${id}/confirm`
+}
+
+export const schoolPledgesConfirm = async (id: string,
+    confirmDonationDto: ConfirmDonationDto, options?: RequestInit): Promise<DonationConfirmedDto> => {
+
+  const res = await fetch(getSchoolPledgesConfirmUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(confirmDonationDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: DonationConfirmedDto = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getSchoolPledgesConfirmMutationKey = () => ['schoolPledgesConfirm'] as const;
+
+export const getSchoolPledgesConfirmMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolPledgesConfirm>>, TError,SchoolPledgesConfirmMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof schoolPledgesConfirm>>, TError,SchoolPledgesConfirmMutationVariables, TContext> => {
+
+const mutationKey = getSchoolPledgesConfirmMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schoolPledgesConfirm>>, SchoolPledgesConfirmMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  schoolPledgesConfirm(id,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SchoolPledgesConfirmMutationResult = NonNullable<Awaited<ReturnType<typeof schoolPledgesConfirm>>>
+    export type SchoolPledgesConfirmMutationBody = ConfirmDonationDto
+    export type SchoolPledgesConfirmMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type SchoolPledgesConfirmMutationVariables = {id: string;data: ConfirmDonationDto}
+
+    export const useSchoolPledgesConfirm = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schoolPledgesConfirm>>, TError,SchoolPledgesConfirmMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof schoolPledgesConfirm>>,
+        TError,
+        SchoolPledgesConfirmMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSchoolPledgesConfirmMutationOptions(options), queryClient);
+    }
 
 export const getOperatorRoundsListUrl = (params?: OperatorRoundsListParams,) => {
   const normalizedParams = new URLSearchParams();

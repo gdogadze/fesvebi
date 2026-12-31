@@ -22,6 +22,7 @@ const round = publicRoundSchema.parse({
   status: "FUNDRAISING",
   statusReason: null,
   goalTetri: "1234500",
+  confirmedTetri: "0",
   minScholarshipNetTetri: "50000",
   selectionCriteria: "TEST-CRITERIA",
   eligibleGroup: "TEST-GROUP",

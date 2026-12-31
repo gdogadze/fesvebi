@@ -16,6 +16,7 @@ function renderFrame() {
   const items = [
     { href: "/operator/first", label: "First" },
     { href: "/operator/second", label: "Second" },
+    { href: "/operator/first/1/below", label: "Below" },
   ];
   render(
     <NextIntlClientProvider locale="ka" messages={messages}>
@@ -66,4 +67,15 @@ it("closes the menu when its action takes over the page", () => {
 
   expect(onAction).toHaveBeenCalledTimes(1);
   expect(button.getAttribute("aria-expanded")).toBe("false");
+});
+
+it.each([
+  ["/operator/first/1/below", "Below"],
+  ["/operator/first/2/below", "First"],
+])("marks only the closest item at %s", (path, name) => {
+  pathname = path;
+  renderFrame();
+
+  const active = screen.getAllByRole("link").filter((link) => link.ariaCurrent === "page");
+  expect(active.map(({ textContent }) => textContent)).toEqual([name]);
 });

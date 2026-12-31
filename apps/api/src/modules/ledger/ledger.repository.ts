@@ -21,6 +21,14 @@ export type NewLedgerEntry = Pick<LedgerEntry, "type" | "origin" | "amountTetri"
 /** What all entries of one request have in common. */
 type EntryOwner = Pick<LedgerEntry, "roundId" | "idempotencyKey" | "createdById">;
 
+/** Corrections of other entries, for example of a fee, do not change what was donated. */
+const DONATIONS = {
+  OR: [
+    { type: "DONATION_CONFIRMED" },
+    { type: "CORRECTION", relatedEntry: { type: "DONATION_CONFIRMED" } },
+  ],
+} satisfies Prisma.LedgerEntryWhereInput;
+
 /** The queries of the ledger. Only `LedgerService` uses it, so the module does not export it. */
 @Injectable()
 export class LedgerRepository {
@@ -66,18 +74,29 @@ export class LedgerRepository {
     return { NEW: sumOf("NEW"), CARRIED: sumOf("CARRIED") };
   }
 
-  /** Corrections of other entries, for example of a fee, do not change what was donated. */
   async sumConfirmedDonations(db: Prisma.TransactionClient, roundId: string): Promise<bigint> {
     const { _sum: sum } = await db.ledgerEntry.aggregate({
-      where: {
-        roundId,
-        OR: [
-          { type: "DONATION_CONFIRMED" },
-          { type: "CORRECTION", relatedEntry: { type: "DONATION_CONFIRMED" } },
-        ],
-      },
+      where: { roundId, ...DONATIONS },
       _sum: { amountTetri: true },
     });
     return sum.amountTetri ?? 0n;
+  }
+
+  /** A correction belongs to the pledge of the entry that it corrects. */
+  async sumDonationsByPledge(
+    db: Prisma.TransactionClient,
+    pledgeIds: readonly string[],
+  ): Promise<Map<string, bigint>> {
+    const donations = await db.ledgerEntry.findMany({
+      where: { type: "DONATION_CONFIRMED", pledgeId: { in: [...pledgeIds] } },
+      include: { relatedEntries: { where: { type: "CORRECTION" } } },
+    });
+    const sums = new Map<string, bigint>();
+    for (const { pledgeId, amountTetri, relatedEntries } of donations) {
+      if (!pledgeId) continue;
+      const received = relatedEntries.reduce((sum, entry) => sum + entry.amountTetri, amountTetri);
+      sums.set(pledgeId, (sums.get(pledgeId) ?? 0n) + received);
+    }
+    return sums;
   }
 }

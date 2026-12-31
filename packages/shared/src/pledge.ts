@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { firstDayCodec } from "./day.js";
 import { positiveTetriCodec, tetriCodec } from "./money.js";
 import { pageSchema } from "./pagination.js";
 import { PAYMENT_CODE_PLACEHOLDER, recipientEntityDetailSchema } from "./recipient.js";
 import { publicRoundSchema } from "./rounds/public-round.js";
 
-const CODE_PREFIX = "FSV-";
+export const CODE_PREFIX = "FSV-";
 const CODE_LENGTH = 4;
 /** Crockford base32, which has no I, L, O and U, also without the 0 and 1 that look like them. */
 const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -86,6 +87,8 @@ export const pledgeStatusResponseSchema = donorPledgeSchema.extend({
   }),
   /** Only while the pledge is `PENDING`, and `null` while the bank details are not verified. */
   transferInstructions: transferInstructionsSchema.nullable(),
+  /** What the school received, from the ledger. `null` until it confirms the transfer. */
+  confirmation: z.object({ receivedTetri: tetriCodec, bankDate: firstDayCodec }).nullable(),
 });
 export type PledgeStatusResponse = z.infer<typeof pledgeStatusResponseSchema>;
 

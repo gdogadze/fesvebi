@@ -12,6 +12,7 @@ const {
   recipients,
   rounds,
   schoolMembers,
+  schoolPledges,
   schoolProfile,
   schoolRoles,
 } = messages;
@@ -29,6 +30,8 @@ let state: {
   schools: (typeof FIRST)[];
   suspendedId?: string;
 };
+/** The rounds of the active school, the newest first. */
+let schoolRounds: { id: string; status: string }[];
 let isDown: boolean;
 /** What the API answers to the request for the schools, and how often it was asked. */
 let refusal: { status: number; code: string } | null;
@@ -67,6 +70,8 @@ function answer({ pathname, searchParams }: URL, init?: RequestInit): Response {
     }
     case "/api/v1/school":
       return Response.json({ status: activeId === state.suspendedId ? "SUSPENDED" : "ACTIVE" });
+    case "/api/v1/school/rounds":
+      return Response.json(schoolRounds);
     default:
       throw new Error(`Unexpected request: ${pathname}`);
   }
@@ -109,6 +114,7 @@ beforeEach(() => {
   router.push.mockClear();
   history.replaceState(null, "", "/school/rounds?status=DRAFT");
   state = { isSignedIn: true, activeId: FIRST.id, schools: [FIRST] };
+  schoolRounds = [];
   isDown = false;
   refusal = null;
   listRequests = 0;
@@ -150,6 +156,33 @@ describe("SchoolFrame", () => {
       expect(screen.getByRole("link", { name: rounds.title })).toBeTruthy();
     },
   );
+
+  it.each([
+    [["DRAFT", "FUNDRAISING", "DISBURSING"], "test-round-1"],
+    [["READY", "CLOSED", "DISBURSING", "CANCELLED"], "test-round-2"],
+  ])("leads the accountant to the donations of the current round of %j", async (statuses, id) => {
+    schoolRounds = statuses.map((status, index) => ({ id: `test-round-${index}`, status }));
+    state.schools = [{ ...FIRST, role: "SCHOOL_ACCOUNTANT" }];
+    await renderFrame();
+
+    const link = await screen.findByRole("link", { name: schoolPledges.title });
+
+    expect(link.getAttribute("href")).toBe(`/school/rounds/${id}/pledges`);
+  });
+
+  it("has no donations in the menu of an admin or before the first fundraising", async () => {
+    schoolRounds = [{ id: "test-round", status: "FUNDRAISING" }];
+    await renderFrame();
+    await screen.findByText("Page");
+    expect(screen.queryByRole("link", { name: schoolPledges.title })).toBeNull();
+    cleanup();
+
+    schoolRounds = [{ id: "test-round", status: "READY" }];
+    state.schools = [{ ...FIRST, role: "SCHOOL_ACCOUNTANT" }];
+    await renderFrame();
+    await screen.findByText("Page");
+    expect(screen.queryByRole("link", { name: schoolPledges.title })).toBeNull();
+  });
 
   it("tells the members of a suspended school that they can only read", async () => {
     state = { ...state, schools: [FIRST, SECOND], suspendedId: FIRST.id };

@@ -85,6 +85,7 @@ describe("/schools/[slug]", () => {
     number: 2,
     status: "FUNDRAISING",
     goalTetri: "50000",
+    confirmedTetri: "25000",
     fundraisingStartsAt: "2099-01-15",
     fundraisingEndsAt: "2099-02-15",
     program: { title: "სატესტო პროგრამა" },
@@ -99,7 +100,10 @@ describe("/schools/[slug]", () => {
     const list = within(screen.getByRole("region", { name: messages.rounds.title }));
     const [first, second] = list.getAllByRole("listitem");
     expect(first?.textContent).toContain(messages.rounds.statuses.FUNDRAISING);
-    expect(first?.textContent).toContain("500,00\u00a0₾");
+    expect(first?.textContent).toContain("250,00\u00a0₾ დადასტურებულია 500,00\u00a0₾-დან");
+    expect(
+      list.getAllByRole("progressbar").map((bar) => bar.getAttribute("aria-valuenow")),
+    ).toEqual(["50"]);
     expect(first?.textContent).toContain("შეგროვება სრულდება 2099 წლის 15 თებერვალს");
     expect(second?.textContent).toContain(messages.rounds.statuses.CLOSED);
     expect(second?.textContent).not.toContain("₾");

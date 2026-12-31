@@ -18,8 +18,10 @@ export class RoundPagesListener {
     return this.revalidation.revalidate([cacheTags.round(roundId)]);
   }
 
+  /** Both pages show the status of the round and what it has collected. */
   @OnEvent("round.transitioned")
-  async onTransitioned({ roundId }: { roundId: string }): Promise<void> {
+  @OnEvent("donation.confirmed")
+  async onRoundChanged({ roundId }: { roundId: string }): Promise<void> {
     const slugs = await this.prisma.schoolSlug.findMany({
       where: { school: { programs: { some: { rounds: { some: { id: roundId } } } } } },
     });

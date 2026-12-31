@@ -4,7 +4,7 @@ const REDACTED = "[REDACTED]";
 type ReplaceEmail = (email: string) => string;
 
 const SENSITIVE_NAMES =
-  "iban|authorization|cookie|public[-_]?name|token|secret|password|api[-_]?key|signature|totp|backup[-_]?code|original[-_]?message|invitation[-_]?id";
+  "iban|authorization|cookie|public[-_]?name|token|secret|password|api[-_]?key|signature|totp|backup[-_]?code|original[-_]?message|invitation[-_]?id|bank[-_]?transaction[-_]?ref";
 const SENSITIVE_KEY = new RegExp(SENSITIVE_NAMES, "i");
 const EMAIL_KEY = /email/i;
 
@@ -13,6 +13,8 @@ const EMAIL_KEY = /email/i;
 const PRISMA_DETAILS = /(Invalid `[^`]{1,200}` invocation)[\s\S]*?(?=\n\s+at |$)/g;
 // Postgres quotes every value of a refused row, and they can contain anything.
 const POSTGRES_ROW = /(Failing row contains )\([\s\S]*?(?=\n\s+at |$)/g;
+// The same for the values of a duplicate key. Those of a composite one do not follow their names.
+const POSTGRES_KEY = /(\bKey \([^)\n]{1,256}\)=)\([\s\S]*?(?=\n\s+at |$)/g;
 const URL_PASSWORD = /(:\/\/[^\s:@/]{0,64}:)[^\s@/]{1,256}@/g;
 const COOKIE_HEADER = /\b((?:set-)?cookie):[^\n]+/gi;
 const AUTH_SCHEME = /\b(Bearer|Basic)\s{1,8}[^\s"',;]+/gi;
@@ -48,6 +50,7 @@ function redactText(text: string, replaceEmail: ReplaceEmail): string {
   return text
     .replace(PRISMA_DETAILS, `$1 ${REDACTED}`)
     .replace(POSTGRES_ROW, `$1${REDACTED}`)
+    .replace(POSTGRES_KEY, `$1${REDACTED}`)
     .replace(URL_PASSWORD, `$1${REDACTED}@`)
     .replace(URL_QUERY, `$1?${REDACTED}`)
     .replace(INVITATION_PATH, `$1${REDACTED}`)

@@ -1,7 +1,10 @@
+import { firstDayCodec, lastDayCodec } from "@fesvebi/shared/day";
 import * as fc from "fast-check";
 import { afterAll, beforeAll, it } from "vitest";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
+import { createPledge } from "../../../test/factories/pledge.factory";
 import { createProgram } from "../../../test/factories/program.factory";
+import { createRecipient } from "../../../test/factories/recipient.factory";
 import { createRound } from "../../../test/factories/round.factory";
 import { createSchool } from "../../../test/factories/school.factory";
 import { createUser } from "../../../test/factories/user.factory";
@@ -68,6 +71,60 @@ class FailInsideOperation extends LedgerCommand {
   }
 }
 
+interface Transfer {
+  receivedTetri: bigint;
+  bankDate: string;
+  bankTransactionRef: string;
+}
+
+const ENDS_ON = "2027-01-20";
+/** The pledges of a round: one expires before the end of the fundraising, the others after it. */
+const EXPIRES_ON = ["2027-01-15", "2027-01-25", "2027-01-25"];
+
+class ConfirmDonation extends LedgerCommand {
+  constructor(
+    slot: number,
+    /** The place of the pledge in the round. */
+    private readonly pledge: number,
+    private readonly transfer: Transfer,
+  ) {
+    super(slot);
+  }
+
+  protected expected({ confirmed }: LedgerModel): Outcome {
+    const { receivedTetri, bankDate, bankTransactionRef } = this.transfer;
+    if (bankDate > ENDS_ON) return { refusal: "BANK_DATE_AFTER_FUNDRAISING_END" };
+    if (confirmed.has(this.pledge)) return { refusal: "PLEDGE_NOT_CONFIRMABLE" };
+    if (bankDate > (EXPIRES_ON[this.pledge] ?? "")) {
+      return { refusal: "BANK_DATE_AFTER_PLEDGE_EXPIRY" };
+    }
+    if ([...confirmed.values()].includes(bankTransactionRef)) {
+      return { refusal: "BANK_TRANSACTION_ALREADY_CONFIRMED" };
+    }
+    // `run` fails unless the service now does the same.
+    confirmed.set(this.pledge, bankTransactionRef);
+    const occurredAt = firstDayCodec.decode(bankDate);
+    return {
+      entries: [
+        { type: "DONATION_CONFIRMED", origin: "NEW", amountTetri: receivedTetri, occurredAt },
+      ],
+    };
+  }
+
+  protected execute(real: RealLedger, idempotencyKey: string): Promise<unknown> {
+    return real.service.confirmDonation(requestOf(real, idempotencyKey), {
+      ...this.transfer,
+      pledgeId: real.pledgeIds[this.pledge] ?? "",
+      bankDate: firstDayCodec.decode(this.transfer.bankDate),
+    });
+  }
+
+  toString(): string {
+    const { receivedTetri, bankDate, bankTransactionRef } = this.transfer;
+    return `confirm#${this.slot}[${this.pledge} ${receivedTetri} ${bankDate} ${bankTransactionRef}]`;
+  }
+}
+
 function requestOf({ roundId, actorId }: RealLedger, idempotencyKey: string) {
   return { roundId, idempotencyKey, context: { actorId, action: "ledger.probe" as const } };
 }
@@ -87,16 +144,25 @@ const entry = fc.record({
 const entries = fc
   .tuple(entry, fc.array(entry, { maxLength: 2 }))
   .map(([first, rest]): Entries => [first, ...rest]);
+const transfer = fc.record({
+  receivedTetri: fc.bigInt({ min: 1n, max: 500n }),
+  bankDate: fc.constantFrom("2027-01-15", "2027-01-16", "2027-01-20", "2027-01-21"),
+  // As few as the pledges, so that they repeat too.
+  bankTransactionRef: fc.constantFrom("TEST-TX-1", "TEST-TX-2", "TEST-TX-3"),
+});
+/** A key repeats only for the same pledge. With another one it is refused, not a retry. */
+const confirmSlot = (pledge: number, key: number) => 100 + 10 * pledge + key;
 
 let test: TestApp;
+let schoolId: string;
 let programId: string;
 let actorId: string;
 let rounds = 0;
 
 beforeAll(async () => {
   test = await createTestApp({}, [LedgerProbeModule]);
-  const school = await createSchool(test.prisma);
-  programId = (await createProgram(test.prisma, { schoolId: school.id })).id;
+  schoolId = (await createSchool(test.prisma)).id;
+  programId = (await createProgram(test.prisma, { schoolId })).id;
   actorId = (await createUser(test.prisma)).id;
 });
 
@@ -104,8 +170,22 @@ afterAll(() => test.app.close());
 
 async function createLedger(): Promise<RealLedger> {
   rounds += 1;
-  const { id: roundId } = await createRound(test.prisma, { programId, number: rounds });
-  return { test, service: test.app.get(TestLedgerService), roundId, actorId };
+  // Its own recipient, because a transfer is confirmed once for all rounds of a recipient.
+  const { id: recipientId } = await createRecipient(test.prisma, { schoolId });
+  const { id: roundId } = await createRound(test.prisma, {
+    programId,
+    number: rounds,
+    recipientId,
+    status: "FUNDRAISING",
+    fundraisingEndsAt: lastDayCodec.decode(ENDS_ON),
+  });
+  const pledges = await Promise.all(
+    EXPIRES_ON.map((day) =>
+      createPledge(test.prisma, { roundId, expiresAt: lastDayCodec.decode(day) }),
+    ),
+  );
+  const pledgeIds = pledges.map(({ id }) => id);
+  return { test, service: test.app.get(TestLedgerService), roundId, actorId, pledgeIds };
 }
 
 it("keeps the invariants of the ledger in any sequence of operations", async () => {
@@ -113,6 +193,9 @@ it("keeps the invariants of the ledger in any sequence of operations", async () 
     [
       fc.tuple(slot, entries).map(([key, list]) => new WriteEntries(key, list)),
       slot.map((key) => new FailInsideOperation(key)),
+      fc
+        .tuple(fc.nat({ max: EXPIRES_ON.length - 1 }), fc.nat({ max: 2 }), transfer)
+        .map(([pledge, key, sent]) => new ConfirmDonation(confirmSlot(pledge, key), pledge, sent)),
     ],
     createLedger,
   );

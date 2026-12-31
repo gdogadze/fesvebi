@@ -20,7 +20,7 @@ interface QuestionDialogProps {
   /** The button that opens the dialog. */
   trigger: ReactNode;
   title: string;
-  text: string;
+  text: ReactNode;
   /** What has to be filled in before the action. */
   children?: ReactNode;
   action: {
@@ -32,7 +32,7 @@ interface QuestionDialogProps {
   failed: string;
   onOpen?: () => void;
   /** Checks what was filled in, and shows what is wrong. The action waits until it is right. */
-  isReady?: () => boolean;
+  isReady?: () => boolean | Promise<boolean>;
   /** Does what was asked about. After it the caller takes the dialog away. */
   onConfirm: () => Promise<void>;
 }
@@ -63,9 +63,14 @@ export function QuestionDialog({
   }
 
   async function confirm() {
-    if (isReady && !isReady()) return;
+    const ready = isReady?.() ?? true;
+    if (ready === false) return;
     setIsPending(true);
     setFailure(null);
+    if (!(await ready)) {
+      setIsPending(false);
+      return;
+    }
     try {
       await onConfirm();
     } catch (error) {

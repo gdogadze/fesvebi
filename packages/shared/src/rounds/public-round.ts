@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { tetriCodec } from "../money.js";
 import { recipientEntityDetailSchema } from "../recipient.js";
 import { schoolRoundSchema } from "./terms.js";
 
@@ -29,6 +30,8 @@ export const publicRoundSchema = schoolRoundSchema
     carryoverDeadline: true,
   })
   .extend({
+    /** What the donors gave, only from the ledger. Pledges that wait are not in it. */
+    confirmedTetri: tetriCodec,
     program: z.object({ title: z.string(), description: z.string() }),
     school: z.object({ name: z.string(), slug: z.string(), suspended: z.boolean() }),
     recipient: publicRecipientSchema.nullable(),
@@ -49,6 +52,7 @@ export const publicRoundListItemSchema = publicRoundSchema
     number: true,
     status: true,
     goalTetri: true,
+    confirmedTetri: true,
     fundraisingStartsAt: true,
     fundraisingEndsAt: true,
   })

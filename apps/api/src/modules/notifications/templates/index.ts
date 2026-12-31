@@ -4,6 +4,7 @@ import { applicationApprovedEmail } from "./application-approved";
 import { applicationRejectedEmail } from "./application-rejected";
 import { applicationSubmittedEmail } from "./application-submitted";
 import { confirmEmailEmail } from "./confirm-email";
+import { donationConfirmedEmail } from "./donation-confirmed";
 import { invitationEmail } from "./invitation";
 import { magicLinkEmail } from "./magic-link";
 import { pledgeCreatedEmail } from "./pledge-created";
@@ -25,6 +26,7 @@ const definitions = {
   applicationRejected: applicationRejectedEmail,
   applicationSubmitted: applicationSubmittedEmail,
   confirmEmail: confirmEmailEmail,
+  donationConfirmed: donationConfirmedEmail,
   invitation: invitationEmail,
   magicLink: magicLinkEmail,
   pledgeCreated: pledgeCreatedEmail,

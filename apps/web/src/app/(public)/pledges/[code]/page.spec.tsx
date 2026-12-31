@@ -33,6 +33,7 @@ const pledge = {
     recipient: { legalName: "სატესტო მიმღები", type: "SCHOOL" },
   },
   school: { name: "სატესტო სკოლა", slug: "test-school" },
+  confirmation: null,
   transferInstructions: {
     accountHolder: "TEST-HOLDER",
     iban: "GE57XX0000000000001234",
@@ -146,6 +147,21 @@ it.each([
   expect(instructionsButton()).toBeNull();
   expect(screen.queryByText(text.detailsUnverified)).toBeNull();
   expect(screen.getByRole("link", { name: text.openRound })).toBeTruthy();
+});
+
+it("shows what the school received and when, not what was promised", async () => {
+  await open({
+    status: "CONFIRMED",
+    transferInstructions: null,
+    confirmation: { receivedTetri: "4550", bankDate: "2027-01-21" },
+  });
+
+  expect(steps().slice(1, 3)).toEqual([
+    `${text.steps.received}ბანკის თარიღი: 21 იანვარი, 2027`,
+    `${text.steps.confirmed}მიღებულია 45,50\u00a0₾. თანხა უკვე ჩანს საჯარო ჯამში.`,
+  ]);
+  expect(screen.getByText("45,50 ₾")).toBeTruthy();
+  expect(screen.queryByText("50,00 ₾")).toBeNull();
 });
 
 it("is not found with a wrong token or an unknown code", async () => {

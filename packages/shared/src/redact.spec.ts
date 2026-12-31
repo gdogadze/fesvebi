@@ -46,6 +46,7 @@ describe("redact", () => {
     "totpURI",
     "backupCodes",
     "invitationId",
+    "bankTransactionRef",
   ])("hides %s at any depth", (key) => {
     expect(redact({ a: [{ [key]: "value" }] })).toEqual({ a: [{ [key]: "[REDACTED]" }] });
   });
@@ -97,6 +98,11 @@ describe("redact", () => {
     ["the ID of an upload in the storage", `NoSuchKey: incoming/${FILE_ID}`, FILE_ID],
     ["the ID of an encoded file path", `to %2Ffiles%2F${FILE_ID}`, FILE_ID],
     ["the ID of an invitation", '{"invitationId":"s3cret"}', "s3cret"],
+    [
+      "the bank transaction in a Postgres message",
+      'Key ("recipientId", "bankTransactionRef")=(a, s3cret) already exists',
+      "s3cret",
+    ],
     ["the query of the home page", "GET /?t=s3cret", "s3cret"],
     ["a quoted value with a backslash", String.raw`{"password":"a\\s3cret"}`, "s3cret"],
     ["a quoted value with an escaped quote", String.raw`{"token":"a\"s3cret"}`, "s3cret"],
@@ -118,7 +124,7 @@ describe("redact", () => {
     expect(JSON.stringify(redact({ "donor@example.com": 1 }))).not.toContain("donor");
   });
 
-  it.each(["a", "/a", "public-name", "a://", '"', 'token="', "\\\\"])(
+  it.each(["a", "/a", "public-name", "a://", '"', 'token="', "\\\\", "Key ("])(
     "takes time in step with the length of a long run of %j",
     (part) => expect(staysLinear(redact, part)).toBe(true),
     60_000,

@@ -125,8 +125,9 @@ export const pledgesFindResponseCreatedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468
 export const pledgesFindResponseRoundNumberMin = -9007199254740991;
 export const pledgesFindResponseRoundNumberMax = 9007199254740991;
 
-export const pledgesFindResponseRoundFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const pledgesFindResponseRoundFundraisingEndsAtTwoRegExp = new RegExp('^2');
+export const pledgesFindResponseRoundFundraisingEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const pledgesFindResponseConfirmationReceivedTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const pledgesFindResponseConfirmationBankDateRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
 
 
 export const PledgesFindResponse = zod.object({
@@ -141,7 +142,7 @@ export const PledgesFindResponse = zod.object({
   "program": zod.object({
   "title": zod.string()
 }),
-  "fundraisingEndsAt": zod.string().regex(pledgesFindResponseRoundFundraisingEndsAtOneRegExp).and(zod.string().regex(pledgesFindResponseRoundFundraisingEndsAtTwoRegExp)).nullable(),
+  "fundraisingEndsAt": zod.iso.date().regex(pledgesFindResponseRoundFundraisingEndsAtRegExp).nullable(),
   "recipient": zod.object({
   "legalName": zod.string(),
   "type": zod.enum(['SCHOOL', 'PARTNER'])
@@ -157,7 +158,91 @@ export const PledgesFindResponse = zod.object({
   "bankName": zod.string(),
   "treasuryCode": zod.string().nullable(),
   "purpose": zod.string()
+}).nullable(),
+  "confirmation": zod.object({
+  "receivedTetri": zod.string().regex(pledgesFindResponseConfirmationReceivedTetriRegExp),
+  "bankDate": zod.iso.date().regex(pledgesFindResponseConfirmationBankDateRegExp)
 }).nullable()
+})
+
+
+export const SchoolPledgesListParams = zod.object({
+  "id": zod.string()
+})
+
+export const schoolPledgesListQueryCursorMin = 1;
+
+export const schoolPledgesListQueryLimitDefault = 20;
+export const schoolPledgesListQueryLimitMin = 1;
+export const schoolPledgesListQueryLimitMax = 100;
+
+export const schoolPledgesListQueryCodeMax = 20;
+
+
+
+export const SchoolPledgesListQueryParams = zod.object({
+  "cursor": zod.string().min(schoolPledgesListQueryCursorMin).optional(),
+  "limit": zod.int().min(schoolPledgesListQueryLimitMin).max(schoolPledgesListQueryLimitMax).default(schoolPledgesListQueryLimitDefault),
+  "status": zod.enum(['PENDING', 'CONFIRMED', 'EXPIRED', 'CANCELLED']).optional(),
+  "code": zod.string().max(schoolPledgesListQueryCodeMax).optional()
+})
+
+export const schoolPledgesListResponseItemsItemReferenceCodeRegExp = new RegExp('^FSV-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$');
+export const schoolPledgesListResponseItemsItemAmountTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolPledgesListResponseItemsItemExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const schoolPledgesListResponseItemsItemCreatedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const schoolPledgesListResponseItemsItemConfirmationReceivedTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolPledgesListResponseItemsItemConfirmationBankDateRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+
+
+export const SchoolPledgesListResponse = zod.object({
+  "items": zod.array(zod.object({
+  "referenceCode": zod.string().regex(schoolPledgesListResponseItemsItemReferenceCodeRegExp),
+  "amountTetri": zod.string().regex(schoolPledgesListResponseItemsItemAmountTetriRegExp),
+  "expiresAt": zod.iso.datetime({"offset":true}).regex(schoolPledgesListResponseItemsItemExpiresAtRegExp),
+  "id": zod.string(),
+  "status": zod.enum(['PENDING', 'CONFIRMED', 'EXPIRED', 'CANCELLED']),
+  "donorEmail": zod.string(),
+  "createdAt": zod.iso.datetime({"offset":true}).regex(schoolPledgesListResponseItemsItemCreatedAtRegExp),
+  "confirmation": zod.object({
+  "receivedTetri": zod.string().regex(schoolPledgesListResponseItemsItemConfirmationReceivedTetriRegExp),
+  "bankDate": zod.iso.date().regex(schoolPledgesListResponseItemsItemConfirmationBankDateRegExp),
+  "bankTransactionRef": zod.string()
+}).nullable()
+})),
+  "nextCursor": zod.string().nullable()
+})
+
+
+export const SchoolPledgesConfirmParams = zod.object({
+  "id": zod.string()
+})
+
+export const SchoolPledgesConfirmHeader = zod.object({
+  "Idempotency-Key": zod.uuid()
+})
+
+export const schoolPledgesConfirmBodyReceivedTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolPledgesConfirmBodyBankDateRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolPledgesConfirmBodyBankTransactionRefMin = 1;
+export const schoolPledgesConfirmBodyBankTransactionRefMax = 100;
+
+
+
+export const SchoolPledgesConfirmBody = zod.object({
+  "receivedTetri": zod.string().regex(schoolPledgesConfirmBodyReceivedTetriRegExp),
+  "bankDate": zod.iso.date().regex(schoolPledgesConfirmBodyBankDateRegExp),
+  "bankTransactionRef": zod.string().min(schoolPledgesConfirmBodyBankTransactionRefMin).max(schoolPledgesConfirmBodyBankTransactionRefMax)
+})
+
+export const schoolPledgesConfirmResponseReceivedTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolPledgesConfirmResponseBankDateRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+
+
+export const SchoolPledgesConfirmResponse = zod.object({
+  "pledgeId": zod.string(),
+  "receivedTetri": zod.string().regex(schoolPledgesConfirmResponseReceivedTetriRegExp),
+  "bankDate": zod.iso.date().regex(schoolPledgesConfirmResponseBankDateRegExp)
 })
 
 
@@ -195,14 +280,10 @@ export const operatorRoundsListResponseItemsItemRefundPolicyMax = 2000;
 export const operatorRoundsListResponseItemsItemFeePolicyMin = 1;
 export const operatorRoundsListResponseItemsItemFeePolicyMax = 2000;
 
-export const operatorRoundsListResponseItemsItemFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const operatorRoundsListResponseItemsItemFundraisingStartsAtTwoRegExp = new RegExp('^2');
-export const operatorRoundsListResponseItemsItemFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const operatorRoundsListResponseItemsItemFundraisingEndsAtTwoRegExp = new RegExp('^2');
-export const operatorRoundsListResponseItemsItemDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const operatorRoundsListResponseItemsItemDisbursementDeadlineTwoRegExp = new RegExp('^2');
-export const operatorRoundsListResponseItemsItemCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const operatorRoundsListResponseItemsItemCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const operatorRoundsListResponseItemsItemFundraisingStartsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const operatorRoundsListResponseItemsItemFundraisingEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const operatorRoundsListResponseItemsItemDisbursementDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const operatorRoundsListResponseItemsItemCarryoverDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
 export const operatorRoundsListResponseItemsItemRecipientIdMin = 1;
 
 export const operatorRoundsListResponseItemsItemDisburserIdMin = 1;
@@ -229,10 +310,10 @@ export const OperatorRoundsListResponse = zod.object({
   "taxNote": zod.string().min(operatorRoundsListResponseItemsItemTaxNoteMin).max(operatorRoundsListResponseItemsItemTaxNoteMax).nullable(),
   "refundPolicy": zod.string().min(operatorRoundsListResponseItemsItemRefundPolicyMin).max(operatorRoundsListResponseItemsItemRefundPolicyMax).nullable(),
   "feePolicy": zod.string().min(operatorRoundsListResponseItemsItemFeePolicyMin).max(operatorRoundsListResponseItemsItemFeePolicyMax).nullable(),
-  "fundraisingStartsAt": zod.string().regex(operatorRoundsListResponseItemsItemFundraisingStartsAtOneRegExp).and(zod.string().regex(operatorRoundsListResponseItemsItemFundraisingStartsAtTwoRegExp)).nullable(),
-  "fundraisingEndsAt": zod.string().regex(operatorRoundsListResponseItemsItemFundraisingEndsAtOneRegExp).and(zod.string().regex(operatorRoundsListResponseItemsItemFundraisingEndsAtTwoRegExp)).nullable(),
-  "disbursementDeadline": zod.string().regex(operatorRoundsListResponseItemsItemDisbursementDeadlineOneRegExp).and(zod.string().regex(operatorRoundsListResponseItemsItemDisbursementDeadlineTwoRegExp)).nullable(),
-  "carryoverDeadline": zod.string().regex(operatorRoundsListResponseItemsItemCarryoverDeadlineOneRegExp).and(zod.string().regex(operatorRoundsListResponseItemsItemCarryoverDeadlineTwoRegExp)).nullable(),
+  "fundraisingStartsAt": zod.iso.date().regex(operatorRoundsListResponseItemsItemFundraisingStartsAtRegExp).nullable(),
+  "fundraisingEndsAt": zod.iso.date().regex(operatorRoundsListResponseItemsItemFundraisingEndsAtRegExp).nullable(),
+  "disbursementDeadline": zod.iso.date().regex(operatorRoundsListResponseItemsItemDisbursementDeadlineRegExp).nullable(),
+  "carryoverDeadline": zod.iso.date().regex(operatorRoundsListResponseItemsItemCarryoverDeadlineRegExp).nullable(),
   "recipientId": zod.string().min(operatorRoundsListResponseItemsItemRecipientIdMin).nullable(),
   "disburserId": zod.string().min(operatorRoundsListResponseItemsItemDisburserIdMin).nullable(),
   "previousRoundId": zod.string().min(operatorRoundsListResponseItemsItemPreviousRoundIdMin).nullable(),
@@ -298,14 +379,10 @@ export const operatorRoundsTransitionResponseRefundPolicyMax = 2000;
 export const operatorRoundsTransitionResponseFeePolicyMin = 1;
 export const operatorRoundsTransitionResponseFeePolicyMax = 2000;
 
-export const operatorRoundsTransitionResponseFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const operatorRoundsTransitionResponseFundraisingStartsAtTwoRegExp = new RegExp('^2');
-export const operatorRoundsTransitionResponseFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const operatorRoundsTransitionResponseFundraisingEndsAtTwoRegExp = new RegExp('^2');
-export const operatorRoundsTransitionResponseDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const operatorRoundsTransitionResponseDisbursementDeadlineTwoRegExp = new RegExp('^2');
-export const operatorRoundsTransitionResponseCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const operatorRoundsTransitionResponseCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const operatorRoundsTransitionResponseFundraisingStartsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const operatorRoundsTransitionResponseFundraisingEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const operatorRoundsTransitionResponseDisbursementDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const operatorRoundsTransitionResponseCarryoverDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
 export const operatorRoundsTransitionResponseRecipientIdMin = 1;
 
 export const operatorRoundsTransitionResponseDisburserIdMin = 1;
@@ -326,10 +403,10 @@ export const OperatorRoundsTransitionResponse = zod.object({
   "taxNote": zod.string().min(operatorRoundsTransitionResponseTaxNoteMin).max(operatorRoundsTransitionResponseTaxNoteMax).nullable(),
   "refundPolicy": zod.string().min(operatorRoundsTransitionResponseRefundPolicyMin).max(operatorRoundsTransitionResponseRefundPolicyMax).nullable(),
   "feePolicy": zod.string().min(operatorRoundsTransitionResponseFeePolicyMin).max(operatorRoundsTransitionResponseFeePolicyMax).nullable(),
-  "fundraisingStartsAt": zod.string().regex(operatorRoundsTransitionResponseFundraisingStartsAtOneRegExp).and(zod.string().regex(operatorRoundsTransitionResponseFundraisingStartsAtTwoRegExp)).nullable(),
-  "fundraisingEndsAt": zod.string().regex(operatorRoundsTransitionResponseFundraisingEndsAtOneRegExp).and(zod.string().regex(operatorRoundsTransitionResponseFundraisingEndsAtTwoRegExp)).nullable(),
-  "disbursementDeadline": zod.string().regex(operatorRoundsTransitionResponseDisbursementDeadlineOneRegExp).and(zod.string().regex(operatorRoundsTransitionResponseDisbursementDeadlineTwoRegExp)).nullable(),
-  "carryoverDeadline": zod.string().regex(operatorRoundsTransitionResponseCarryoverDeadlineOneRegExp).and(zod.string().regex(operatorRoundsTransitionResponseCarryoverDeadlineTwoRegExp)).nullable(),
+  "fundraisingStartsAt": zod.iso.date().regex(operatorRoundsTransitionResponseFundraisingStartsAtRegExp).nullable(),
+  "fundraisingEndsAt": zod.iso.date().regex(operatorRoundsTransitionResponseFundraisingEndsAtRegExp).nullable(),
+  "disbursementDeadline": zod.iso.date().regex(operatorRoundsTransitionResponseDisbursementDeadlineRegExp).nullable(),
+  "carryoverDeadline": zod.iso.date().regex(operatorRoundsTransitionResponseCarryoverDeadlineRegExp).nullable(),
   "recipientId": zod.string().min(operatorRoundsTransitionResponseRecipientIdMin).nullable(),
   "disburserId": zod.string().min(operatorRoundsTransitionResponseDisburserIdMin).nullable(),
   "previousRoundId": zod.string().min(operatorRoundsTransitionResponsePreviousRoundIdMin).nullable(),
@@ -369,14 +446,11 @@ export const roundsFindResponseRefundPolicyMax = 2000;
 export const roundsFindResponseFeePolicyMin = 1;
 export const roundsFindResponseFeePolicyMax = 2000;
 
-export const roundsFindResponseFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const roundsFindResponseFundraisingStartsAtTwoRegExp = new RegExp('^2');
-export const roundsFindResponseFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const roundsFindResponseFundraisingEndsAtTwoRegExp = new RegExp('^2');
-export const roundsFindResponseDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const roundsFindResponseDisbursementDeadlineTwoRegExp = new RegExp('^2');
-export const roundsFindResponseCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const roundsFindResponseCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const roundsFindResponseFundraisingStartsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const roundsFindResponseFundraisingEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const roundsFindResponseDisbursementDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const roundsFindResponseCarryoverDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const roundsFindResponseConfirmedTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
 
 
 export const RoundsFindResponse = zod.object({
@@ -392,10 +466,11 @@ export const RoundsFindResponse = zod.object({
   "taxNote": zod.string().min(roundsFindResponseTaxNoteMin).max(roundsFindResponseTaxNoteMax).nullable(),
   "refundPolicy": zod.string().min(roundsFindResponseRefundPolicyMin).max(roundsFindResponseRefundPolicyMax).nullable(),
   "feePolicy": zod.string().min(roundsFindResponseFeePolicyMin).max(roundsFindResponseFeePolicyMax).nullable(),
-  "fundraisingStartsAt": zod.string().regex(roundsFindResponseFundraisingStartsAtOneRegExp).and(zod.string().regex(roundsFindResponseFundraisingStartsAtTwoRegExp)).nullable(),
-  "fundraisingEndsAt": zod.string().regex(roundsFindResponseFundraisingEndsAtOneRegExp).and(zod.string().regex(roundsFindResponseFundraisingEndsAtTwoRegExp)).nullable(),
-  "disbursementDeadline": zod.string().regex(roundsFindResponseDisbursementDeadlineOneRegExp).and(zod.string().regex(roundsFindResponseDisbursementDeadlineTwoRegExp)).nullable(),
-  "carryoverDeadline": zod.string().regex(roundsFindResponseCarryoverDeadlineOneRegExp).and(zod.string().regex(roundsFindResponseCarryoverDeadlineTwoRegExp)).nullable(),
+  "fundraisingStartsAt": zod.iso.date().regex(roundsFindResponseFundraisingStartsAtRegExp).nullable(),
+  "fundraisingEndsAt": zod.iso.date().regex(roundsFindResponseFundraisingEndsAtRegExp).nullable(),
+  "disbursementDeadline": zod.iso.date().regex(roundsFindResponseDisbursementDeadlineRegExp).nullable(),
+  "carryoverDeadline": zod.iso.date().regex(roundsFindResponseCarryoverDeadlineRegExp).nullable(),
+  "confirmedTetri": zod.string().regex(roundsFindResponseConfirmedTetriRegExp),
   "program": zod.object({
   "title": zod.string(),
   "description": zod.string()
@@ -506,14 +581,10 @@ export const schoolRoundsListResponseRefundPolicyMax = 2000;
 export const schoolRoundsListResponseFeePolicyMin = 1;
 export const schoolRoundsListResponseFeePolicyMax = 2000;
 
-export const schoolRoundsListResponseFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsListResponseFundraisingStartsAtTwoRegExp = new RegExp('^2');
-export const schoolRoundsListResponseFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsListResponseFundraisingEndsAtTwoRegExp = new RegExp('^2');
-export const schoolRoundsListResponseDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsListResponseDisbursementDeadlineTwoRegExp = new RegExp('^2');
-export const schoolRoundsListResponseCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsListResponseCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsListResponseFundraisingStartsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsListResponseFundraisingEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsListResponseDisbursementDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsListResponseCarryoverDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
 export const schoolRoundsListResponseRecipientIdMin = 1;
 
 export const schoolRoundsListResponseDisburserIdMin = 1;
@@ -534,10 +605,10 @@ export const SchoolRoundsListResponseItem = zod.object({
   "taxNote": zod.string().min(schoolRoundsListResponseTaxNoteMin).max(schoolRoundsListResponseTaxNoteMax).nullable(),
   "refundPolicy": zod.string().min(schoolRoundsListResponseRefundPolicyMin).max(schoolRoundsListResponseRefundPolicyMax).nullable(),
   "feePolicy": zod.string().min(schoolRoundsListResponseFeePolicyMin).max(schoolRoundsListResponseFeePolicyMax).nullable(),
-  "fundraisingStartsAt": zod.string().regex(schoolRoundsListResponseFundraisingStartsAtOneRegExp).and(zod.string().regex(schoolRoundsListResponseFundraisingStartsAtTwoRegExp)).nullable(),
-  "fundraisingEndsAt": zod.string().regex(schoolRoundsListResponseFundraisingEndsAtOneRegExp).and(zod.string().regex(schoolRoundsListResponseFundraisingEndsAtTwoRegExp)).nullable(),
-  "disbursementDeadline": zod.string().regex(schoolRoundsListResponseDisbursementDeadlineOneRegExp).and(zod.string().regex(schoolRoundsListResponseDisbursementDeadlineTwoRegExp)).nullable(),
-  "carryoverDeadline": zod.string().regex(schoolRoundsListResponseCarryoverDeadlineOneRegExp).and(zod.string().regex(schoolRoundsListResponseCarryoverDeadlineTwoRegExp)).nullable(),
+  "fundraisingStartsAt": zod.iso.date().regex(schoolRoundsListResponseFundraisingStartsAtRegExp).nullable(),
+  "fundraisingEndsAt": zod.iso.date().regex(schoolRoundsListResponseFundraisingEndsAtRegExp).nullable(),
+  "disbursementDeadline": zod.iso.date().regex(schoolRoundsListResponseDisbursementDeadlineRegExp).nullable(),
+  "carryoverDeadline": zod.iso.date().regex(schoolRoundsListResponseCarryoverDeadlineRegExp).nullable(),
   "recipientId": zod.string().min(schoolRoundsListResponseRecipientIdMin).nullable(),
   "disburserId": zod.string().min(schoolRoundsListResponseDisburserIdMin).nullable(),
   "previousRoundId": zod.string().min(schoolRoundsListResponsePreviousRoundIdMin).nullable(),
@@ -571,14 +642,10 @@ export const schoolRoundsCreateBodyRefundPolicyMax = 2000;
 export const schoolRoundsCreateBodyFeePolicyMin = 1;
 export const schoolRoundsCreateBodyFeePolicyMax = 2000;
 
-export const schoolRoundsCreateBodyFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsCreateBodyFundraisingStartsAtTwoRegExp = new RegExp('^2');
-export const schoolRoundsCreateBodyFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsCreateBodyFundraisingEndsAtTwoRegExp = new RegExp('^2');
-export const schoolRoundsCreateBodyDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsCreateBodyDisbursementDeadlineTwoRegExp = new RegExp('^2');
-export const schoolRoundsCreateBodyCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsCreateBodyCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsCreateBodyFundraisingStartsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsCreateBodyFundraisingEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsCreateBodyDisbursementDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsCreateBodyCarryoverDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
 export const schoolRoundsCreateBodyRecipientIdMin = 1;
 
 export const schoolRoundsCreateBodyDisburserIdMin = 1;
@@ -596,10 +663,10 @@ export const SchoolRoundsCreateBody = zod.object({
   "taxNote": zod.string().min(schoolRoundsCreateBodyTaxNoteMin).max(schoolRoundsCreateBodyTaxNoteMax).nullish(),
   "refundPolicy": zod.string().min(schoolRoundsCreateBodyRefundPolicyMin).max(schoolRoundsCreateBodyRefundPolicyMax).nullish(),
   "feePolicy": zod.string().min(schoolRoundsCreateBodyFeePolicyMin).max(schoolRoundsCreateBodyFeePolicyMax).nullish(),
-  "fundraisingStartsAt": zod.string().regex(schoolRoundsCreateBodyFundraisingStartsAtOneRegExp).and(zod.string().regex(schoolRoundsCreateBodyFundraisingStartsAtTwoRegExp)).nullish(),
-  "fundraisingEndsAt": zod.string().regex(schoolRoundsCreateBodyFundraisingEndsAtOneRegExp).and(zod.string().regex(schoolRoundsCreateBodyFundraisingEndsAtTwoRegExp)).nullish(),
-  "disbursementDeadline": zod.string().regex(schoolRoundsCreateBodyDisbursementDeadlineOneRegExp).and(zod.string().regex(schoolRoundsCreateBodyDisbursementDeadlineTwoRegExp)).nullish(),
-  "carryoverDeadline": zod.string().regex(schoolRoundsCreateBodyCarryoverDeadlineOneRegExp).and(zod.string().regex(schoolRoundsCreateBodyCarryoverDeadlineTwoRegExp)).nullish(),
+  "fundraisingStartsAt": zod.iso.date().regex(schoolRoundsCreateBodyFundraisingStartsAtRegExp).nullish(),
+  "fundraisingEndsAt": zod.iso.date().regex(schoolRoundsCreateBodyFundraisingEndsAtRegExp).nullish(),
+  "disbursementDeadline": zod.iso.date().regex(schoolRoundsCreateBodyDisbursementDeadlineRegExp).nullish(),
+  "carryoverDeadline": zod.iso.date().regex(schoolRoundsCreateBodyCarryoverDeadlineRegExp).nullish(),
   "recipientId": zod.string().min(schoolRoundsCreateBodyRecipientIdMin).nullish(),
   "disburserId": zod.string().min(schoolRoundsCreateBodyDisburserIdMin).nullish(),
   "previousRoundId": zod.string().min(schoolRoundsCreateBodyPreviousRoundIdMin).nullish()
@@ -625,14 +692,10 @@ export const schoolRoundsCreateResponseRefundPolicyMax = 2000;
 export const schoolRoundsCreateResponseFeePolicyMin = 1;
 export const schoolRoundsCreateResponseFeePolicyMax = 2000;
 
-export const schoolRoundsCreateResponseFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsCreateResponseFundraisingStartsAtTwoRegExp = new RegExp('^2');
-export const schoolRoundsCreateResponseFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsCreateResponseFundraisingEndsAtTwoRegExp = new RegExp('^2');
-export const schoolRoundsCreateResponseDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsCreateResponseDisbursementDeadlineTwoRegExp = new RegExp('^2');
-export const schoolRoundsCreateResponseCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsCreateResponseCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsCreateResponseFundraisingStartsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsCreateResponseFundraisingEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsCreateResponseDisbursementDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsCreateResponseCarryoverDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
 export const schoolRoundsCreateResponseRecipientIdMin = 1;
 
 export const schoolRoundsCreateResponseDisburserIdMin = 1;
@@ -653,10 +716,10 @@ export const SchoolRoundsCreateResponse = zod.object({
   "taxNote": zod.string().min(schoolRoundsCreateResponseTaxNoteMin).max(schoolRoundsCreateResponseTaxNoteMax).nullable(),
   "refundPolicy": zod.string().min(schoolRoundsCreateResponseRefundPolicyMin).max(schoolRoundsCreateResponseRefundPolicyMax).nullable(),
   "feePolicy": zod.string().min(schoolRoundsCreateResponseFeePolicyMin).max(schoolRoundsCreateResponseFeePolicyMax).nullable(),
-  "fundraisingStartsAt": zod.string().regex(schoolRoundsCreateResponseFundraisingStartsAtOneRegExp).and(zod.string().regex(schoolRoundsCreateResponseFundraisingStartsAtTwoRegExp)).nullable(),
-  "fundraisingEndsAt": zod.string().regex(schoolRoundsCreateResponseFundraisingEndsAtOneRegExp).and(zod.string().regex(schoolRoundsCreateResponseFundraisingEndsAtTwoRegExp)).nullable(),
-  "disbursementDeadline": zod.string().regex(schoolRoundsCreateResponseDisbursementDeadlineOneRegExp).and(zod.string().regex(schoolRoundsCreateResponseDisbursementDeadlineTwoRegExp)).nullable(),
-  "carryoverDeadline": zod.string().regex(schoolRoundsCreateResponseCarryoverDeadlineOneRegExp).and(zod.string().regex(schoolRoundsCreateResponseCarryoverDeadlineTwoRegExp)).nullable(),
+  "fundraisingStartsAt": zod.iso.date().regex(schoolRoundsCreateResponseFundraisingStartsAtRegExp).nullable(),
+  "fundraisingEndsAt": zod.iso.date().regex(schoolRoundsCreateResponseFundraisingEndsAtRegExp).nullable(),
+  "disbursementDeadline": zod.iso.date().regex(schoolRoundsCreateResponseDisbursementDeadlineRegExp).nullable(),
+  "carryoverDeadline": zod.iso.date().regex(schoolRoundsCreateResponseCarryoverDeadlineRegExp).nullable(),
   "recipientId": zod.string().min(schoolRoundsCreateResponseRecipientIdMin).nullable(),
   "disburserId": zod.string().min(schoolRoundsCreateResponseDisburserIdMin).nullable(),
   "previousRoundId": zod.string().min(schoolRoundsCreateResponsePreviousRoundIdMin).nullable(),
@@ -693,14 +756,10 @@ export const schoolRoundsUpdateBodyRefundPolicyMax = 2000;
 export const schoolRoundsUpdateBodyFeePolicyMin = 1;
 export const schoolRoundsUpdateBodyFeePolicyMax = 2000;
 
-export const schoolRoundsUpdateBodyFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsUpdateBodyFundraisingStartsAtTwoRegExp = new RegExp('^2');
-export const schoolRoundsUpdateBodyFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsUpdateBodyFundraisingEndsAtTwoRegExp = new RegExp('^2');
-export const schoolRoundsUpdateBodyDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsUpdateBodyDisbursementDeadlineTwoRegExp = new RegExp('^2');
-export const schoolRoundsUpdateBodyCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsUpdateBodyCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsUpdateBodyFundraisingStartsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsUpdateBodyFundraisingEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsUpdateBodyDisbursementDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsUpdateBodyCarryoverDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
 export const schoolRoundsUpdateBodyRecipientIdMin = 1;
 
 export const schoolRoundsUpdateBodyDisburserIdMin = 1;
@@ -718,10 +777,10 @@ export const SchoolRoundsUpdateBody = zod.object({
   "taxNote": zod.string().min(schoolRoundsUpdateBodyTaxNoteMin).max(schoolRoundsUpdateBodyTaxNoteMax).nullish(),
   "refundPolicy": zod.string().min(schoolRoundsUpdateBodyRefundPolicyMin).max(schoolRoundsUpdateBodyRefundPolicyMax).nullish(),
   "feePolicy": zod.string().min(schoolRoundsUpdateBodyFeePolicyMin).max(schoolRoundsUpdateBodyFeePolicyMax).nullish(),
-  "fundraisingStartsAt": zod.string().regex(schoolRoundsUpdateBodyFundraisingStartsAtOneRegExp).and(zod.string().regex(schoolRoundsUpdateBodyFundraisingStartsAtTwoRegExp)).nullish(),
-  "fundraisingEndsAt": zod.string().regex(schoolRoundsUpdateBodyFundraisingEndsAtOneRegExp).and(zod.string().regex(schoolRoundsUpdateBodyFundraisingEndsAtTwoRegExp)).nullish(),
-  "disbursementDeadline": zod.string().regex(schoolRoundsUpdateBodyDisbursementDeadlineOneRegExp).and(zod.string().regex(schoolRoundsUpdateBodyDisbursementDeadlineTwoRegExp)).nullish(),
-  "carryoverDeadline": zod.string().regex(schoolRoundsUpdateBodyCarryoverDeadlineOneRegExp).and(zod.string().regex(schoolRoundsUpdateBodyCarryoverDeadlineTwoRegExp)).nullish(),
+  "fundraisingStartsAt": zod.iso.date().regex(schoolRoundsUpdateBodyFundraisingStartsAtRegExp).nullish(),
+  "fundraisingEndsAt": zod.iso.date().regex(schoolRoundsUpdateBodyFundraisingEndsAtRegExp).nullish(),
+  "disbursementDeadline": zod.iso.date().regex(schoolRoundsUpdateBodyDisbursementDeadlineRegExp).nullish(),
+  "carryoverDeadline": zod.iso.date().regex(schoolRoundsUpdateBodyCarryoverDeadlineRegExp).nullish(),
   "recipientId": zod.string().min(schoolRoundsUpdateBodyRecipientIdMin).nullish(),
   "disburserId": zod.string().min(schoolRoundsUpdateBodyDisburserIdMin).nullish(),
   "previousRoundId": zod.string().min(schoolRoundsUpdateBodyPreviousRoundIdMin).nullish()
@@ -747,14 +806,10 @@ export const schoolRoundsUpdateResponseRefundPolicyMax = 2000;
 export const schoolRoundsUpdateResponseFeePolicyMin = 1;
 export const schoolRoundsUpdateResponseFeePolicyMax = 2000;
 
-export const schoolRoundsUpdateResponseFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsUpdateResponseFundraisingStartsAtTwoRegExp = new RegExp('^2');
-export const schoolRoundsUpdateResponseFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsUpdateResponseFundraisingEndsAtTwoRegExp = new RegExp('^2');
-export const schoolRoundsUpdateResponseDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsUpdateResponseDisbursementDeadlineTwoRegExp = new RegExp('^2');
-export const schoolRoundsUpdateResponseCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsUpdateResponseCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsUpdateResponseFundraisingStartsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsUpdateResponseFundraisingEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsUpdateResponseDisbursementDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsUpdateResponseCarryoverDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
 export const schoolRoundsUpdateResponseRecipientIdMin = 1;
 
 export const schoolRoundsUpdateResponseDisburserIdMin = 1;
@@ -775,10 +830,10 @@ export const SchoolRoundsUpdateResponse = zod.object({
   "taxNote": zod.string().min(schoolRoundsUpdateResponseTaxNoteMin).max(schoolRoundsUpdateResponseTaxNoteMax).nullable(),
   "refundPolicy": zod.string().min(schoolRoundsUpdateResponseRefundPolicyMin).max(schoolRoundsUpdateResponseRefundPolicyMax).nullable(),
   "feePolicy": zod.string().min(schoolRoundsUpdateResponseFeePolicyMin).max(schoolRoundsUpdateResponseFeePolicyMax).nullable(),
-  "fundraisingStartsAt": zod.string().regex(schoolRoundsUpdateResponseFundraisingStartsAtOneRegExp).and(zod.string().regex(schoolRoundsUpdateResponseFundraisingStartsAtTwoRegExp)).nullable(),
-  "fundraisingEndsAt": zod.string().regex(schoolRoundsUpdateResponseFundraisingEndsAtOneRegExp).and(zod.string().regex(schoolRoundsUpdateResponseFundraisingEndsAtTwoRegExp)).nullable(),
-  "disbursementDeadline": zod.string().regex(schoolRoundsUpdateResponseDisbursementDeadlineOneRegExp).and(zod.string().regex(schoolRoundsUpdateResponseDisbursementDeadlineTwoRegExp)).nullable(),
-  "carryoverDeadline": zod.string().regex(schoolRoundsUpdateResponseCarryoverDeadlineOneRegExp).and(zod.string().regex(schoolRoundsUpdateResponseCarryoverDeadlineTwoRegExp)).nullable(),
+  "fundraisingStartsAt": zod.iso.date().regex(schoolRoundsUpdateResponseFundraisingStartsAtRegExp).nullable(),
+  "fundraisingEndsAt": zod.iso.date().regex(schoolRoundsUpdateResponseFundraisingEndsAtRegExp).nullable(),
+  "disbursementDeadline": zod.iso.date().regex(schoolRoundsUpdateResponseDisbursementDeadlineRegExp).nullable(),
+  "carryoverDeadline": zod.iso.date().regex(schoolRoundsUpdateResponseCarryoverDeadlineRegExp).nullable(),
   "recipientId": zod.string().min(schoolRoundsUpdateResponseRecipientIdMin).nullable(),
   "disburserId": zod.string().min(schoolRoundsUpdateResponseDisburserIdMin).nullable(),
   "previousRoundId": zod.string().min(schoolRoundsUpdateResponsePreviousRoundIdMin).nullable(),
@@ -824,14 +879,10 @@ export const schoolRoundsTransitionResponseRefundPolicyMax = 2000;
 export const schoolRoundsTransitionResponseFeePolicyMin = 1;
 export const schoolRoundsTransitionResponseFeePolicyMax = 2000;
 
-export const schoolRoundsTransitionResponseFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsTransitionResponseFundraisingStartsAtTwoRegExp = new RegExp('^2');
-export const schoolRoundsTransitionResponseFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsTransitionResponseFundraisingEndsAtTwoRegExp = new RegExp('^2');
-export const schoolRoundsTransitionResponseDisbursementDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsTransitionResponseDisbursementDeadlineTwoRegExp = new RegExp('^2');
-export const schoolRoundsTransitionResponseCarryoverDeadlineOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolRoundsTransitionResponseCarryoverDeadlineTwoRegExp = new RegExp('^2');
+export const schoolRoundsTransitionResponseFundraisingStartsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsTransitionResponseFundraisingEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsTransitionResponseDisbursementDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolRoundsTransitionResponseCarryoverDeadlineRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
 export const schoolRoundsTransitionResponseRecipientIdMin = 1;
 
 export const schoolRoundsTransitionResponseDisburserIdMin = 1;
@@ -852,10 +903,10 @@ export const SchoolRoundsTransitionResponse = zod.object({
   "taxNote": zod.string().min(schoolRoundsTransitionResponseTaxNoteMin).max(schoolRoundsTransitionResponseTaxNoteMax).nullable(),
   "refundPolicy": zod.string().min(schoolRoundsTransitionResponseRefundPolicyMin).max(schoolRoundsTransitionResponseRefundPolicyMax).nullable(),
   "feePolicy": zod.string().min(schoolRoundsTransitionResponseFeePolicyMin).max(schoolRoundsTransitionResponseFeePolicyMax).nullable(),
-  "fundraisingStartsAt": zod.string().regex(schoolRoundsTransitionResponseFundraisingStartsAtOneRegExp).and(zod.string().regex(schoolRoundsTransitionResponseFundraisingStartsAtTwoRegExp)).nullable(),
-  "fundraisingEndsAt": zod.string().regex(schoolRoundsTransitionResponseFundraisingEndsAtOneRegExp).and(zod.string().regex(schoolRoundsTransitionResponseFundraisingEndsAtTwoRegExp)).nullable(),
-  "disbursementDeadline": zod.string().regex(schoolRoundsTransitionResponseDisbursementDeadlineOneRegExp).and(zod.string().regex(schoolRoundsTransitionResponseDisbursementDeadlineTwoRegExp)).nullable(),
-  "carryoverDeadline": zod.string().regex(schoolRoundsTransitionResponseCarryoverDeadlineOneRegExp).and(zod.string().regex(schoolRoundsTransitionResponseCarryoverDeadlineTwoRegExp)).nullable(),
+  "fundraisingStartsAt": zod.iso.date().regex(schoolRoundsTransitionResponseFundraisingStartsAtRegExp).nullable(),
+  "fundraisingEndsAt": zod.iso.date().regex(schoolRoundsTransitionResponseFundraisingEndsAtRegExp).nullable(),
+  "disbursementDeadline": zod.iso.date().regex(schoolRoundsTransitionResponseDisbursementDeadlineRegExp).nullable(),
+  "carryoverDeadline": zod.iso.date().regex(schoolRoundsTransitionResponseCarryoverDeadlineRegExp).nullable(),
   "recipientId": zod.string().min(schoolRoundsTransitionResponseRecipientIdMin).nullable(),
   "disburserId": zod.string().min(schoolRoundsTransitionResponseDisburserIdMin).nullable(),
   "previousRoundId": zod.string().min(schoolRoundsTransitionResponsePreviousRoundIdMin).nullable(),
@@ -1686,10 +1737,9 @@ export const schoolsFindResponseRoundsItemNumberMin = -9007199254740991;
 export const schoolsFindResponseRoundsItemNumberMax = 9007199254740991;
 
 export const schoolsFindResponseRoundsItemGoalTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
-export const schoolsFindResponseRoundsItemFundraisingStartsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolsFindResponseRoundsItemFundraisingStartsAtTwoRegExp = new RegExp('^2');
-export const schoolsFindResponseRoundsItemFundraisingEndsAtOneRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
-export const schoolsFindResponseRoundsItemFundraisingEndsAtTwoRegExp = new RegExp('^2');
+export const schoolsFindResponseRoundsItemConfirmedTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const schoolsFindResponseRoundsItemFundraisingStartsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const schoolsFindResponseRoundsItemFundraisingEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
 
 
 export const SchoolsFindResponse = zod.object({
@@ -1707,8 +1757,9 @@ export const SchoolsFindResponse = zod.object({
   "number": zod.int().min(schoolsFindResponseRoundsItemNumberMin).max(schoolsFindResponseRoundsItemNumberMax),
   "status": zod.enum(['DRAFT', 'IN_REVIEW', 'READY', 'FUNDRAISING', 'DISBURSING', 'CLOSED', 'SUSPENDED', 'CANCELLED']),
   "goalTetri": zod.string().regex(schoolsFindResponseRoundsItemGoalTetriRegExp).nullable(),
-  "fundraisingStartsAt": zod.string().regex(schoolsFindResponseRoundsItemFundraisingStartsAtOneRegExp).and(zod.string().regex(schoolsFindResponseRoundsItemFundraisingStartsAtTwoRegExp)).nullable(),
-  "fundraisingEndsAt": zod.string().regex(schoolsFindResponseRoundsItemFundraisingEndsAtOneRegExp).and(zod.string().regex(schoolsFindResponseRoundsItemFundraisingEndsAtTwoRegExp)).nullable(),
+  "confirmedTetri": zod.string().regex(schoolsFindResponseRoundsItemConfirmedTetriRegExp),
+  "fundraisingStartsAt": zod.iso.date().regex(schoolsFindResponseRoundsItemFundraisingStartsAtRegExp).nullable(),
+  "fundraisingEndsAt": zod.iso.date().regex(schoolsFindResponseRoundsItemFundraisingEndsAtRegExp).nullable(),
   "program": zod.object({
   "title": zod.string()
 })

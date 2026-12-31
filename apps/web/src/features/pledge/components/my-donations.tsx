@@ -24,7 +24,7 @@ export function MyDonations() {
     loadPage: (cursor, signal) => myPledgesList({ cursor }, { signal }),
   });
   const { data, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = query;
-  const { listRef, showMoreRef, expectMore } = useFocusOnNewItem(items.length);
+  const { listRef, showMoreRef, expectMore } = useFocusOnNewItem<HTMLUListElement>(items.length);
   const isEmpty = data !== undefined && items.length === 0;
 
   return (

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { cn } from "@/lib/utils";
 
 /** The same classes for both widths. Tailwind needs their full names. */
@@ -33,6 +33,8 @@ interface PeopleTableProps {
   amountColumn?: number;
   /** The width of the window from which the columns fit next to the sidebar. */
   tableFrom?: keyof typeof LAYOUTS;
+  /** For a table that grows: the focus moves to its new rows. */
+  bodyRef?: Ref<HTMLTableSectionElement>;
   rows: { id: string; cells: ReactNode[] }[];
 }
 
@@ -45,6 +47,7 @@ export function PeopleTable({
   columns,
   amountColumn,
   tableFrom = "lg",
+  bodyRef,
   rows,
 }: PeopleTableProps) {
   const layout = LAYOUTS[tableFrom];
@@ -68,9 +71,14 @@ export function PeopleTable({
           ))}
         </tr>
       </thead>
-      <tbody role="rowgroup" className={layout.body}>
+      <tbody ref={bodyRef} role="rowgroup" className={layout.body}>
         {rows.map(({ id, cells }) => (
-          <tr key={id} role="row" className={layout.row}>
+          <tr
+            key={id}
+            role="row"
+            tabIndex={bodyRef ? -1 : undefined}
+            className={cn("outline-none", layout.row)}
+          >
             {cells.map((cell, index) => {
               const column = columns[index];
               if (index === 0) {

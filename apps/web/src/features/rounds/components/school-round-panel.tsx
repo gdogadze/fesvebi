@@ -5,6 +5,7 @@ import {
   useSchoolProgramsList,
   useSchoolRoundsList,
 } from "@fesvebi/api-client";
+import { isOperationAllowed } from "@fesvebi/shared/rounds/financial-operations";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Note } from "@/components/note";
@@ -15,10 +16,14 @@ import { RoundProgress } from "@/features/rounds/components/round-progress";
 import { RoundStatusBadge } from "@/features/rounds/components/round-status-badge";
 import { RoundsPending } from "@/features/rounds/components/rounds-pending";
 import { useStoreRound } from "@/features/rounds/use-store-round";
+import { useSchoolRole } from "@/features/school/school-role";
+import { donationsPathOf } from "@/features/school-pledges/round-of-donations";
 
 /** The page of `school-round`: how far a round has come, and what can be done with it now. */
 export function SchoolRoundPanel({ id }: { id: string }) {
   const t = useTranslations("rounds");
+  const tPledges = useTranslations("schoolPledges");
+  const role = useSchoolRole();
   const programs = useSchoolProgramsList();
   const rounds = useSchoolRoundsList();
   const storeRound = useStoreRound();
@@ -68,6 +73,9 @@ export function SchoolRoundPanel({ id }: { id: string }) {
         </div>
       </div>
       <OutcomeNote outcome={outcome} />
+      {role === "SCHOOL_ACCOUNTANT" && isOperationAllowed("confirmDonation", status) && (
+        <TextLink href={donationsPathOf(round)}>{tPledges("title")}</TextLink>
+      )}
       <RoundProgress round={round} />
       <RoundActions key={status} round={round} onChanged={showChanged} />
     </>

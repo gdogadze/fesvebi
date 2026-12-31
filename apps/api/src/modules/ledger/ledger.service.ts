@@ -1,11 +1,24 @@
 import { IDEMPOTENCY_KEY_REUSED } from "@fesvebi/shared/idempotency";
 import { LEDGER_NEGATIVE_BALANCE } from "@fesvebi/shared/ledger";
+import { isOperationAllowed } from "@fesvebi/shared/rounds/financial-operations";
+import {
+  BANK_DATE_AFTER_FUNDRAISING_END,
+  BANK_DATE_AFTER_PLEDGE_EXPIRY,
+  BANK_TRANSACTION_ALREADY_CONFIRMED,
+  type ConfirmDonation,
+  PLEDGE_NOT_CONFIRMABLE,
+  ROUND_NOT_ACCEPTING_CONFIRMATIONS,
+} from "@fesvebi/shared/school-pledge";
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { AuditContext } from "../../common/decorators/audited.decorator";
 import { isUniqueViolation } from "../../common/errors/is-unique-violation";
 import { PrismaService } from "../../common/prisma.service";
-import { type EmitAfterCommit, TransactionService } from "../../common/transaction.service";
-import type { LedgerEntry, Prisma, Round } from "../../generated/prisma/client";
+import {
+  type DomainEvent,
+  type EmitAfterCommit,
+  TransactionService,
+} from "../../common/transaction.service";
+import type { BankConfirmation, LedgerEntry, Prisma, Round } from "../../generated/prisma/client";
 import { AuditService } from "../audit/audit.service";
 import { LedgerRepository, type NewLedgerEntry } from "./ledger.repository";
 
@@ -34,6 +47,14 @@ export interface LedgerBalances {
   available: bigint;
 }
 
+interface DonationConfirmed extends DomainEvent {
+  name: "donation.confirmed";
+  roundId: string;
+  pledgeId: string;
+  /** What this confirmation wrote. By the time of the email it can be corrected. */
+  receivedTetri: bigint;
+}
+
 /** The only writer of the ledger (§7 of the technical design). */
 @Injectable()
 export class LedgerService {
@@ -53,6 +74,53 @@ export class LedgerService {
   /** What the donors of the round gave: the confirmed donations with their corrections. */
   getConfirmedDonations(roundId: string): Promise<bigint> {
     return this.ledger.sumConfirmedDonations(this.prisma, roundId);
+  }
+
+  /** What was received for each of these pledges, with the corrections. Others have no entry. */
+  getReceivedByPledge(pledgeIds: readonly string[]): Promise<Map<string, bigint>> {
+    return this.ledger.sumDonationsByPledge(this.prisma, pledgeIds);
+  }
+
+  /**
+   * Writes down a transfer that the accountant found in the bank statement (§7.4). The caller has
+   * checked that the pledge belongs to the round, and the round to the school.
+   */
+  async confirmDonation(
+    request: LedgerRequest,
+    { pledgeId, ...transfer }: ConfirmDonation & { pledgeId: string },
+  ): Promise<LedgerEntry> {
+    const [entry] = await this.runOperation(request, async (tx, round, emitAfterCommit) => {
+      const { recipientId } = await requireConfirmable(tx, round, pledgeId, transfer.bankDate);
+      await tx.pledge.update({ where: { id: pledgeId }, data: { status: "CONFIRMED" } });
+      await createConfirmation(tx, {
+        ...transfer,
+        pledgeId,
+        roundId: round.id,
+        recipientId,
+        confirmedById: request.context.actorId,
+      });
+      const { receivedTetri, bankDate } = transfer;
+      emitAfterCommit<DonationConfirmed>({
+        name: "donation.confirmed",
+        roundId: round.id,
+        pledgeId,
+        receivedTetri,
+      });
+      return [
+        {
+          type: "DONATION_CONFIRMED",
+          origin: "NEW",
+          amountTetri: receivedTetri,
+          occurredAt: bankDate,
+          pledgeId,
+        },
+      ];
+    });
+    // The key belongs to another operation of the round, so this is not a retry.
+    if (entry?.type !== "DONATION_CONFIRMED" || entry.pledgeId !== pledgeId) {
+      throw new ConflictException({ code: IDEMPOTENCY_KEY_REUSED });
+    }
+    return entry;
   }
 
   /**
@@ -146,6 +214,42 @@ async function lockRound(tx: Prisma.TransactionClient, id: string): Promise<Roun
   const round = await tx.round.findUnique({ where: { id } });
   if (!round) throw new NotFoundException();
   return round;
+}
+
+/** The rules of §8.3 and §7.4. Both ends are the last moment that still counts. */
+async function requireConfirmable(
+  tx: Prisma.TransactionClient,
+  { id: roundId, status, fundraisingEndsAt, recipientId }: Round,
+  pledgeId: string,
+  bankDate: Date,
+): Promise<{ recipientId: string }> {
+  const refuse = (code: string) => new ConflictException({ code });
+  // Only a round that never collected money lacks its terms.
+  if (!isOperationAllowed("confirmDonation", status) || !fundraisingEndsAt || !recipientId) {
+    throw refuse(ROUND_NOT_ACCEPTING_CONFIRMATIONS);
+  }
+  if (bankDate > fundraisingEndsAt) throw refuse(BANK_DATE_AFTER_FUNDRAISING_END);
+  const pledge = await tx.pledge.findUnique({ where: { id: pledgeId, roundId } });
+  if (!pledge) throw new NotFoundException();
+  if (pledge.status !== "PENDING" && pledge.status !== "EXPIRED") {
+    throw refuse(PLEDGE_NOT_CONFIRMABLE);
+  }
+  // The bank date is the start of its day, so the day of the expiry still passes.
+  if (bankDate > pledge.expiresAt) throw refuse(BANK_DATE_AFTER_PLEDGE_EXPIRY);
+  return { recipientId };
+}
+
+/** Only the unique index sees a transfer that a pledge of another round took at the same time. */
+async function createConfirmation(
+  tx: Prisma.TransactionClient,
+  data: Omit<BankConfirmation, "id" | "createdAt" | "reversedAt">,
+): Promise<void> {
+  try {
+    await tx.bankConfirmation.create({ data });
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    throw new ConflictException({ code: BANK_TRANSACTION_ALREADY_CONFIRMED });
+  }
 }
 
 /** The last barrier behind the rules of the carryover itself, so reaching it is a bug. */
