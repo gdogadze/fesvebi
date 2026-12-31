@@ -510,6 +510,7 @@ getBalances(roundId): { NEW: bigint; CARRIED: bigint; reservedForRefunds: bigint
   - ორიგინალისა და მისი შესწორებების ჯამი ნიშანს ვერ იცვლის: ის ან 0-ია, ან ორიგინალის ნიშანი აქვს. ზედა ზღვარი არ არის, რადგან შეცდომით ნაკლები თანხაც შეიძლება ჩაიწეროს. ბალანსი ≥ 0 აქაც მოქმედებს.
   - `DONATION_CONFIRMED`-ის **ნაწილობრივი** შესწორებისას pledge `CONFIRMED` რჩება. მიღებული თანხა ყველგან, სადაც ჩანს, ledger-იდან მოდის: ჩანაწერს დამატებული შესწორებები.
   - **სრული გაუქმებისას** (ჯამი 0) იმავე ტრანზაქციაში `BankConfirmation.reversedAt` ივსება, pledge კი ბრუნდება `PENDING`-ზე, ან `EXPIRED`-ზე, თუ `expiresAt` გავიდა. ამის შემდეგ იგივე ჩარიცხვა სწორ pledge-ს მიეწერება და ეს pledge-იც შეიძლება ხელახლა დადასტურდეს. გაუქმებული ჩანაწერი აღარ სწორდება. დონორს წერილი ავტომატურად არ ეგზავნება.
+  - უარი: 409 `ROUND_CLOSED` (§8.3), `LEDGER_ENTRY_IS_CORRECTION` (`CORRECTION`-ის შესწორება), `LEDGER_ENTRY_REVERSED` (სრულად გაუქმებული ჩანაწერი), `CORRECTION_CHANGES_SIGN` (ჯამი ნიშანს შეიცვლიდა), `LEDGER_NEGATIVE_BALANCE` (ბალანსი უარყოფითი გახდებოდა).
 - **გაცემის რიგი:** `DISBURSEMENT` ჯერ `CARRIED` ნაშთს ხარჯავს, შემდეგ `NEW`-ს (ძველი თანხა, რომელიც ვეღარ გადავა, პირველი იხარჯება). წესი ქვეყნდება რაუნდის პირობებში. თუ ერთი გაცემა ორივე origin-ს ხარჯავს, იქმნება ორი ჩანაწერი.
 - **გადატანა:** მხოლოდ `NEW` ნაშთი; მხოლოდ იმავე პროგრამის შემდეგ რაუნდში (`toRound.previousRoundId = fromRound.id`); მხოლოდ `carryoverDeadline`-მდე; სამიზნე რაუნდი `DRAFT`…`FUNDRAISING`-შია. ერთი რაუნდიდან გადატანა ერთხელ.
 - **დაბრუნების გეგმა:** `RefundService.plan(roundId)` ითვლის თითოეული origin-ის ნაშთს და ანაწილებს **პროპორციულად** შენატანებზე:
@@ -924,7 +925,7 @@ POST  /operator/schools/:id/invitations  ·  DELETE /operator/schools/:id/invita
 POST  /operator/recipients/:id/verify {revision}
 GET   /operator/rounds?status=&cursor=&limit=   # ნაგულისხმევად IN_REVIEW; სრული პირობებით და IBAN-ის გარეშე, დეტალის endpoint არ არის
 POST  /operator/rounds/:id/transitions {to, reason?}
-GET   /operator/rounds/:id/ledger?cursor=&limit=   # რაუნდის ჩანაწერები, ახალი პირველი; pledge-ის კოდით, დონორის ელფოსტის გარეშე
+GET   /operator/rounds/:id/ledger?cursor=&limit=   # რაუნდის ჩანაწერები, ახალი პირველი; pledge-ის კოდითა და შესწორებული თანხით (correctedTetri), დონორის ელფოსტის გარეშე
 POST  /operator/ledger/:entryId/corrections {amountTetri, reason}   # Idempotency-Key
 GET   /operator/flags  ·  POST /operator/posts/:id/hide|unhide
 GET   /operator/suggestions?cursor=&limit=   # ახალი პირველი; ყველა ველით, დეტალის endpoint არ არის

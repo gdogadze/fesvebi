@@ -17,6 +17,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useController, useForm } from "react-hook-form";
 import { Note } from "@/components/note";
+import { QuestionDetails } from "@/components/question-details";
 import { QuestionDialog } from "@/components/question-dialog";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
@@ -75,10 +76,13 @@ export function PledgeConfirmation({ pledge, onConfirmed }: PledgeConfirmationPr
               strong: (text) => <strong>{text}</strong>,
             })}
           </span>
-          <span className="mt-3 flex flex-wrap gap-x-8 gap-y-2 rounded-2xl bg-muted px-5 py-4 sm:hidden">
-            <Detail name={t("columns.code")} value={code} />
-            <Detail name={t("promised")} value={promised} />
-          </span>
+          <QuestionDetails
+            className="sm:hidden"
+            details={[
+              { name: t("columns.code"), value: code },
+              { name: t("promised"), value: promised },
+            ]}
+          />
         </>
       }
       action={{ label: t("confirm"), pending: t("confirming") }}
@@ -114,14 +118,5 @@ export function PledgeConfirmation({ pledge, onConfirmed }: PledgeConfirmationPr
       />
       <Note>{t("irreversible")}</Note>
     </QuestionDialog>
-  );
-}
-
-function Detail({ name, value }: { name: string; value: string }) {
-  return (
-    <span className="flex flex-1 flex-col">
-      <span className="text-[15px] text-muted-foreground">{name}</span>
-      <strong className="text-xl tabular-nums">{value}</strong>
-    </span>
   );
 }

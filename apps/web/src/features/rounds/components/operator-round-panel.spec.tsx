@@ -15,7 +15,7 @@ import { OperatorRoundPanel } from "./operator-round-panel";
 const router = { replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
-const { operatorRounds: text, rounds, recipients, errors, panel } = messages;
+const { operatorRounds: text, operatorLedger, rounds, recipients, errors, panel } = messages;
 const { transitions } = rounds;
 const API = `${location.origin}/api/v1/operator/rounds`;
 const NOTE = "სატესტო შენიშვნა";
@@ -169,6 +169,21 @@ describe("the page of a round", () => {
     expect(document.activeElement).toBe(within(await list()).getByRole("button"));
   });
 
+  it("opens the ledger of the round in its place and comes back", async () => {
+    server.use(
+      http.get(`${API}/test-1/ledger`, () => HttpResponse.json({ items: [], nextCursor: null })),
+    );
+    await open();
+
+    fireEvent.click(button(operatorLedger.title));
+
+    const heading = screen.getByRole("heading", { level: 1, name: operatorLedger.title });
+    expect(document.activeElement).toBe(heading);
+    expect(await screen.findByText(operatorLedger.empty)).toBeTruthy();
+    fireEvent.click(button(TITLE));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: TITLE }));
+  });
+
   it("shows all terms and whose bank details are verified", async () => {
     await open();
 
@@ -260,7 +275,7 @@ describe("the decision", () => {
     await open({ status, statusBeforeSuspend: status === "SUSPENDED" ? "READY" : null });
 
     const names = screen.getAllByRole("button").map(({ textContent }) => textContent);
-    expect(names).toEqual([rounds.title, ...BUTTONS[status]]);
+    expect(names).toEqual([rounds.title, operatorLedger.title, ...BUTTONS[status]]);
     expect(screen.queryByLabelText(text.note) !== null).toBe(
       BUTTONS[status].includes(text.return.action),
     );

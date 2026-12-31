@@ -276,6 +276,74 @@ export interface DonationConfirmedDto {
   bankDate: string;
 }
 
+export type LedgerEntryPageDtoItemsItemType = typeof LedgerEntryPageDtoItemsItemType[keyof typeof LedgerEntryPageDtoItemsItemType];
+
+
+export const LedgerEntryPageDtoItemsItemType = {
+  DONATION_CONFIRMED: 'DONATION_CONFIRMED',
+  CARRYOVER_OUT: 'CARRYOVER_OUT',
+  CARRYOVER_IN: 'CARRYOVER_IN',
+  DISBURSEMENT: 'DISBURSEMENT',
+  TAX_WITHHELD: 'TAX_WITHHELD',
+  FEE: 'FEE',
+  REFUND: 'REFUND',
+  CORRECTION: 'CORRECTION',
+} as const;
+
+export type LedgerEntryPageDtoItemsItemOrigin = typeof LedgerEntryPageDtoItemsItemOrigin[keyof typeof LedgerEntryPageDtoItemsItemOrigin];
+
+
+export const LedgerEntryPageDtoItemsItemOrigin = {
+  NEW: 'NEW',
+  CARRIED: 'CARRIED',
+} as const;
+
+export type LedgerEntryPageDtoItemsItem = {
+  id: string;
+  type: LedgerEntryPageDtoItemsItemType;
+  origin: LedgerEntryPageDtoItemsItemOrigin;
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  amountTetri: string;
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  correctedTetri: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  occurredAt: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  recordedAt: string;
+  /** @nullable */
+  note: string | null;
+  /** @nullable */
+  relatedEntryId: string | null;
+  /**
+     * @nullable
+     * @pattern ^FSV-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$
+     */
+  referenceCode: string | null;
+};
+
+export interface LedgerEntryPageDto {
+  items: LedgerEntryPageDtoItemsItem[];
+  /** @nullable */
+  nextCursor: string | null;
+}
+
+export interface CorrectLedgerEntryDto {
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  amountTetri: string;
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export interface LedgerCorrectedDto {
+  id: string;
+  relatedEntryId: string;
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  amountTetri: string;
+}
+
 export type OperatorRoundPageDtoItemsItemStatus = typeof OperatorRoundPageDtoItemsItemStatus[keyof typeof OperatorRoundPageDtoItemsItemStatus];
 
 
@@ -1605,6 +1673,16 @@ export const SchoolPledgesListStatus = {
   CANCELLED: 'CANCELLED',
 } as const;
 
+export type LedgerListParams = {
+  /** @minLength 1 */
+  cursor?: string;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+};
+
 export type OperatorRoundsListParams = {
   /** @minLength 1 */
   cursor?: string;
@@ -2390,6 +2468,219 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
         TContext
       > => {
       return useMutation(getSchoolPledgesConfirmMutationOptions(options), queryClient);
+    }
+
+export const getLedgerListUrl = (id: string,
+    params?: LedgerListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/operator/rounds/${id}/ledger?${stringifiedParams}` : `/api/v1/operator/rounds/${id}/ledger`
+}
+
+export const ledgerList = async (id: string,
+    params?: LedgerListParams, options?: RequestInit): Promise<LedgerEntryPageDto> => {
+
+  const res = await fetch(getLedgerListUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: LedgerEntryPageDto = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getLedgerListQueryKey = (id: string,
+    params?: LedgerListParams,) => {
+    const queryKey = [
+    `/api/v1/operator/rounds/${id}/ledger`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof ledgerList>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getLedgerListQueryOptions = <TData = Awaited<ReturnType<typeof ledgerList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(id: string,
+    params?: LedgerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ledgerList>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLedgerListQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof ledgerList>>> = ({ signal }) => ledgerList(id,params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof ledgerList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof ledgerList>>, TError> }
+}
+
+export type LedgerListQueryResult = NonNullable<Awaited<ReturnType<typeof ledgerList>>>
+export type LedgerListQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useLedgerList<TData = Awaited<ReturnType<typeof ledgerList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string,
+    params: undefined |  LedgerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof ledgerList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ledgerList>>,
+          TError,
+          Awaited<ReturnType<typeof ledgerList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof ledgerList>>, TError> }
+export function useLedgerList<TData = Awaited<ReturnType<typeof ledgerList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string,
+    params?: LedgerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ledgerList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ledgerList>>,
+          TError,
+          Awaited<ReturnType<typeof ledgerList>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof ledgerList>>, TError> }
+export function useLedgerList<TData = Awaited<ReturnType<typeof ledgerList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string,
+    params?: LedgerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ledgerList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof ledgerList>>, TError> }
+export function useLedgerList<TData = Awaited<ReturnType<typeof ledgerList>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+ id: string,
+    params?: LedgerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ledgerList>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof ledgerList>>, TError> } {
+
+  const queryOptions = getLedgerListQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof ledgerList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getLedgerCorrectUrl = (entryId: string,) => {
+
+
+
+
+  return `/api/v1/operator/ledger/${entryId}/corrections`
+}
+
+export const ledgerCorrect = async (entryId: string,
+    correctLedgerEntryDto: CorrectLedgerEntryDto, options?: RequestInit): Promise<LedgerCorrectedDto> => {
+
+  const res = await fetch(getLedgerCorrectUrl(entryId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(correctLedgerEntryDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: LedgerCorrectedDto = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getLedgerCorrectMutationKey = () => ['ledgerCorrect'] as const;
+
+export const getLedgerCorrectMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ledgerCorrect>>, TError,LedgerCorrectMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof ledgerCorrect>>, TError,LedgerCorrectMutationVariables, TContext> => {
+
+const mutationKey = getLedgerCorrectMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ledgerCorrect>>, LedgerCorrectMutationVariables> = (props) => {
+          const {entryId,data} = props ?? {};
+
+          return  ledgerCorrect(entryId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LedgerCorrectMutationResult = NonNullable<Awaited<ReturnType<typeof ledgerCorrect>>>
+    export type LedgerCorrectMutationBody = CorrectLedgerEntryDto
+    export type LedgerCorrectMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type LedgerCorrectMutationVariables = {entryId: string;data: CorrectLedgerEntryDto}
+
+    export const useLedgerCorrect = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ledgerCorrect>>, TError,LedgerCorrectMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ledgerCorrect>>,
+        TError,
+        LedgerCorrectMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLedgerCorrectMutationOptions(options), queryClient);
     }
 
 export const getOperatorRoundsListUrl = (params?: OperatorRoundsListParams,) => {

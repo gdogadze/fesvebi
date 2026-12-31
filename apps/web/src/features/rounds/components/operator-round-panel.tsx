@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ItemList, type ItemPages, useItemPages } from "@/components/item-list";
 import { StatusFilter } from "@/components/status-filter";
+import { RoundLedger } from "@/features/operator-ledger/components/round-ledger";
 import { OperatorRoundPage } from "@/features/rounds/components/operator-round-page";
 import { focusOnMount } from "@/lib/focus-on-mount";
 
@@ -97,11 +98,15 @@ interface OpenedRoundProps {
 function OpenedRound({ opened, pages, onClose }: OpenedRoundProps) {
   const { items } = useItemPages(pages);
   const [moved, setMoved] = useState<OperatorRound | null>(null);
+  const [isLedgerOpen, setIsLedgerOpen] = useState(false);
   const listed = items.find(({ id }) => id === opened.id);
+  const round = moved ?? listed ?? opened;
+  if (isLedgerOpen) return <RoundLedger round={round} onClose={() => setIsLedgerOpen(false)} />;
   return (
     <OperatorRoundPage
-      round={moved ?? listed ?? opened}
+      round={round}
       onMoved={setMoved}
+      onOpenLedger={() => setIsLedgerOpen(true)}
       onClose={() => onClose(!moved && listed !== undefined)}
     />
   );

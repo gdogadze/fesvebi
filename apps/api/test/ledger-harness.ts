@@ -5,6 +5,7 @@ import { expect } from "vitest";
 import type { LedgerEntry } from "../src/generated/prisma/client";
 import type { FundOrigin } from "../src/generated/prisma/enums";
 import { AuditModule } from "../src/modules/audit/audit.module";
+import { LedgerModule } from "../src/modules/ledger/ledger.module";
 import { LedgerRepository, type NewLedgerEntry } from "../src/modules/ledger/ledger.repository";
 import {
   type LedgerOperation,
@@ -20,7 +21,7 @@ export class TestLedgerService extends LedgerService {
   }
 }
 
-@Module({ imports: [AuditModule], providers: [LedgerRepository, TestLedgerService] })
+@Module({ imports: [AuditModule, LedgerModule], providers: [LedgerRepository, TestLedgerService] })
 export class LedgerProbeModule {}
 
 /** The real side of a property test: one round in the database. */
@@ -33,12 +34,29 @@ export interface RealLedger {
   pledgeIds: readonly string[];
 }
 
+/** An entry of the model. The key finds the same entry in the database. */
+interface ModelEntry {
+  key: string;
+  entry: NewLedgerEntry;
+}
+
+/** A request to correct the entry with this key. */
+export interface ModelCorrection {
+  target: string;
+  amountTetri: bigint;
+}
+
 /** The oracle: what the ledger has to contain, computed without the database. */
 export class LedgerModel {
   private readonly keys = new Map<number, string>();
   private readonly requests = new Map<string, readonly NewLedgerEntry[]>();
   /** The confirmed pledges, by their place in the round, with the transfer of each. */
   readonly confirmed = new Map<number, string>();
+
+  /** Which pledge each request confirmed, by its key. */
+  readonly confirmedBy = new Map<string, number>();
+  /** The corrections that were tried, by the key of the request. A repeat sends the same one. */
+  readonly corrections = new Map<string, ModelCorrection>();
 
   /** Commands with the same slot send the same key. */
   keyOf(slot: number): string {
@@ -59,6 +77,27 @@ export class LedgerModel {
     return [...this.requests.values()].flat();
   }
 
+  /** The entries in the order in which they were written. */
+  get keyedEntries(): ModelEntry[] {
+    return [...this.requests].flatMap(([key, entries]) =>
+      entries.map((entry, index) => ({ key: index === 0 ? key : `${key}:${index + 1}`, entry })),
+    );
+  }
+
+  /** What the entry with this key is worth with the corrections that were written. */
+  corrected({ key, entry }: ModelEntry): bigint {
+    const written = [...this.corrections].filter(
+      ([request, { target }]) => target === key && this.requests.has(request),
+    );
+    return written.reduce((total, [, { amountTetri }]) => total + amountTetri, entry.amountTetri);
+  }
+
+  get donations(): bigint {
+    return this.keyedEntries
+      .filter(({ entry }) => entry.type === "DONATION_CONFIRMED")
+      .reduce((total, entry) => total + this.corrected(entry), 0n);
+  }
+
   balance(origin: FundOrigin, extra: readonly NewLedgerEntry[] = []): bigint {
     return sum([...this.entries, ...extra].filter((entry) => entry.origin === origin));
   }
@@ -76,20 +115,23 @@ export abstract class LedgerCommand implements fc.AsyncCommand<LedgerModel, Real
   constructor(protected readonly slot: number) {}
 
   protected abstract expected(model: LedgerModel): Outcome;
-  protected abstract execute(real: RealLedger, idempotencyKey: string): Promise<unknown>;
+  protected abstract execute(
+    real: RealLedger,
+    idempotencyKey: string,
+    model: LedgerModel,
+  ): Promise<unknown>;
   abstract toString(): string;
 
-  check(): boolean {
-    return true;
-  }
+  /** Whether the command makes sense now. Otherwise the sequence goes on without it. */
+  check: (model: Readonly<LedgerModel>) => boolean = () => true;
 
   async run(model: LedgerModel, real: RealLedger): Promise<void> {
     const key = model.keyOf(this.slot);
     const outcome = model.written(key) ? undefined : this.expected(model);
     if (outcome && "refusal" in outcome) {
-      expect(await refusalOf(this.execute(real, key))).toBe(outcome.refusal);
+      expect(await refusalOf(this.execute(real, key, model))).toBe(outcome.refusal);
     } else {
-      await this.execute(real, key);
+      await this.execute(real, key, model);
       if (outcome) model.write(key, outcome.entries);
     }
     await expectInvariants(model, real);
@@ -130,17 +172,34 @@ async function expectInvariants(model: LedgerModel, real: RealLedger) {
   expect(balances.NEW >= 0n && balances.CARRIED >= 0n).toBe(true);
   expect(balances.NEW + balances.CARRIED).toBe(sum(stored));
 
+  expect(await service.getConfirmedDonations(roundId)).toBe(model.donations);
+
   const carriedTwice = stored.filter((e) => e.type === "CARRYOVER_OUT" && e.origin === "CARRIED");
   expect(carriedTwice).toEqual([]);
 
+  const byId = new Map(stored.map((entry) => [entry.id, entry]));
+  const corrected = new Map(stored.map(({ id, amountTetri }) => [id, amountTetri]));
+  for (const { relatedEntryId, origin, amountTetri } of stored) {
+    if (!relatedEntryId) continue;
+    expect(origin).toBe(byId.get(relatedEntryId)?.origin);
+    corrected.set(relatedEntryId, (corrected.get(relatedEntryId) ?? 0n) + amountTetri);
+  }
+  for (const { id, amountTetri } of stored) {
+    const total = corrected.get(id) ?? 0n;
+    expect(total === 0n || total > 0n === amountTetri > 0n).toBe(true);
+  }
+
   const ofPledges = stored.filter(({ pledgeId }) => pledgeId !== null);
+  const notReversed = ofPledges.filter(({ id }) => corrected.get(id) !== 0n);
   const confirmedIds = [...model.confirmed.keys()].map((index) => pledgeIds[index]).sort();
-  // One entry for each confirmed pledge, always of new money.
-  expect(ofPledges.map(({ pledgeId }) => pledgeId).sort()).toEqual(confirmedIds);
+  // One entry that counts for each confirmed pledge, always of new money.
+  expect(notReversed.map(({ pledgeId }) => pledgeId).sort()).toEqual(confirmedIds);
   expect(ofPledges.every((e) => e.type === "DONATION_CONFIRMED" && e.origin === "NEW")).toBe(true);
   const pledges = await test.prisma.pledge.findMany({ where: { roundId, status: "CONFIRMED" } });
   expect(pledges.map(({ id }) => id).sort()).toEqual(confirmedIds);
-  const transfers = await test.prisma.bankConfirmation.findMany({ where: { roundId } });
+  const transfers = await test.prisma.bankConfirmation.findMany({
+    where: { roundId, reversedAt: null },
+  });
   expect(transfers.map(({ bankTransactionRef }) => bankTransactionRef).sort()).toEqual(
     [...model.confirmed.values()].sort(),
   );

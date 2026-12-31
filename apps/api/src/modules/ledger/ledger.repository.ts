@@ -1,4 +1,7 @@
+import type { pageQuerySchema } from "@fesvebi/shared/pagination";
 import { Injectable } from "@nestjs/common";
+import type { z } from "zod";
+import { newestFirst } from "../../common/pagination";
 import type { LedgerEntry, Prisma } from "../../generated/prisma/client";
 import type { FundOrigin } from "../../generated/prisma/enums";
 
@@ -28,6 +31,22 @@ const DONATIONS = {
     { type: "CORRECTION", relatedEntry: { type: "DONATION_CONFIRMED" } },
   ],
 } satisfies Prisma.LedgerEntryWhereInput;
+
+const WITH_CORRECTIONS = {
+  relatedEntries: { where: { type: "CORRECTION" } },
+} satisfies Prisma.LedgerEntryInclude;
+type CorrectedEntry = Prisma.LedgerEntryGetPayload<{ include: typeof WITH_CORRECTIONS }>;
+
+const LISTED = {
+  ...WITH_CORRECTIONS,
+  pledge: { select: { referenceCode: true } },
+  relatedEntry: { select: { pledge: { select: { referenceCode: true } } } },
+} satisfies Prisma.LedgerEntryInclude;
+
+/** What an entry is worth together with its corrections. */
+export function correctedAmountOf({ amountTetri, relatedEntries }: CorrectedEntry): bigint {
+  return relatedEntries.reduce((sum, correction) => sum + correction.amountTetri, amountTetri);
+}
 
 /** The queries of the ledger. Only `LedgerService` uses it, so the module does not export it. */
 @Injectable()
@@ -89,14 +108,28 @@ export class LedgerRepository {
   ): Promise<Map<string, bigint>> {
     const donations = await db.ledgerEntry.findMany({
       where: { type: "DONATION_CONFIRMED", pledgeId: { in: [...pledgeIds] } },
-      include: { relatedEntries: { where: { type: "CORRECTION" } } },
+      include: WITH_CORRECTIONS,
     });
     const sums = new Map<string, bigint>();
-    for (const { pledgeId, amountTetri, relatedEntries } of donations) {
+    for (const donation of donations) {
+      const { pledgeId } = donation;
       if (!pledgeId) continue;
-      const received = relatedEntries.reduce((sum, entry) => sum + entry.amountTetri, amountTetri);
-      sums.set(pledgeId, (sums.get(pledgeId) ?? 0n) + received);
+      sums.set(pledgeId, (sums.get(pledgeId) ?? 0n) + correctedAmountOf(donation));
     }
     return sums;
+  }
+
+  findWithCorrections(db: Prisma.TransactionClient, id: string): Promise<CorrectedEntry> {
+    return db.ledgerEntry.findUniqueOrThrow({ where: { id }, include: WITH_CORRECTIONS });
+  }
+
+  /** The newest entry first, and one more than the page has. */
+  findPage(db: Prisma.TransactionClient, roundId: string, page: z.infer<typeof pageQuerySchema>) {
+    return db.ledgerEntry.findMany({
+      where: { roundId },
+      include: LISTED,
+      ...newestFirst(page),
+      orderBy: [{ recordedAt: "desc" }, { id: "desc" }],
+    });
   }
 }

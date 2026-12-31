@@ -1,5 +1,12 @@
 import { IDEMPOTENCY_KEY_REUSED } from "@fesvebi/shared/idempotency";
-import { LEDGER_NEGATIVE_BALANCE } from "@fesvebi/shared/ledger";
+import {
+  CORRECTION_CHANGES_SIGN,
+  correctionRefusal,
+  type CorrectLedgerEntry,
+  LEDGER_NEGATIVE_BALANCE,
+  ROUND_CLOSED,
+} from "@fesvebi/shared/ledger";
+import type { pageQuerySchema } from "@fesvebi/shared/pagination";
 import { isOperationAllowed } from "@fesvebi/shared/rounds/financial-operations";
 import {
   BANK_DATE_AFTER_FUNDRAISING_END,
@@ -10,8 +17,11 @@ import {
   ROUND_NOT_ACCEPTING_CONFIRMATIONS,
 } from "@fesvebi/shared/school-pledge";
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import type { z } from "zod";
+import { Clock } from "../../common/clock";
 import type { AuditContext } from "../../common/decorators/audited.decorator";
 import { isUniqueViolation } from "../../common/errors/is-unique-violation";
+import { toPage } from "../../common/pagination";
 import { PrismaService } from "../../common/prisma.service";
 import {
   type DomainEvent,
@@ -20,7 +30,7 @@ import {
 } from "../../common/transaction.service";
 import type { BankConfirmation, LedgerEntry, Prisma, Round } from "../../generated/prisma/client";
 import { AuditService } from "../audit/audit.service";
-import { LedgerRepository, type NewLedgerEntry } from "./ledger.repository";
+import { correctedAmountOf, LedgerRepository, type NewLedgerEntry } from "./ledger.repository";
 
 /** One financial request. Every entry has an author, so it always comes from a user. */
 export interface LedgerRequest {
@@ -55,6 +65,11 @@ interface DonationConfirmed extends DomainEvent {
   receivedTetri: bigint;
 }
 
+interface LedgerCorrected extends DomainEvent {
+  name: "ledger.corrected";
+  roundId: string;
+}
+
 /** The only writer of the ledger (§7 of the technical design). */
 @Injectable()
 export class LedgerService {
@@ -63,6 +78,7 @@ export class LedgerService {
     private readonly transactions: TransactionService,
     private readonly audit: AuditService,
     private readonly ledger: LedgerRepository,
+    private readonly clock: Clock,
   ) {}
 
   /** Computed from the entries every time: no balance is stored. */
@@ -79,6 +95,26 @@ export class LedgerService {
   /** What was received for each of these pledges, with the corrections. Others have no entry. */
   getReceivedByPledge(pledgeIds: readonly string[]): Promise<Map<string, bigint>> {
     return this.ledger.sumDonationsByPledge(this.prisma, pledgeIds);
+  }
+
+  /** The entries of a round for the operator, the newest first. */
+  async listEntries(roundId: string, page: z.infer<typeof pageQuerySchema>) {
+    if (!(await this.prisma.round.findUnique({ where: { id: roundId } }))) {
+      throw new NotFoundException();
+    }
+    const rows = await this.ledger.findPage(this.prisma, roundId, page);
+    return toPage(rows, page.limit, (entry) => ({
+      id: entry.id,
+      type: entry.type,
+      origin: entry.origin,
+      amountTetri: entry.amountTetri,
+      correctedTetri: correctedAmountOf(entry),
+      occurredAt: entry.occurredAt.toISOString(),
+      recordedAt: entry.recordedAt.toISOString(),
+      note: entry.note,
+      relatedEntryId: entry.relatedEntryId,
+      referenceCode: (entry.pledge ?? entry.relatedEntry?.pledge)?.referenceCode ?? null,
+    }));
   }
 
   /**
@@ -118,6 +154,53 @@ export class LedgerService {
     });
     // The key belongs to another operation of the round, so this is not a retry.
     if (entry?.type !== "DONATION_CONFIRMED" || entry.pledgeId !== pledgeId) {
+      throw new ConflictException({ code: IDEMPOTENCY_KEY_REUSED });
+    }
+    return entry;
+  }
+
+  /**
+   * Adds a correction to an entry, which itself never changes (§7.4). A donation that is taken back
+   * completely frees its transfer and its pledge, so that both can be confirmed again.
+   */
+  async correct(
+    request: Omit<LedgerRequest, "roundId">,
+    { entryId, amountTetri, reason }: CorrectLedgerEntry & { entryId: string },
+  ): Promise<LedgerEntry> {
+    const target = await this.prisma.ledgerEntry.findUnique({
+      where: { id: entryId },
+      select: { roundId: true },
+    });
+    if (!target) throw new NotFoundException();
+    const { roundId } = target;
+    const [entry] = await this.runOperation(
+      { ...request, roundId },
+      async (tx, round, emitAfterCommit) => {
+        if (!isOperationAllowed("feeOrCorrection", round.status)) {
+          throw new ConflictException({ code: ROUND_CLOSED });
+        }
+        const original = await this.ledger.findWithCorrections(tx, entryId);
+        const now = this.clock.now();
+        const correctedTetri = requireCorrectable(original, amountTetri);
+        if (correctedTetri === 0n && original.type === "DONATION_CONFIRMED" && original.pledgeId) {
+          await reverseConfirmation(tx, original.pledgeId, now);
+        }
+        emitAfterCommit<LedgerCorrected>({ name: "ledger.corrected", roundId });
+        return [
+          {
+            type: "CORRECTION",
+            origin: original.origin,
+            amountTetri,
+            occurredAt: now,
+            relatedEntryId: entryId,
+            sourceRoundId: original.sourceRoundId,
+            note: reason,
+          },
+        ];
+      },
+    );
+    // The key belongs to another operation of the round, so this is not a retry.
+    if (entry?.type !== "CORRECTION" || entry.relatedEntryId !== entryId) {
       throw new ConflictException({ code: IDEMPOTENCY_KEY_REUSED });
     }
     return entry;
@@ -237,6 +320,38 @@ async function requireConfirmable(
   // The bank date is the start of its day, so the day of the expiry still passes.
   if (bankDate > pledge.expiresAt) throw refuse(BANK_DATE_AFTER_PLEDGE_EXPIRY);
   return { recipientId };
+}
+
+/** The rules of §7.4. Returns what the entry is worth after the correction. */
+function requireCorrectable(
+  original: Parameters<typeof correctedAmountOf>[0],
+  amountTetri: bigint,
+): bigint {
+  const current = correctedAmountOf(original);
+  const refusal = correctionRefusal({ type: original.type, correctedTetri: current });
+  if (refusal) throw new ConflictException({ code: refusal });
+  const corrected = current + amountTetri;
+  if (corrected !== 0n && corrected > 0n !== original.amountTetri > 0n) {
+    throw new ConflictException({ code: CORRECTION_CHANGES_SIGN });
+  }
+  return corrected;
+}
+
+/** The confirmation stays in the table, but it no longer holds the transfer or the pledge. */
+async function reverseConfirmation(
+  tx: Prisma.TransactionClient,
+  pledgeId: string,
+  now: Date,
+): Promise<void> {
+  await tx.bankConfirmation.updateMany({
+    where: { pledgeId, reversedAt: null },
+    data: { reversedAt: now },
+  });
+  const { expiresAt } = await tx.pledge.findUniqueOrThrow({ where: { id: pledgeId } });
+  await tx.pledge.update({
+    where: { id: pledgeId },
+    data: { status: expiresAt <= now ? "EXPIRED" : "PENDING" },
+  });
 }
 
 /** Only the unique index sees a transfer that a pledge of another round took at the same time. */

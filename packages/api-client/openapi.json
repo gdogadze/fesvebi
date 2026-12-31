@@ -291,6 +291,105 @@
         ]
       }
     },
+    "/api/v1/operator/rounds/{id}/ledger": {
+      "get": {
+        "operationId": "Ledger_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerEntryPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Ledger"
+        ]
+      }
+    },
+    "/api/v1/operator/ledger/{entryId}/corrections": {
+      "post": {
+        "operationId": "Ledger_correct",
+        "parameters": [
+          {
+            "name": "entryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectLedgerEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerCorrectedDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Ledger"
+        ]
+      }
+    },
     "/api/v1/operator/rounds": {
       "get": {
         "operationId": "OperatorRounds_list",
@@ -2178,6 +2277,131 @@
           "pledgeId",
           "receivedTetri",
           "bankDate"
+        ]
+      },
+      "LedgerEntryPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "DONATION_CONFIRMED",
+                    "CARRYOVER_OUT",
+                    "CARRYOVER_IN",
+                    "DISBURSEMENT",
+                    "TAX_WITHHELD",
+                    "FEE",
+                    "REFUND",
+                    "CORRECTION"
+                  ]
+                },
+                "origin": {
+                  "type": "string",
+                  "enum": [
+                    "NEW",
+                    "CARRIED"
+                  ]
+                },
+                "amountTetri": {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9]\\d*)$"
+                },
+                "correctedTetri": {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9]\\d*)$"
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "recordedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "note": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "relatedEntryId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "referenceCode": {
+                  "type": "string",
+                  "pattern": "^FSV-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "origin",
+                "amountTetri",
+                "correctedTetri",
+                "occurredAt",
+                "recordedAt",
+                "note",
+                "relatedEntryId",
+                "referenceCode"
+              ]
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "CorrectLedgerEntryDto": {
+        "type": "object",
+        "properties": {
+          "amountTetri": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9]\\d*)$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "amountTetri",
+          "reason"
+        ]
+      },
+      "LedgerCorrectedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "relatedEntryId": {
+            "type": "string"
+          },
+          "amountTetri": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9]\\d*)$"
+          }
+        },
+        "required": [
+          "id",
+          "relatedEntryId",
+          "amountTetri"
         ]
       },
       "OperatorRoundPageDto": {
