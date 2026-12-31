@@ -4,6 +4,7 @@ import { ConflictException } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
+import { createPledge } from "../../../test/factories/pledge.factory";
 import { createProgram } from "../../../test/factories/program.factory";
 import { createRound } from "../../../test/factories/round.factory";
 import { createSchool } from "../../../test/factories/school.factory";
@@ -100,9 +101,10 @@ describe("the table", () => {
 describe("an operation", () => {
   it("writes its entries, their author and one audit entry for each", async () => {
     const request = requestOf();
+    const { id: pledgeId } = await createPledge(test.prisma, { roundId });
     const [first, second] = await ledger.operate(
       request,
-      writing(entryOf(500n, { pledgeId: "test-pledge", note: "TEST-NOTE" }), entryOf(-200n)),
+      writing(entryOf(500n, { pledgeId, note: "TEST-NOTE" }), entryOf(-200n)),
     );
 
     expect(first).toMatchObject({
@@ -127,7 +129,7 @@ describe("an operation", () => {
         ip: "203.0.113.7",
         before: null,
         // Money is text in JSON.
-        after: { roundId, amountTetri: "500", pledgeId: "test-pledge" },
+        after: { roundId, amountTetri: "500", pledgeId },
       },
     ]);
     expect(JSON.stringify(audit)).not.toContain("TEST-NOTE");

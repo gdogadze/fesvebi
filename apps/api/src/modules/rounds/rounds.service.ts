@@ -1,3 +1,4 @@
+import { ROUND_NOT_ACCEPTING_PLEDGES } from "@fesvebi/shared/pledge";
 import { isOperationAllowed } from "@fesvebi/shared/rounds/financial-operations";
 import { ROUND_NOT_FOUND } from "@fesvebi/shared/rounds/public-round";
 import { type RoundStatus, roundStatusSchema } from "@fesvebi/shared/rounds/status";
@@ -34,13 +35,16 @@ import { isUniqueViolation } from "../../common/errors/is-unique-violation";
 import { hasChanges } from "../../common/has-changes";
 import { newestFirst, toPage } from "../../common/pagination";
 import { PrismaService } from "../../common/prisma.service";
-import { TransactionService } from "../../common/transaction.service";
+import { type EmitAfterCommit, TransactionService } from "../../common/transaction.service";
 import { Prisma, type Round, type School } from "../../generated/prisma/client";
 import type { SchoolRole } from "../../generated/prisma/enums";
 import { AuditService } from "../audit/audit.service";
 import type { OperatorRoundListQueryDto, RoundDraftDto, RoundTransitionDto } from "./dto/round.dto";
 import { unmetConditions } from "./round-conditions";
+import type { RoundTermsLocked } from "./round-terms-locked";
 import type { RoundTransitioned } from "./round-transitioned";
+
+const DAY_MS = 24 * 60 * 60 * 1_000;
 
 /** Members of a school reach only its own rounds. */
 export type TransitionActor =
@@ -235,6 +239,31 @@ export class RoundsService {
     });
   }
 
+  /**
+   * Prepares the round for a pledge that the same transaction creates: refuses when the round takes
+   * none now, and freezes the terms with the first one (§9.3). Returns when the pledge expires.
+   */
+  async acceptPledge(
+    tx: Prisma.TransactionClient,
+    emitAfterCommit: EmitAfterCommit,
+    id: string,
+  ): Promise<Date> {
+    const round = await findAndLock(tx, undefined, id);
+    if (!round || !isPublicStatus(round.status)) {
+      throw new NotFoundException({ code: ROUND_NOT_FOUND });
+    }
+    refuseSuspended(round.program.school);
+    const now = this.clock.now();
+    if (!isPledgeAllowed(round, round.program.school, now)) {
+      throw new ConflictException({ code: ROUND_NOT_ACCEPTING_PLEDGES });
+    }
+    if (!round.termsLockedAt) {
+      await tx.round.update({ where: { id }, data: { termsLockedAt: now } });
+      emitAfterCommit<RoundTermsLocked>({ name: "round.termsLocked", roundId: id });
+    }
+    return new Date(now.getTime() + round.pledgeExpiryDays * DAY_MS);
+  }
+
   private record(
     tx: Prisma.TransactionClient,
     context: AuditContext,
@@ -294,6 +323,12 @@ async function lockProgram(tx: Prisma.TransactionClient, schoolId: string): Prom
  * school it finds the round of any school, for the operator and the system.
  */
 async function lockRound(tx: Prisma.TransactionClient, schoolId: string | undefined, id: string) {
+  const round = await findAndLock(tx, schoolId, id);
+  if (!round) throw new NotFoundException();
+  return round;
+}
+
+async function findAndLock(tx: Prisma.TransactionClient, schoolId: string | undefined, id: string) {
   const ofSchool =
     schoolId === undefined
       ? Prisma.empty
@@ -303,12 +338,10 @@ async function lockRound(tx: Prisma.TransactionClient, schoolId: string | undefi
     JOIN "scholarship_program" ON "scholarship_program"."id" = "round"."programId"
     WHERE "round"."id" = ${id} ${ofSchool}
     FOR UPDATE OF "round"`;
-  const round = await tx.round.findFirst({
+  return tx.round.findFirst({
     where: { id, program: { schoolId } },
     include: { recipient: true, disburser: true, program: { include: { school: true } } },
   });
-  if (!round) throw new NotFoundException();
-  return round;
 }
 
 /** What the transition says about itself, and what it makes out of date. */

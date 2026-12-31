@@ -67,6 +67,7 @@ model User {
   reviewedApplications SchoolApplication[]
   verifiedRecipients   RecipientEntity[]
   ledgerEntries        LedgerEntry[]
+  pledges              Pledge[]
 
   @@unique([email])
   @@map("user")
@@ -335,9 +336,53 @@ model Round {
   reviewNote             String?
   ledgerEntries          LedgerEntry[]      @relation("LedgerRound")
   carriedEntries         LedgerEntry[]      @relation("LedgerSourceRound")
+  pledges                Pledge[]
 
   @@unique([programId, number])
   @@map("round")
+}
+
+enum PledgeStatus {
+  PENDING
+  CONFIRMED
+  EXPIRED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+}
+
+/// A promise of a donor to transfer money to the recipient of a round. It is not money yet: only a
+/// confirmed transfer is written to the ledger.
+model Pledge {
+  id                   String        @id @default(cuid())
+  roundId              String
+  round                Round         @relation(fields: [roundId], references: [id], onDelete: Restrict)
+  /// What the donor writes in the purpose of the transfer, such as `FSV-7K3Q`.
+  referenceCode        String        @unique
+  /// What was promised. The transfer can be different.
+  amountTetri          BigInt
+  method               PaymentMethod @default(BANK_TRANSFER)
+  /// Null for a guest.
+  donorUserId          String?
+  donorUser            User?         @relation(fields: [donorUserId], references: [id])
+  /// Trimmed and in lower case.
+  donorEmail           String
+  /// Null when the donor is anonymous in public.
+  publicName           String?
+  status               PledgeStatus  @default(PENDING)
+  /// SHA-256 of the token in the link of the donor.
+  statusToken          String        @unique
+  /// The key of the request that created it, so that a repeated request finds it.
+  idempotencyKey       String        @unique
+  expiresAt            DateTime
+  /// The reminder is sent once.
+  expiryReminderSentAt DateTime?
+  createdAt            DateTime      @default(now())
+  ledgerEntries        LedgerEntry[]
+
+  @@map("pledge")
 }
 
 /// What each type means, its sign and its origin: §7.1 of the technical design.
@@ -368,8 +413,9 @@ model LedgerEntry {
   origin         FundOrigin
   /// Signed: positive comes in, negative goes out.
   amountTetri    BigInt
-  /// This and the next three have no foreign key until their tables exist.
   pledgeId       String?
+  pledge         Pledge?       @relation(fields: [pledgeId], references: [id], onDelete: Restrict)
+  /// This and the next two have no foreign key until their tables exist.
   disbursementId String?
   refundId       String?
   feeRecordId    String?

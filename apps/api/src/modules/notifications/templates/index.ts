@@ -6,6 +6,7 @@ import { applicationSubmittedEmail } from "./application-submitted";
 import { confirmEmailEmail } from "./confirm-email";
 import { invitationEmail } from "./invitation";
 import { magicLinkEmail } from "./magic-link";
+import { pledgeCreatedEmail } from "./pledge-created";
 import { resetPasswordEmail } from "./reset-password";
 import { roundApprovedEmail } from "./round-approved";
 import { roundRejectedEmail } from "./round-rejected";
@@ -26,6 +27,7 @@ const definitions = {
   confirmEmail: confirmEmailEmail,
   invitation: invitationEmail,
   magicLink: magicLinkEmail,
+  pledgeCreated: pledgeCreatedEmail,
   resetPassword: resetPasswordEmail,
   roundApproved: roundApprovedEmail,
   roundRejected: roundRejectedEmail,

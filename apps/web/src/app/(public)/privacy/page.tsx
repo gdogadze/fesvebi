@@ -3,7 +3,15 @@ import { getTranslations } from "next-intl/server";
 import { Note } from "@/components/note";
 import { TextPage } from "@/features/static-pages/components/text-page";
 
-const SECTIONS = ["account", "suggestion", "application", "staff", "children", "bank"] as const;
+const SECTIONS = [
+  "account",
+  "donation",
+  "suggestion",
+  "application",
+  "staff",
+  "children",
+  "bank",
+] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("privacy");
