@@ -1,43 +1,22 @@
-import { formatIban } from "@fesvebi/shared/iban";
-import { formatGel } from "@fesvebi/shared/money";
-import type { TransferInstructions } from "@fesvebi/shared/pledge";
 import type { EmailTemplate } from ".";
 import { ActionButton } from "./action-button";
-import { Detail } from "./detail";
 import { EmailLayout } from "./layout";
 import { Paragraph } from "./paragraph";
+import { TransferDetails, type TransferDetailsProps } from "./transfer-details";
 
 const TITLE = "გადარიცხვის ინსტრუქცია";
 
-/** Node has the Georgian names of the months, unlike Chrome. */
-const day = new Intl.DateTimeFormat("ka", { dateStyle: "long", timeZone: "Asia/Tbilisi" });
-
-interface PledgeCreatedProps {
-  amountTetri: bigint;
-  instructions: TransferInstructions;
-  /** The last moment for the transfer. */
-  deadline: Date;
+interface PledgeCreatedProps extends TransferDetailsProps {
   /** The page of the pledge, with the token. */
   statusUrl: string;
 }
 
 export const pledgeCreatedEmail: EmailTemplate<PledgeCreatedProps> = {
   subject: () => TITLE,
-  body: ({ amountTetri, instructions, deadline, statusUrl }) => (
+  body: ({ statusUrl, ...transfer }) => (
     <EmailLayout title={TITLE}>
       <Paragraph>თანხა ჯერ არ გადარიცხულა. გადარიცხე შენი ბანკიდან ამ რეკვიზიტებით:</Paragraph>
-      <Detail name="დანიშნულება" value={instructions.purpose} />
-      <Detail name="თანხა" value={formatGel(amountTetri)} />
-      <Detail name="მიმღები" value={instructions.accountHolder} />
-      <Detail name="IBAN" value={formatIban(instructions.iban)} />
-      <Detail name="ბანკი" value={instructions.bankName} />
-      {instructions.treasuryCode && (
-        <Detail name="სახაზინო კოდი" value={instructions.treasuryCode} />
-      )}
-      <Detail name="გადარიცხვის ბოლო დღე" value={day.format(deadline)} />
-      <Paragraph style={{ margin: "24px 0" }}>
-        დანიშნულებაში კოდი აუცილებლად ჩაწერე. მის გარეშე ბუღალტერი შენს გადარიცხვას ვერ იპოვის.
-      </Paragraph>
+      <TransferDetails {...transfer} />
       <Paragraph>
         შენი ბანკი შეიძლება საკომისიოს იღებდეს. მის ოდენობას წინასწარ ვერ ვადგენთ.
       </Paragraph>

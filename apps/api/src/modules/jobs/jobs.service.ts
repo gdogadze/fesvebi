@@ -2,6 +2,7 @@ import { ROUND_TRANSITION_NOT_ALLOWED } from "@fesvebi/shared/rounds/transitions
 import { Injectable, Logger } from "@nestjs/common";
 import * as Sentry from "@sentry/nestjs";
 import { toProblem } from "../../common/errors/to-problem";
+import { PledgeExpiryService } from "../donations/pledge-expiry.service";
 import { type ScheduledStatus, RoundsService } from "../rounds/rounds.service";
 import type { TickDto } from "./dto/tick.dto";
 
@@ -17,13 +18,22 @@ export class JobsService {
   private readonly steps: readonly Step[] = [
     { name: "roundsStarted", run: () => this.moveDueRounds("FUNDRAISING") },
     { name: "roundsEnded", run: () => this.moveDueRounds("DISBURSING") },
+    // Before the expiry, so that a late tick does not remind of a pledge that it then ends.
+    { name: "remindersSent", run: () => allDone(this.pledges.sendExpiryReminders()) },
+    { name: "pledgesExpired", run: () => allDone(this.pledges.expirePledges()) },
   ];
 
-  constructor(private readonly rounds: RoundsService) {}
+  constructor(
+    private readonly rounds: RoundsService,
+    private readonly pledges: PledgeExpiryService,
+  ) {}
 
   /** Runs every step, also after one that failed. */
   async tick(): Promise<TickDto> {
-    const result: TickDto = { steps: { roundsStarted: 0, roundsEnded: 0 }, errors: 0 };
+    const result: TickDto = {
+      steps: { roundsStarted: 0, roundsEnded: 0, remindersSent: 0, pledgesExpired: 0 },
+      errors: 0,
+    };
     for (const { name, run } of this.steps) {
       try {
         const { done, errors } = await run();
@@ -64,4 +74,9 @@ export class JobsService {
     this.logger.error({ ...details, err: error }, "A scheduled job failed");
     Sentry.captureException(error, { extra: details });
   }
+}
+
+/** For a step that either succeeds or throws. */
+async function allDone(count: Promise<number>) {
+  return { done: await count, errors: 0 };
 }

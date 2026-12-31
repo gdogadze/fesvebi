@@ -16,6 +16,7 @@ import { createSession } from "../../../test/factories/session.factory";
 import { createUser } from "../../../test/factories/user.factory";
 import { FakeTurnstileService } from "../../../test/fake-turnstile.service";
 import { sessionCookie } from "../../../test/session-cookie";
+import { textOfEmail } from "../../../test/text-of-email";
 import { Clock } from "../../common/clock";
 import type { Round, School } from "../../generated/prisma/client";
 import { RoundsService } from "../rounds/rounds.service";
@@ -439,12 +440,6 @@ describe("a reference code that is taken", () => {
 });
 
 describe("the email to the donor", () => {
-  const textOf = (html: string) =>
-    html
-      .replace(/<style[\s\S]*?<\/style>/g, "")
-      .replace(/<!--.*?-->|<[^>]+>/g, "")
-      .replaceAll("&nbsp;", "\u00a0");
-
   it("holds the instructions and the link", async () => {
     await test.prisma.recipientEntity.update({
       where: { id: recipientId },
@@ -458,7 +453,7 @@ describe("the email to the donor", () => {
 
     expect(subject).toBe("გადარიცხვის ინსტრუქცია");
     expect(html).toContain(`href="${statusUrl}"`);
-    const text = textOf(html);
+    const text = textOfEmail(html);
     for (const part of [
       `დანიშნულება: შემოწირულობა ${referenceCode}`,
       "თანხა: 50,00\u00a0₾",
@@ -481,6 +476,6 @@ describe("the email to the donor", () => {
     await pledge({ ...PLEDGE, donorEmail }).expect(201);
 
     const { html } = await receiveEmail(donorEmail);
-    expect(textOf(html)).toContain("გადარიცხვის ბოლო დღე: 15 თებერვალი, 2027");
+    expect(textOfEmail(html)).toContain("გადარიცხვის ბოლო დღე: 15 თებერვალი, 2027");
   });
 });

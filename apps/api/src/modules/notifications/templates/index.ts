@@ -8,6 +8,7 @@ import { donationConfirmedEmail } from "./donation-confirmed";
 import { invitationEmail } from "./invitation";
 import { magicLinkEmail } from "./magic-link";
 import { pledgeCreatedEmail } from "./pledge-created";
+import { pledgeExpiringEmail } from "./pledge-expiring";
 import { resetPasswordEmail } from "./reset-password";
 import { roundApprovedEmail } from "./round-approved";
 import { roundRejectedEmail } from "./round-rejected";
@@ -30,6 +31,7 @@ const definitions = {
   invitation: invitationEmail,
   magicLink: magicLinkEmail,
   pledgeCreated: pledgeCreatedEmail,
+  pledgeExpiring: pledgeExpiringEmail,
   resetPassword: resetPasswordEmail,
   roundApproved: roundApprovedEmail,
   roundRejected: roundRejectedEmail,

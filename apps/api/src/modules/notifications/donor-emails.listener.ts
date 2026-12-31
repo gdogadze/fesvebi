@@ -29,22 +29,29 @@ export class DonorEmailsListener {
     statusUrl: string;
     instructions: TransferInstructions;
   }): Promise<void> {
-    const { donorEmail, amountTetri, expiresAt, round } =
-      await this.prisma.pledge.findUniqueOrThrow({
-        where: { id: pledgeId },
-        include: { round: true },
-      });
-    const { fundraisingEndsAt } = round;
-    if (!fundraisingEndsAt) throw new Error("The round has incomplete terms");
+    const { donorEmail, amountTetri, deadline } = await this.findForTransfer(pledgeId);
     await this.mail.send({
       to: donorEmail,
       template: "pledgeCreated",
-      props: {
-        amountTetri,
-        instructions,
-        deadline: transferDeadline(expiresAt, fundraisingEndsAt),
-        statusUrl,
-      },
+      props: { amountTetri, instructions, deadline, statusUrl },
+    });
+  }
+
+  /** Without the link of the donor: the database has only the hash of its token. */
+  @OnEvent("pledge.expiring")
+  async onPledgeExpiring({
+    pledgeId,
+    instructions,
+  }: {
+    pledgeId: string;
+    instructions: TransferInstructions;
+  }): Promise<void> {
+    const { donorEmail, referenceCode, amountTetri, deadline } =
+      await this.findForTransfer(pledgeId);
+    await this.mail.send({
+      to: donorEmail,
+      template: "pledgeExpiring",
+      props: { referenceCode, amountTetri, instructions, deadline },
     });
   }
 
@@ -68,5 +75,16 @@ export class DonorEmailsListener {
       template: "donationConfirmed",
       props: { referenceCode, receivedTetri, roundUrl },
     });
+  }
+
+  /** The pledge with the last moment for its transfer. */
+  private async findForTransfer(pledgeId: string) {
+    const { round, ...pledge } = await this.prisma.pledge.findUniqueOrThrow({
+      where: { id: pledgeId },
+      include: { round: true },
+    });
+    const { fundraisingEndsAt } = round;
+    if (!fundraisingEndsAt) throw new Error("The round has incomplete terms");
+    return { ...pledge, deadline: transferDeadline(pledge.expiresAt, fundraisingEndsAt) };
   }
 }

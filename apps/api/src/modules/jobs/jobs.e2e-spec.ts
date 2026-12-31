@@ -50,7 +50,7 @@ afterAll(() => test.app.close());
 const post = () => request(test.app.getHttpServer()).post("/api/v1/internal/jobs/tick");
 const tick = () => post().set("X-Job-Secret", TEST_JOB_SECRET);
 const done = (roundsStarted: number, roundsEnded: number, errors = 0) => ({
-  steps: { roundsStarted, roundsEnded },
+  steps: { roundsStarted, roundsEnded, remindersSent: 0, pledgesExpired: 0 },
   errors,
 });
 
