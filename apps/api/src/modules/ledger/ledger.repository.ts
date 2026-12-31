@@ -67,16 +67,18 @@ export class LedgerRepository {
   }
 
   /** The entries that a request with this key has written, in the same order. */
-  findByIdempotencyKey(
+  async findByIdempotencyKey(
     db: Prisma.TransactionClient,
     idempotencyKey: string,
   ): Promise<LedgerEntry[]> {
-    return db.ledgerEntry.findMany({
+    const entries = await db.ledgerEntry.findMany({
       where: {
         OR: [{ idempotencyKey }, { idempotencyKey: { startsWith: `${idempotencyKey}:` } }],
       },
-      orderBy: { idempotencyKey: "asc" },
     });
+    // Not in the query: as text, `<key>:10` comes before `<key>:2`.
+    const placeOf = (entry: LedgerEntry) => Number(entry.idempotencyKey.split(":")[1] ?? 1);
+    return entries.sort((a, b) => placeOf(a) - placeOf(b));
   }
 
   async sumByOrigin(
