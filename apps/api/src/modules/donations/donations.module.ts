@@ -4,6 +4,7 @@ import { RoundsModule } from "../rounds/rounds.module";
 import { DonationsController } from "./donations.controller";
 import { DonationsService } from "./donations.service";
 import { MyPledgesController } from "./my-pledges.controller";
+import { PledgeExpiryService } from "./pledge-expiry.service";
 import { PledgesController } from "./pledges.controller";
 import { SchoolPledgesController } from "./school-pledges.controller";
 import { SchoolPledgesService } from "./school-pledges.service";
@@ -16,7 +17,7 @@ import { SchoolPledgesService } from "./school-pledges.service";
     PledgesController,
     SchoolPledgesController,
   ],
-  providers: [DonationsService, SchoolPledgesService],
-  exports: [DonationsService],
+  providers: [DonationsService, PledgeExpiryService, SchoolPledgesService],
+  exports: [DonationsService, PledgeExpiryService],
 })
 export class DonationsModule {}

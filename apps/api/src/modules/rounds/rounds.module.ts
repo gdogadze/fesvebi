@@ -18,6 +18,7 @@ import { SchoolRoundsController } from "./school-rounds.controller";
     SchoolRoundsController,
   ],
   providers: [Clock, ProgramsService, RoundsService],
-  exports: [RoundsService],
+  // One clock for all modules, so that a test replaces it once.
+  exports: [Clock, RoundsService],
 })
 export class RoundsModule {}

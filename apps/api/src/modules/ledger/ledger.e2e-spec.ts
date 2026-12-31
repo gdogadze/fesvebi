@@ -3,6 +3,7 @@ import { isOperationAllowed } from "@fesvebi/shared/rounds/financial-operations"
 import { ConflictException } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { countLockWaits } from "../../../test/count-lock-waits";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
 import { createPledge } from "../../../test/factories/pledge.factory";
 import { createProgram } from "../../../test/factories/program.factory";
@@ -63,14 +64,6 @@ const write = (...entries: [NewLedgerEntry, ...NewLedgerEntry[]]) =>
 const stored = (id = roundId) => test.prisma.ledgerEntry.findMany({ where: { roundId: id } });
 const auditOf = (entityId: string) => test.prisma.auditLog.findMany({ where: { entityId } });
 const refusedWith = (code: string) => expect.objectContaining({ response: { code } }) as Error;
-
-/** Whether a request stands behind the lock of a round. */
-async function isLockAwaited(): Promise<boolean> {
-  const waiting = await test.prisma.$queryRaw<unknown[]>`
-    SELECT 1 FROM pg_stat_activity
-    WHERE datname = current_database() AND wait_event_type = 'Lock'`;
-  return waiting.length > 0;
-}
 
 describe("the table", () => {
   it.each([
@@ -222,7 +215,7 @@ describe("a balance below zero", () => {
     await ledger.operate(requestOf(), async () => {
       secondResult = ledger.operate(requestOf(), second).catch((error: unknown) => error);
       await vi.waitFor(async () =>
-        expect((await isLockAwaited()) || second.mock.calls.length > 0).toBe(true),
+        expect((await countLockWaits(test.prisma)) > 0 || second.mock.calls.length > 0).toBe(true),
       );
       expect(second).not.toHaveBeenCalled();
       return [entryOf(-60n)];
