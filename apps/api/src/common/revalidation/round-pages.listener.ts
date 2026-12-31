@@ -21,6 +21,7 @@ export class RoundPagesListener {
   /** Both pages show the status of the round and what it has collected. */
   @OnEvent("round.transitioned")
   @OnEvent("donation.confirmed")
+  @OnEvent("ledger.corrected")
   async onRoundChanged({ roundId }: { roundId: string }): Promise<void> {
     const slugs = await this.prisma.schoolSlug.findMany({
       where: { school: { programs: { some: { rounds: { some: { id: roundId } } } } } },

@@ -91,7 +91,8 @@ class ConfirmDonation extends LedgerCommand {
     super(slot);
   }
 
-  protected expected({ confirmed }: LedgerModel): Outcome {
+  protected expected(model: LedgerModel): Outcome {
+    const { confirmed } = model;
     const { receivedTetri, bankDate, bankTransactionRef } = this.transfer;
     if (bankDate > ENDS_ON) return { refusal: "BANK_DATE_AFTER_FUNDRAISING_END" };
     if (confirmed.has(this.pledge)) return { refusal: "PLEDGE_NOT_CONFIRMABLE" };
@@ -103,6 +104,7 @@ class ConfirmDonation extends LedgerCommand {
     }
     // `run` fails unless the service now does the same.
     confirmed.set(this.pledge, bankTransactionRef);
+    model.confirmedBy.set(model.keyOf(this.slot), this.pledge);
     const occurredAt = firstDayCodec.decode(bankDate);
     return {
       entries: [
@@ -123,6 +125,64 @@ class ConfirmDonation extends LedgerCommand {
     const { receivedTetri, bankDate, bankTransactionRef } = this.transfer;
     return `confirm#${this.slot}[${this.pledge} ${receivedTetri} ${bankDate} ${bankTransactionRef}]`;
   }
+}
+
+class CorrectEntry extends LedgerCommand {
+  constructor(
+    slot: number,
+    /** Counts the entries of the round from the first one, and begins again after the last. */
+    private readonly place: number,
+    /** `all` takes the whole entry back. */
+    private readonly change: bigint | "all",
+  ) {
+    super(slot);
+  }
+
+  override check = ({ entries }: Readonly<LedgerModel>) => entries.length > 0;
+
+  protected expected(model: LedgerModel): Outcome {
+    const target = model.keyedEntries[this.place % model.entries.length];
+    if (!target) throw new Error("There is nothing to correct");
+    const { key, entry: original } = target;
+    const current = model.corrected(target);
+    const amountTetri = this.change === "all" ? -current : this.change;
+    model.corrections.set(model.keyOf(this.slot), { target: key, amountTetri });
+
+    if (original.type === "CORRECTION") return { refusal: "LEDGER_ENTRY_IS_CORRECTION" };
+    if (current === 0n) return { refusal: "LEDGER_ENTRY_REVERSED" };
+    const corrected = current + amountTetri;
+    if (corrected !== 0n && corrected > 0n !== original.amountTetri > 0n) {
+      return { refusal: "CORRECTION_CHANGES_SIGN" };
+    }
+    const { origin } = original;
+    const outcome = unlessNegative(model, [
+      { type: "CORRECTION", origin, amountTetri, occurredAt: OCCURRED_AT },
+    ]);
+    if ("entries" in outcome && corrected === 0n) freePledge(model, key);
+    return outcome;
+  }
+
+  protected async execute(real: RealLedger, idempotencyKey: string, model: LedgerModel) {
+    const { target, amountTetri } = model.corrections.get(idempotencyKey) ?? {};
+    const entry = await real.test.prisma.ledgerEntry.findUniqueOrThrow({
+      where: { idempotencyKey: target },
+    });
+    await real.service.correct(requestOf(real, idempotencyKey), {
+      entryId: entry.id,
+      amountTetri: amountTetri ?? 0n,
+      reason: "TEST-REASON",
+    });
+  }
+
+  toString(): string {
+    return `correct#${this.slot}[${this.place} ${this.change}]`;
+  }
+}
+
+/** The pledge that the request with this key confirmed waits for a transfer again. */
+function freePledge(model: LedgerModel, key: string): void {
+  const pledge = model.confirmedBy.get(key);
+  if (pledge !== undefined) model.confirmed.delete(pledge);
 }
 
 function requestOf({ roundId, actorId }: RealLedger, idempotencyKey: string) {
@@ -152,6 +212,10 @@ const transfer = fc.record({
 });
 /** A key repeats only for the same pledge. With another one it is refused, not a retry. */
 const confirmSlot = (pledge: number, key: number) => 100 + 10 * pledge + key;
+const change = fc.oneof(
+  fc.constant("all" as const),
+  fc.bigInt({ min: -500n, max: 500n }).filter((amount) => amount !== 0n),
+);
 
 let test: TestApp;
 let schoolId: string;
@@ -196,6 +260,9 @@ it("keeps the invariants of the ledger in any sequence of operations", async () 
       fc
         .tuple(fc.nat({ max: EXPIRES_ON.length - 1 }), fc.nat({ max: 2 }), transfer)
         .map(([pledge, key, sent]) => new ConfirmDonation(confirmSlot(pledge, key), pledge, sent)),
+      fc
+        .tuple(fc.integer({ min: 200, max: 205 }), fc.nat({ max: 20 }), change)
+        .map(([key, place, amount]) => new CorrectEntry(key, place, amount)),
     ],
     createLedger,
   );

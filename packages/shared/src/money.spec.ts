@@ -4,6 +4,7 @@ import {
   formatGel,
   InvalidGelAmountError,
   parseGelToTetri,
+  parseSignedGelToTetri,
   tetriCodec,
   tetriToGel,
 } from "./money.js";
@@ -84,6 +85,22 @@ describe("parseGelToTetri", () => {
     ["non-ASCII digits", "٥"],
   ])("rejects %s", (_name, input) => {
     expect(() => parseGelToTetri(input)).toThrow(InvalidGelAmountError);
+  });
+});
+
+describe("parseSignedGelToTetri", () => {
+  it.each([
+    ["50,50", 5050n],
+    ["-50,50", -5050n],
+    ["\u221250", -5000n],
+    [" - 1 000 ", -100000n],
+    ["-0", 0n],
+  ])("reads %j", (input, tetri) => {
+    expect(parseSignedGelToTetri(input)).toBe(tetri);
+  });
+
+  it.each(["", "-", "--5", "5-", "+5", "-1,000", "(5)"])("rejects %j", (input) => {
+    expect(() => parseSignedGelToTetri(input)).toThrow(InvalidGelAmountError);
   });
 });
 

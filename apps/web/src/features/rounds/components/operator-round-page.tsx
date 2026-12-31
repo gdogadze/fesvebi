@@ -18,12 +18,19 @@ interface OperatorRoundPageProps {
   round: OperatorRoundPageDtoItemsItem;
   /** The round has a new status. */
   onMoved: (round: OperatorRoundPageDtoItemsItem) => void;
+  onOpenLedger: () => void;
   onClose: () => void;
 }
 
 /** The page of `operator-round`: the terms of a round and the decision about it. */
-export function OperatorRoundPage({ round, onMoved, onClose }: OperatorRoundPageProps) {
+export function OperatorRoundPage({
+  round,
+  onMoved,
+  onOpenLedger,
+  onClose,
+}: OperatorRoundPageProps) {
   const t = useTranslations("rounds");
+  const tLedger = useTranslations("operatorLedger");
   const queryClient = useQueryClient();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const { status, number, program } = round;
@@ -53,6 +60,9 @@ export function OperatorRoundPage({ round, onMoved, onClose }: OperatorRoundPage
         </div>
       </div>
       <OutcomeNote outcome={outcome} />
+      <Button variant="link" size="sm" className="self-start px-0 underline" onClick={onOpenLedger}>
+        {tLedger("title")}
+      </Button>
       <RoundProgress round={round} />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-10 xl:grid-cols-[minmax(0,1fr)_340px]">
         <OperatorRoundTerms round={round} />

@@ -46,6 +46,15 @@ export function parseGelToTetri(input: string): bigint {
   );
 }
 
+/** The same for an amount that may be negative. Without a minus it is positive. */
+export function parseSignedGelToTetri(input: string): bigint {
+  const text = input.trim();
+  // Some keyboards write the real minus sign.
+  const isNegative = /^[-\u2212]/.test(text);
+  const tetri = parseGelToTetri(isNegative ? text.slice(1) : text);
+  return isNegative ? -tetri : tetri;
+}
+
 /** Money in JSON: the string `"50000"` on the wire, `50000n` in code. */
 export const tetriCodec = z.codec(z.string().regex(/^(0|-?[1-9]\d*)$/), z.bigint(), {
   decode: (text) => BigInt(text),
@@ -57,3 +66,10 @@ const MAX_TETRI = 2n ** 63n - 1n;
 
 /** An amount that a person enters: more than nothing, and it fits in the database. */
 export const positiveTetriCodec = tetriCodec.check(z.gt(0n, { abort: true }), z.lte(MAX_TETRI));
+
+/** A change of an amount: more or less, but not nothing. */
+export const signedTetriCodec = tetriCodec.check(
+  z.gte(-MAX_TETRI, { abort: true }),
+  z.lte(MAX_TETRI, { abort: true }),
+  z.refine((tetri) => tetri !== 0n),
+);

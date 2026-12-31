@@ -14,11 +14,11 @@ import { createRound } from "../../../test/factories/round.factory";
 import { createSchool } from "../../../test/factories/school.factory";
 import { createSession } from "../../../test/factories/session.factory";
 import { createUser } from "../../../test/factories/user.factory";
-import { LedgerProbeModule, TestLedgerService } from "../../../test/ledger-harness";
 import { sessionCookie } from "../../../test/session-cookie";
 import { RevalidationService } from "../../common/revalidation/revalidation.service";
 import type { Pledge, Round, School } from "../../generated/prisma/client";
 import type { SchoolRole } from "../../generated/prisma/enums";
+import { LedgerService } from "../ledger/ledger.service";
 
 /** Days that have passed already: a bank date cannot be in the future. */
 const ENDS_ON = "2026-11-15";
@@ -44,7 +44,7 @@ let accountant: string;
 let accountantId: string;
 
 beforeAll(async () => {
-  test = await createTestApp({}, [LedgerProbeModule]);
+  test = await createTestApp();
 });
 
 beforeEach(async () => {
@@ -128,26 +128,16 @@ const publicTotal = async () => {
 };
 const sentTo = (address: string) => test.mail.sent.filter(({ to }) => to === address);
 
-/** What L-01 gives the operator later: a change of what was received. */
+/** Changes what was received, as the operator does. */
 async function correct(amountTetri: bigint) {
   const [entry] = await entriesOf();
-  await test.app.get(TestLedgerService).operate(
-    {
-      roundId: own.round.id,
-      idempotencyKey: randomUUID(),
-      context: { actorId: accountantId, action: "ledger.probe" },
-    },
-    () =>
-      Promise.resolve([
-        {
-          type: "CORRECTION",
-          origin: "NEW",
-          amountTetri,
-          occurredAt: new Date(),
-          relatedEntryId: entry?.id,
-        },
-      ]),
-  );
+  const { id: actorId } = await createUser(test.prisma);
+  await test.app
+    .get(LedgerService)
+    .correct(
+      { idempotencyKey: randomUUID(), context: { actorId, action: "ledger.correct" } },
+      { entryId: entry?.id ?? "", amountTetri, reason: "TEST-REASON" },
+    );
 }
 
 describe("POST /api/v1/school/pledges/:id/confirm", () => {

@@ -246,6 +246,76 @@ export const SchoolPledgesConfirmResponse = zod.object({
 })
 
 
+export const LedgerListParams = zod.object({
+  "id": zod.string()
+})
+
+export const ledgerListQueryCursorMin = 1;
+
+export const ledgerListQueryLimitDefault = 20;
+export const ledgerListQueryLimitMin = 1;
+export const ledgerListQueryLimitMax = 100;
+
+
+
+export const LedgerListQueryParams = zod.object({
+  "cursor": zod.string().min(ledgerListQueryCursorMin).optional(),
+  "limit": zod.int().min(ledgerListQueryLimitMin).max(ledgerListQueryLimitMax).default(ledgerListQueryLimitDefault)
+})
+
+export const ledgerListResponseItemsItemAmountTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const ledgerListResponseItemsItemCorrectedTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const ledgerListResponseItemsItemOccurredAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const ledgerListResponseItemsItemRecordedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const ledgerListResponseItemsItemReferenceCodeRegExp = new RegExp('^FSV-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$');
+
+
+export const LedgerListResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['DONATION_CONFIRMED', 'CARRYOVER_OUT', 'CARRYOVER_IN', 'DISBURSEMENT', 'TAX_WITHHELD', 'FEE', 'REFUND', 'CORRECTION']),
+  "origin": zod.enum(['NEW', 'CARRIED']),
+  "amountTetri": zod.string().regex(ledgerListResponseItemsItemAmountTetriRegExp),
+  "correctedTetri": zod.string().regex(ledgerListResponseItemsItemCorrectedTetriRegExp),
+  "occurredAt": zod.iso.datetime({"offset":true}).regex(ledgerListResponseItemsItemOccurredAtRegExp),
+  "recordedAt": zod.iso.datetime({"offset":true}).regex(ledgerListResponseItemsItemRecordedAtRegExp),
+  "note": zod.string().nullable(),
+  "relatedEntryId": zod.string().nullable(),
+  "referenceCode": zod.string().regex(ledgerListResponseItemsItemReferenceCodeRegExp).nullable()
+})),
+  "nextCursor": zod.string().nullable()
+})
+
+
+export const LedgerCorrectParams = zod.object({
+  "entryId": zod.string()
+})
+
+export const LedgerCorrectHeader = zod.object({
+  "Idempotency-Key": zod.uuid()
+})
+
+export const ledgerCorrectBodyAmountTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const ledgerCorrectBodyReasonMin = 1;
+export const ledgerCorrectBodyReasonMax = 1000;
+
+
+
+export const LedgerCorrectBody = zod.object({
+  "amountTetri": zod.string().regex(ledgerCorrectBodyAmountTetriRegExp),
+  "reason": zod.string().min(ledgerCorrectBodyReasonMin).max(ledgerCorrectBodyReasonMax)
+})
+
+export const ledgerCorrectResponseAmountTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+
+
+export const LedgerCorrectResponse = zod.object({
+  "id": zod.string(),
+  "relatedEntryId": zod.string(),
+  "amountTetri": zod.string().regex(ledgerCorrectResponseAmountTetriRegExp)
+})
+
+
 export const operatorRoundsListQueryCursorMin = 1;
 
 export const operatorRoundsListQueryLimitDefault = 20;
