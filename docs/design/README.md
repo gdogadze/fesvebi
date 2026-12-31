@@ -164,6 +164,7 @@ See `screens/components.png` for all of them, with the texts for every round and
 | `/operator/rounds`, the list             | list of `operator-applications`                              | #46                   |
 | `/operator/suggestions`, reported posts  | list and detail of `operator-applications`                   | #35, #68              |
 | Ledger correction                        | dialog of `school-pledge-confirm`                            | #54                   |
+| Ledger entries of a round (operator)     | table of `school-pledges`, opened from `/operator/rounds`    | #54                   |
 | `/school/audit`, `/operator/audit`       | table of `school-pledges`                                    | #70                   |
 | Operator dashboard                       | cards of `school-round`                                      | #71                   |
 | `/about`, `/privacy`, `/terms`           | type and margins of `round`                                  | #38                   |
