@@ -1,6 +1,6 @@
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@fesvebi/shared/auth";
 import { Logger } from "@nestjs/common";
-import { betterAuth } from "better-auth";
+import { betterAuth, type GenericEndpointContext } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { magicLink, organization, twoFactor } from "better-auth/plugins";
@@ -55,6 +55,8 @@ export function createAuth(
   const attachPledges = async ({ id, email, emailVerified }: ConfirmableUser): Promise<void> => {
     if (emailVerified) await donations.attachGuestPledges(id, email);
   };
+  /** The requests that are confirming an address now. Both hooks of an update get the same one. */
+  const confirmingRequests = new WeakSet<GenericEndpointContext>();
   const logger = new Logger("BetterAuth");
   const passwordAttempts = new PasswordAttempts();
   return betterAuth({
@@ -173,9 +175,18 @@ export function createAuth(
           // A sign-in link or Google: the address is confirmed from the start.
           after: attachPledges,
         },
-        // A password: the address is confirmed later, by the link in the email. Other updates of a
-        // confirmed user also come here, and attaching again does no harm.
-        update: { after: attachPledges },
+        // The address is confirmed later, by the link in an email or by Google. Better Auth sends
+        // `emailVerified: true` only then, and only `before` sees what an update changes. Any other
+        // update, such as turning 2FA on, must not attach what was pledged after the confirmation.
+        update: {
+          before: ({ emailVerified }, ctx) => {
+            if (emailVerified && ctx) confirmingRequests.add(ctx);
+            return Promise.resolve();
+          },
+          after: async (user, ctx) => {
+            if (ctx && confirmingRequests.delete(ctx)) await attachPledges(user);
+          },
+        },
       },
       session: {
         create: {

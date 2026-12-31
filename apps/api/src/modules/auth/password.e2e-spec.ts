@@ -139,6 +139,19 @@ describe("the pledges of a guest", () => {
 
     expect(await donorsOf()).toEqual([null, ownerId, null]);
   });
+
+  it("do not join a confirmed account when something else about it changes", async () => {
+    const { email } = await createUser(test.prisma);
+    const cookie = cookieHeader(await signIn(test, email));
+    const { ownerId, donorsOf } = await createPledges(email);
+
+    const enabled = await post("two-factor/enable", {}, cookie).expect(200);
+    const { totpURI } = enabled.body as { totpURI: string };
+    await post("two-factor/verify-totp", { code: totpCode(totpURI) }, cookie).expect(200);
+
+    expect(await storedUser(email)).toMatchObject({ twoFactorEnabled: true });
+    expect(await donorsOf()).toEqual([null, ownerId, null]);
+  });
 });
 
 describe("registration", () => {
