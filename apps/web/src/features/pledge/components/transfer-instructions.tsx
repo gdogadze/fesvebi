@@ -1,9 +1,11 @@
 "use client";
 
-import type { PledgeCreatedDto } from "@fesvebi/api-client";
 import { formatIban } from "@fesvebi/shared/iban";
 import { formatGel, tetriToGel } from "@fesvebi/shared/money";
-import { transferDeadline } from "@fesvebi/shared/pledge";
+import {
+  transferDeadline,
+  type TransferInstructions as Instructions,
+} from "@fesvebi/shared/pledge";
 import type { PublicRound } from "@fesvebi/shared/rounds/public-round";
 import { Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -14,16 +16,21 @@ import { focusOnMount } from "@/lib/focus-on-mount";
 import { useFormatDay } from "@/lib/format-day";
 
 interface TransferInstructionsProps {
-  round: PublicRound;
-  pledge: PledgeCreatedDto;
+  round: Pick<PublicRound, "recipient" | "fundraisingEndsAt">;
+  pledge: {
+    amountTetri: string | bigint;
+    expiresAt: string;
+    transferInstructions: Instructions;
+  };
+  /** The page of the pledge. */
+  statusUrl: string;
 }
 
 /** What the donor enters in the bank. Nothing here is green: the money has not come yet. */
-export function TransferInstructions({ round, pledge }: TransferInstructionsProps) {
+export function TransferInstructions({ round, pledge, statusUrl }: TransferInstructionsProps) {
   const t = useTranslations("donate.instructions");
   const [copyStatus, setCopyStatus] = useState("");
-  const { transferInstructions, statusUrl } = pledge;
-  const { accountHolder, iban, bankName, treasuryCode, purpose } = transferInstructions;
+  const { accountHolder, iban, bankName, treasuryCode, purpose } = pledge.transferInstructions;
   const amount = BigInt(pledge.amountTetri);
 
   function copy(name: string, text: string) {
@@ -74,7 +81,10 @@ export function TransferInstructions({ round, pledge }: TransferInstructionsProp
         </p>
       </section>
       <div className="flex flex-col gap-4">
-        <Deadline round={round} expiresAt={new Date(pledge.expiresAt)} />
+        <Deadline
+          fundraisingEndsAt={round.fundraisingEndsAt}
+          expiresAt={new Date(pledge.expiresAt)}
+        />
         <Button asChild size="lg" className="w-full">
           {/* Not `Link`: it would load the page, and send the token, before the donor asks. */}
           <a href={statusUrl}>{t("status")}</a>
@@ -156,10 +166,15 @@ function Detail({ name, copied, onCopy, isMain = false, children }: DetailProps)
   );
 }
 
-function Deadline({ round, expiresAt }: { round: PublicRound; expiresAt: Date }) {
+interface DeadlineProps {
+  fundraisingEndsAt: Date | null;
+  expiresAt: Date;
+}
+
+function Deadline({ fundraisingEndsAt, expiresAt }: DeadlineProps) {
   const t = useTranslations("donate.instructions");
   const formatDay = useFormatDay();
-  const deadline = transferDeadline(expiresAt, round.fundraisingEndsAt ?? expiresAt);
+  const deadline = transferDeadline(expiresAt, fundraisingEndsAt ?? expiresAt);
   return (
     <p>
       {t.rich(deadline < expiresAt ? "fundraisingEnds" : "codeExpires", {

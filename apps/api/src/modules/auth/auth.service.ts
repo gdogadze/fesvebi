@@ -3,6 +3,7 @@ import { ENV } from "../../common/config/config.module";
 import type { Env } from "../../common/config/env";
 import { PrismaService } from "../../common/prisma.service";
 import { AuditService } from "../audit/audit.service";
+import { DonationsService } from "../donations/donations.service";
 import { MailService } from "../notifications/mail.service";
 import { type Auth, createAuth } from "./create-auth";
 
@@ -15,7 +16,8 @@ export class AuthService {
     prisma: PrismaService,
     mail: MailService,
     audit: AuditService,
+    donations: DonationsService,
   ) {
-    this.auth = createAuth(env, prisma, mail, audit);
+    this.auth = createAuth(env, prisma, mail, audit, donations);
   }
 }

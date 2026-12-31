@@ -2,6 +2,10 @@ import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { totpCode, wrongTotpCode } from "../../../test/authenticator-app";
 import { createTestApp, type TestApp } from "../../../test/create-test-app";
+import { createPledge } from "../../../test/factories/pledge.factory";
+import { createProgram } from "../../../test/factories/program.factory";
+import { createRound } from "../../../test/factories/round.factory";
+import { createSchool } from "../../../test/factories/school.factory";
 import { createSession } from "../../../test/factories/session.factory";
 import { createUser } from "../../../test/factories/user.factory";
 import { sessionCookie } from "../../../test/session-cookie";
@@ -74,6 +78,81 @@ const storedUser = (email: string) =>
     where: { email },
     include: { accounts: true, sessions: true },
   });
+
+describe("the pledges of a guest", () => {
+  /** Two pledges with one address: a guest's and one that already belongs to somebody else. */
+  async function createPledges(donorEmail: string) {
+    const { id: schoolId } = await createSchool(test.prisma);
+    const { id: programId } = await createProgram(test.prisma, { schoolId });
+    const { id: roundId } = await createRound(test.prisma, { programId });
+    const { id: ownerId } = await createUser(test.prisma);
+    const guest = await createPledge(test.prisma, { roundId, donorEmail });
+    const owned = await createPledge(test.prisma, { roundId, donorEmail, donorUserId: ownerId });
+    const unrelated = await createPledge(test.prisma, { roundId });
+    const donorsOf = async () => {
+      const pledges = await test.prisma.pledge.findMany({ where: { roundId } });
+      return [guest, owned, unrelated].map(
+        ({ id }) => pledges.find((pledge) => pledge.id === id)?.donorUserId,
+      );
+    };
+    return { ownerId, donorsOf };
+  }
+
+  it("join the account that a sign-in link creates, whatever the case of the address", async () => {
+    const { ownerId, donorsOf } = await createPledges("link-donor@example.com");
+
+    await signIn(test, "Link-Donor@Example.com");
+
+    const { id } = await storedUser("link-donor@example.com");
+    expect(await donorsOf()).toEqual([id, ownerId, null]);
+  });
+
+  it("join an account with a password only after the address is confirmed", async () => {
+    const email = "password-donor@example.com";
+    const { ownerId, donorsOf } = await createPledges(email);
+
+    await signUp(email).expect(200);
+    expect(await donorsOf()).toEqual([null, ownerId, null]);
+    await confirm(email);
+
+    expect(await donorsOf()).toEqual([(await storedUser(email)).id, ownerId, null]);
+  });
+
+  it.each([
+    ["a sign-in link", (email: string) => signIn(test, email)],
+    ["a new password", async (email: string) => reset(await resetToken(email)).expect(200)],
+  ])("join an unconfirmed account when %s proves the address", async (name, prove) => {
+    const email = `${name.replaceAll(" ", "-")}@example.com`;
+    const { ownerId, donorsOf } = await createPledges(email);
+    await signUp(email).expect(200);
+
+    await prove(email);
+
+    expect(await donorsOf()).toEqual([(await storedUser(email)).id, ownerId, null]);
+  });
+
+  it("do not join an existing account when its owner signs in", async () => {
+    const { email } = await createUser(test.prisma);
+    const { ownerId, donorsOf } = await createPledges(email);
+
+    await signIn(test, email);
+
+    expect(await donorsOf()).toEqual([null, ownerId, null]);
+  });
+
+  it("do not join a confirmed account when something else about it changes", async () => {
+    const { email } = await createUser(test.prisma);
+    const cookie = cookieHeader(await signIn(test, email));
+    const { ownerId, donorsOf } = await createPledges(email);
+
+    const enabled = await post("two-factor/enable", {}, cookie).expect(200);
+    const { totpURI } = enabled.body as { totpURI: string };
+    await post("two-factor/verify-totp", { code: totpCode(totpURI) }, cookie).expect(200);
+
+    expect(await storedUser(email)).toMatchObject({ twoFactorEnabled: true });
+    expect(await donorsOf()).toEqual([null, ownerId, null]);
+  });
+});
 
 describe("registration", () => {
   it("opens a session only after the address is confirmed", async () => {

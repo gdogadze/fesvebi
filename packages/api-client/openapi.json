@@ -89,6 +89,86 @@
         ]
       }
     },
+    "/api/v1/me/pledges": {
+      "get": {
+        "operationId": "MyPledges_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyPledgePageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "MyPledges"
+        ]
+      }
+    },
+    "/api/v1/pledges/{code}": {
+      "get": {
+        "operationId": "Pledges_find",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "t",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PledgeStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Pledges"
+        ]
+      }
+    },
     "/api/v1/operator/rounds": {
       "get": {
         "operationId": "OperatorRounds_list",
@@ -1573,6 +1653,261 @@
           "statusUrl",
           "amountTetri",
           "expiresAt",
+          "transferInstructions"
+        ]
+      },
+      "MyPledgePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "referenceCode": {
+                  "type": "string",
+                  "pattern": "^FSV-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$"
+                },
+                "amountTetri": {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9]\\d*)$"
+                },
+                "expiresAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "PENDING",
+                    "CONFIRMED",
+                    "EXPIRED",
+                    "CANCELLED"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "round": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "program": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "program"
+                  ]
+                },
+                "school": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "slug"
+                  ]
+                },
+                "statusUrl": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "required": [
+                "referenceCode",
+                "amountTetri",
+                "expiresAt",
+                "status",
+                "createdAt",
+                "round",
+                "school",
+                "statusUrl"
+              ]
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "PledgeStatusDto": {
+        "type": "object",
+        "properties": {
+          "referenceCode": {
+            "type": "string",
+            "pattern": "^FSV-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$"
+          },
+          "amountTetri": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9]\\d*)$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "CONFIRMED",
+              "EXPIRED",
+              "CANCELLED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "round": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "number": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "program": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title"
+                ]
+              },
+              "fundraisingEndsAt": {
+                "type": "string",
+                "allOf": [
+                  {
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  {
+                    "pattern": "^2"
+                  }
+                ],
+                "nullable": true
+              },
+              "recipient": {
+                "type": "object",
+                "properties": {
+                  "legalName": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "SCHOOL",
+                      "PARTNER"
+                    ]
+                  }
+                },
+                "required": [
+                  "legalName",
+                  "type"
+                ],
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "number",
+              "program",
+              "fundraisingEndsAt",
+              "recipient"
+            ]
+          },
+          "school": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "slug"
+            ]
+          },
+          "transferInstructions": {
+            "type": "object",
+            "properties": {
+              "accountHolder": {
+                "type": "string"
+              },
+              "iban": {
+                "type": "string"
+              },
+              "bankName": {
+                "type": "string"
+              },
+              "treasuryCode": {
+                "type": "string",
+                "nullable": true
+              },
+              "purpose": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "accountHolder",
+              "iban",
+              "bankName",
+              "treasuryCode",
+              "purpose"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "referenceCode",
+          "amountTetri",
+          "expiresAt",
+          "status",
+          "createdAt",
+          "round",
+          "school",
           "transferInstructions"
         ]
       },
