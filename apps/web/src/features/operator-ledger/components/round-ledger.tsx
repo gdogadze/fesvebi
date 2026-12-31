@@ -7,7 +7,7 @@ import {
   ledgerList,
   type OperatorRoundPageDtoItemsItem,
 } from "@fesvebi/api-client";
-import { correctionRefusal } from "@fesvebi/shared/ledger";
+import { correctionRefusal, LEDGER_ENTRY_REVERSED } from "@fesvebi/shared/ledger";
 import { formatGel } from "@fesvebi/shared/money";
 import { isOperationAllowed } from "@fesvebi/shared/rounds/financial-operations";
 import { useQueryClient } from "@tanstack/react-query";
@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { LedgerCorrection } from "@/features/operator-ledger/components/ledger-correction";
 import { RoundStatusBadge } from "@/features/rounds/components/round-status-badge";
 import { PeopleTable } from "@/features/school/components/people-table";
+import { apiErrorCode } from "@/lib/api-error";
 import { focusOnMount } from "@/lib/focus-on-mount";
 import { useFormatDay } from "@/lib/format-day";
 
@@ -34,16 +35,30 @@ interface RoundLedgerProps {
 /** Every entry in the ledger of a round, in the table of `school-pledges`. */
 export function RoundLedger({ round, onClose }: RoundLedgerProps) {
   const t = useTranslations("operatorLedger");
+  const tErrors = useTranslations("errors");
   const tRounds = useTranslations("rounds");
   const queryClient = useQueryClient();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  /** The row of a corrected entry stays, so a new key takes its open dialog away. */
+  /** The row of the entry stays, so a new key takes its open dialog away. */
   const [corrections, setCorrections] = useState(0);
 
-  function finish({ amountTetri }: LedgerCorrectedDto) {
+  function finish(result: Outcome) {
     setCorrections((count) => count + 1);
-    setOutcome({ text: t("corrected", { amount: formatGel(BigInt(amountTetri)) }) });
+    setOutcome(result);
+    refresh();
+  }
+
+  function refresh() {
     void queryClient.invalidateQueries({ queryKey: getLedgerListQueryKey(round.id) });
+  }
+
+  function handleFailure(error: unknown) {
+    // Nothing is left to correct, so the dialog cannot stay.
+    if (apiErrorCode(error) === LEDGER_ENTRY_REVERSED) {
+      finish({ text: tErrors("LEDGER_ENTRY_REVERSED"), hasFailed: true });
+    } else {
+      refresh();
+    }
   }
 
   return (
@@ -69,7 +84,14 @@ export function RoundLedger({ round, onClose }: RoundLedgerProps) {
         </div>
       </div>
       <OutcomeNote outcome={outcome} />
-      <EntryTable round={round} corrections={corrections} onCorrected={finish} />
+      <EntryTable
+        round={round}
+        corrections={corrections}
+        onCorrected={({ amountTetri }) =>
+          finish({ text: t("corrected", { amount: formatGel(BigInt(amountTetri)) }) })
+        }
+        onFailed={handleFailure}
+      />
     </>
   );
 }
@@ -78,9 +100,10 @@ interface EntryTableProps {
   round: OperatorRoundPageDtoItemsItem;
   corrections: number;
   onCorrected: (corrected: LedgerCorrectedDto) => void;
+  onFailed: (error: unknown) => void;
 }
 
-function EntryTable({ round, corrections, onCorrected }: EntryTableProps) {
+function EntryTable({ round, corrections, onCorrected, onFailed }: EntryTableProps) {
   const t = useTranslations("operatorLedger");
   const tPanel = useTranslations("panel");
   const formatDay = useFormatDay();
@@ -125,7 +148,9 @@ function EntryTable({ round, corrections, onCorrected }: EntryTableProps) {
               <span key="type" className="flex flex-col">
                 <span>{t(`types.${entry.type}`)}</span>
                 {entry.referenceCode && (
-                  <span className="font-normal text-muted-foreground">{entry.referenceCode}</span>
+                  <span className="font-normal whitespace-nowrap text-muted-foreground">
+                    {entry.referenceCode}
+                  </span>
                 )}
               </span>,
               formatGel(BigInt(entry.amountTetri)),
@@ -138,7 +163,12 @@ function EntryTable({ round, corrections, onCorrected }: EntryTableProps) {
                   original={items.find(({ id }) => id === entry.relatedEntryId)}
                 />
                 {canCorrect(entry) && (
-                  <LedgerCorrection key={corrections} entry={entry} onCorrected={onCorrected} />
+                  <LedgerCorrection
+                    key={corrections}
+                    entry={entry}
+                    onCorrected={onCorrected}
+                    onFailed={onFailed}
+                  />
                 )}
               </span>,
             ],
@@ -177,12 +207,12 @@ function EntryDetails({ entry, original }: { entry: Entry; original?: Entry }) {
   return (
     <>
       {correctedTetri !== amountTetri && (
-        <strong className="tabular-nums">
+        <strong className="max-w-60 whitespace-normal tabular-nums">
           {t("afterCorrection", { amount: formatGel(BigInt(correctedTetri)) })}
         </strong>
       )}
       {type === "CORRECTION" && original && (
-        <span>
+        <span className="max-w-60 whitespace-normal">
           {t("corrects", {
             type: t(`types.${original.type}`),
             day: formatDay(original.occurredAt),

@@ -24,6 +24,8 @@ export const CORRECTION_REASON_MAX_LENGTH = 1000;
 export const correctLedgerEntrySchema = z.object({
   /** What is added to the entry. A negative amount takes away from a donation. */
   amountTetri: signedTetriCodec,
+  /** What the entry was worth, with its corrections, when the operator decided. */
+  correctedTetri: tetriCodec,
   reason: z.string().trim().min(1).max(CORRECTION_REASON_MAX_LENGTH),
 });
 export type CorrectLedgerEntry = z.output<typeof correctLedgerEntrySchema>;
@@ -67,6 +69,9 @@ export const LEDGER_ENTRY_IS_CORRECTION = "LEDGER_ENTRY_IS_CORRECTION";
 
 /** The error code when corrections have already taken back the whole entry. */
 export const LEDGER_ENTRY_REVERSED = "LEDGER_ENTRY_REVERSED";
+
+/** The error code when the entry is no longer worth what the operator saw. */
+export const LEDGER_ENTRY_CHANGED = "LEDGER_ENTRY_CHANGED";
 
 /** The error code when income would become an expense, or the other way round. */
 export const CORRECTION_CHANGES_SIGN = "CORRECTION_CHANGES_SIGN";

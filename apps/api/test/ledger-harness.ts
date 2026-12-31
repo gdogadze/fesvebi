@@ -44,6 +44,8 @@ interface ModelEntry {
 export interface ModelCorrection {
   target: string;
   amountTetri: bigint;
+  /** What the operator saw. */
+  correctedTetri: bigint;
 }
 
 /** The oracle: what the ledger has to contain, computed without the database. */

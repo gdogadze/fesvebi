@@ -296,6 +296,7 @@ export const LedgerCorrectHeader = zod.object({
 })
 
 export const ledgerCorrectBodyAmountTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const ledgerCorrectBodyCorrectedTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
 export const ledgerCorrectBodyReasonMin = 1;
 export const ledgerCorrectBodyReasonMax = 1000;
 
@@ -303,6 +304,7 @@ export const ledgerCorrectBodyReasonMax = 1000;
 
 export const LedgerCorrectBody = zod.object({
   "amountTetri": zod.string().regex(ledgerCorrectBodyAmountTetriRegExp),
+  "correctedTetri": zod.string().regex(ledgerCorrectBodyCorrectedTetriRegExp),
   "reason": zod.string().min(ledgerCorrectBodyReasonMin).max(ledgerCorrectBodyReasonMax)
 })
 

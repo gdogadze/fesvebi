@@ -134,6 +134,8 @@ class CorrectEntry extends LedgerCommand {
     private readonly place: number,
     /** `all` takes the whole entry back. */
     private readonly change: bigint | "all",
+    /** Another correction came after the operator had looked at the entry. */
+    private readonly isLate: boolean,
   ) {
     super(slot);
   }
@@ -146,10 +148,12 @@ class CorrectEntry extends LedgerCommand {
     const { key, entry: original } = target;
     const current = model.corrected(target);
     const amountTetri = this.change === "all" ? -current : this.change;
-    model.corrections.set(model.keyOf(this.slot), { target: key, amountTetri });
+    const correctedTetri = this.isLate ? current + 1n : current;
+    model.corrections.set(model.keyOf(this.slot), { target: key, amountTetri, correctedTetri });
 
     if (original.type === "CORRECTION") return { refusal: "LEDGER_ENTRY_IS_CORRECTION" };
     if (current === 0n) return { refusal: "LEDGER_ENTRY_REVERSED" };
+    if (this.isLate) return { refusal: "LEDGER_ENTRY_CHANGED" };
     const corrected = current + amountTetri;
     if (corrected !== 0n && corrected > 0n !== original.amountTetri > 0n) {
       return { refusal: "CORRECTION_CHANGES_SIGN" };
@@ -163,19 +167,20 @@ class CorrectEntry extends LedgerCommand {
   }
 
   protected async execute(real: RealLedger, idempotencyKey: string, model: LedgerModel) {
-    const { target, amountTetri } = model.corrections.get(idempotencyKey) ?? {};
+    const { target, amountTetri, correctedTetri } = model.corrections.get(idempotencyKey) ?? {};
     const entry = await real.test.prisma.ledgerEntry.findUniqueOrThrow({
       where: { idempotencyKey: target },
     });
     await real.service.correct(requestOf(real, idempotencyKey), {
       entryId: entry.id,
       amountTetri: amountTetri ?? 0n,
+      correctedTetri: correctedTetri ?? 0n,
       reason: "TEST-REASON",
     });
   }
 
   toString(): string {
-    return `correct#${this.slot}[${this.place} ${this.change}]`;
+    return `correct#${this.slot}[${this.place} ${this.change}${this.isLate ? " late" : ""}]`;
   }
 }
 
@@ -195,7 +200,8 @@ const entry = fc.record({
   type: fc.constantFrom(...Object.values(LedgerType)),
   origin: fc.constantFrom(...Object.values(FundOrigin)),
   amountTetri: fc.oneof(
-    { weight: 9, arbitrary: fc.bigInt({ min: -300n, max: 500n }) },
+    // The table refuses 0.
+    { weight: 9, arbitrary: fc.bigInt({ min: -300n, max: 500n }).filter((tetri) => tetri !== 0n) },
     // More than a `number` can hold exactly.
     { weight: 1, arbitrary: fc.bigInt({ min: 2n ** 53n, max: 2n ** 55n }) },
   ),
@@ -215,6 +221,10 @@ const confirmSlot = (pledge: number, key: number) => 100 + 10 * pledge + key;
 const change = fc.oneof(
   fc.constant("all" as const),
   fc.bigInt({ min: -500n, max: 500n }).filter((amount) => amount !== 0n),
+);
+const isLate = fc.oneof(
+  { weight: 4, arbitrary: fc.constant(false) },
+  { weight: 1, arbitrary: fc.constant(true) },
 );
 
 let test: TestApp;
@@ -261,8 +271,8 @@ it("keeps the invariants of the ledger in any sequence of operations", async () 
         .tuple(fc.nat({ max: EXPIRES_ON.length - 1 }), fc.nat({ max: 2 }), transfer)
         .map(([pledge, key, sent]) => new ConfirmDonation(confirmSlot(pledge, key), pledge, sent)),
       fc
-        .tuple(fc.integer({ min: 200, max: 205 }), fc.nat({ max: 20 }), change)
-        .map(([key, place, amount]) => new CorrectEntry(key, place, amount)),
+        .tuple(fc.integer({ min: 200, max: 205 }), fc.nat({ max: 20 }), change, isLate)
+        .map(([key, place, amount, late]) => new CorrectEntry(key, place, amount, late)),
     ],
     createLedger,
   );

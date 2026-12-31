@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { correctionRefusal, correctLedgerEntrySchema } from "./ledger.js";
 
 describe("correctLedgerEntrySchema", () => {
-  const correction = { amountTetri: "-500", reason: " TEST-REASON " };
+  const correction = { amountTetri: "-500", correctedTetri: "5000", reason: " TEST-REASON " };
 
   it("reads a signed amount and trims the reason", () => {
     expect(correctLedgerEntrySchema.parse(correction)).toEqual({
       amountTetri: -500n,
+      correctedTetri: 5000n,
       reason: "TEST-REASON",
     });
     expect(correctLedgerEntrySchema.parse({ ...correction, amountTetri: "500" }).amountTetri).toBe(
@@ -20,6 +21,7 @@ describe("correctLedgerEntrySchema", () => {
     { amountTetri: "-5.00" },
     { amountTetri: (2n ** 63n).toString() },
     { amountTetri: (-(2n ** 63n)).toString() },
+    { correctedTetri: undefined },
     { reason: undefined },
     { reason: "  " },
     { reason: "x".repeat(1001) },

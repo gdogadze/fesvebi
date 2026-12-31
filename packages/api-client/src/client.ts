@@ -330,6 +330,8 @@ export interface LedgerEntryPageDto {
 export interface CorrectLedgerEntryDto {
   /** @pattern ^(0|-?[1-9]\d*)$ */
   amountTetri: string;
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  correctedTetri: string;
   /**
      * @minLength 1
      * @maxLength 1000
