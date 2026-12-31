@@ -2,6 +2,7 @@ import { formatGel } from "@fesvebi/shared/money";
 import type { PledgeStatus, PledgeStatusResponse } from "@fesvebi/shared/pledge";
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { useFormatDay } from "@/lib/format-day";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +30,7 @@ const HAS_CHECK: StepState[] = ["sent", "confirmed", "ended"];
 
 interface Step {
   title: string;
-  text?: string | null;
+  text?: ReactNode;
   state: StepState;
 }
 
@@ -53,7 +54,7 @@ export function PledgeSteps({ status, confirmation, createdAt, deadline }: Pledg
       { ...created, state: "sent" },
       {
         title: t("transfer"),
-        text: t("transferText", { day: formatDay(deadline, { form: "by" }) }),
+        text: t("transferText", { day: formatDay(deadline, { form: "by", isInSentence: true }) }),
         state: "current",
       },
       { title: t("confirmation"), text: t("confirmationText"), state: "future" },
@@ -69,7 +70,12 @@ export function PledgeSteps({ status, confirmation, createdAt, deadline }: Pledg
       },
       {
         title: t("confirmed"),
-        text: confirmation && t("confirmedText", { amount: formatGel(confirmation.receivedTetri) }),
+        text:
+          confirmation &&
+          t.rich("confirmedText", {
+            amount: formatGel(confirmation.receivedTetri),
+            nums: (text) => <span className="tabular-nums">{text}</span>,
+          }),
         state: "confirmed",
       },
       { title: t("disbursement"), text: t("disbursementText"), state: "future" },

@@ -41,6 +41,7 @@ const pledge = {
     treasuryCode: null,
     purpose: `შემოწირულობა ${CODE}`,
   },
+  transferBlock: null,
 };
 
 const server = setupServer();
@@ -120,18 +121,48 @@ it("opens the instructions, which lead back to the status", async () => {
 
   hasTitle(donate.instructions.title);
   expect(screen.getByText(IBAN)).toBeTruthy();
-  expect(screen.getByText(pledge.transferInstructions.purpose)).toBeTruthy();
+  const code = screen.getByText(CODE);
+  expect(code.className).toBe("whitespace-nowrap");
+  expect(code.parentElement?.textContent).toBe(pledge.transferInstructions.purpose);
   expect(screen.getByRole("link", { name: donate.instructions.status }).getAttribute("href")).toBe(
     `/pledges/${CODE}?t=test-token`,
   );
 });
 
-it("says that the bank details are being checked instead of showing them", async () => {
-  await open({ transferInstructions: null });
+it.each([
+  "ROUND_CANCELLED",
+  "ROUND_SUSPENDED",
+  "SCHOOL_SUSPENDED",
+  "RECIPIENT_NOT_VERIFIED",
+] as const)("says why there are no instructions: %s", async (transferBlock) => {
+  await open({ transferInstructions: null, transferBlock });
 
   hasTitle(text.titles.PENDING);
-  expect(screen.getByText(text.detailsUnverified)).toBeTruthy();
+  expect(screen.getByText(text.blocked[transferBlock])).toBeTruthy();
   expect(instructionsButton()).toBeNull();
+  // Whoever has paid before has nothing to do: the school can still confirm it.
+  expect(screen.getByText(text.alreadyTransferred)).toBeTruthy();
+});
+
+it("shows a pledge as expired from the day after the last one", async () => {
+  await open({
+    transferInstructions: null,
+    transferBlock: "DEADLINE_PASSED",
+    round: { ...pledge.round, fundraisingEndsAt: "2027-01-20" },
+  });
+
+  hasTitle(text.titles.EXPIRED);
+  expect(steps()[1]).toContain("ბოლო დღე იყო 20 იანვარი, 2027");
+  expect(screen.getByText(text.transferredInTime)).toBeTruthy();
+  expect(screen.queryByText(text.alreadyTransferred)).toBeNull();
+  expect(instructionsButton()).toBeNull();
+});
+
+it("writes the year of the deadline first, inside the sentence", async () => {
+  vi.setSystemTime(new Date("2026-12-31T08:00:00.000Z"));
+  await open();
+
+  expect(steps()[1]).toContain("2027 წლის 3 თებერვლამდე, დანიშნულებაში კოდით");
 });
 
 it.each([
@@ -145,7 +176,9 @@ it.each([
   expect(steps()).toHaveLength(stepCount);
   expect(screen.getByText(explanation)).toBeTruthy();
   expect(instructionsButton()).toBeNull();
-  expect(screen.queryByText(text.detailsUnverified)).toBeNull();
+  for (const reason of Object.values(text.blocked)) {
+    expect(screen.queryByText(reason)).toBeNull();
+  }
   expect(screen.getByRole("link", { name: text.openRound })).toBeTruthy();
 });
 
@@ -160,7 +193,8 @@ it("shows what the school received and when, not what was promised", async () =>
     `${text.steps.received}ბანკის თარიღი: 21 იანვარი, 2027`,
     `${text.steps.confirmed}მიღებულია 45,50\u00a0₾. თანხა უკვე ჩანს საჯარო ჯამში.`,
   ]);
-  expect(screen.getByText("45,50 ₾")).toBeTruthy();
+  const amounts = screen.getAllByText("45,50 ₾");
+  expect(amounts.map(({ className }) => className)).toEqual(["tabular-nums", "tabular-nums"]);
   expect(screen.queryByText("50,00 ₾")).toBeNull();
 });
 

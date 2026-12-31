@@ -29,11 +29,12 @@ export class DonorEmailsListener {
     statusUrl: string;
     instructions: TransferInstructions;
   }): Promise<void> {
-    const { donorEmail, amountTetri, deadline } = await this.findForTransfer(pledgeId);
+    const { donorEmail, referenceCode, amountTetri, deadline } =
+      await this.findForTransfer(pledgeId);
     await this.mail.send({
       to: donorEmail,
       template: "pledgeCreated",
-      props: { amountTetri, instructions, deadline, statusUrl },
+      props: { referenceCode, amountTetri, instructions, deadline, statusUrl },
     });
   }
 

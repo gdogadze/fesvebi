@@ -2,7 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { firstDayCodec, lastDayCodec } from "@fesvebi/shared/day";
 import { generateReferenceCode, type PledgeStatus } from "@fesvebi/shared/pledge";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestApp, TEST_AUTH_SECRET, type TestApp } from "../../../test/create-test-app";
 import { createPledge } from "../../../test/factories/pledge.factory";
 import { createProgram } from "../../../test/factories/program.factory";
@@ -12,7 +12,8 @@ import { createSchool } from "../../../test/factories/school.factory";
 import { createSession } from "../../../test/factories/session.factory";
 import { createUser } from "../../../test/factories/user.factory";
 import { sessionCookie } from "../../../test/session-cookie";
-import type { Pledge, Round, School } from "../../generated/prisma/client";
+import { Clock } from "../../common/clock";
+import type { Pledge, Prisma, Round, School } from "../../generated/prisma/client";
 import { LedgerService } from "../ledger/ledger.service";
 import { hashStatusToken, statusTokenOf } from "./status-token";
 
@@ -34,6 +35,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  setNow(new Date("2027-01-21T12:00:00.000Z"));
   school = await createSchool(test.prisma);
   const { id: programId } = await createProgram(test.prisma, {
     schoolId: school.id,
@@ -54,7 +56,13 @@ beforeEach(async () => {
   });
 });
 
+afterEach(() => vi.restoreAllMocks());
+
 afterAll(() => test.app.close());
+
+const setNow = (now: Date) => vi.spyOn(test.app.get(Clock), "now").mockReturnValue(now);
+const setRound = (data: Prisma.RoundUncheckedUpdateInput) =>
+  test.prisma.round.update({ where: { id: round.id }, data });
 
 const http = () => request(test.app.getHttpServer());
 
@@ -70,6 +78,29 @@ function createLinkedPledge(overrides: Partial<Pledge> = {}) {
     ...DATES,
     ...overrides,
   });
+}
+/** Confirms a pledge and then corrects what was received. */
+async function receive(pledgeId: string, receivedTetri: bigint, correction?: bigint) {
+  const { id: actorId } = await createUser(test.prisma);
+  const ledger = test.app.get(LedgerService);
+  const { id: entryId } = await ledger.confirmDonation(
+    {
+      roundId: round.id,
+      idempotencyKey: randomUUID(),
+      context: { actorId, action: "donation.confirm" },
+    },
+    {
+      pledgeId,
+      receivedTetri,
+      bankDate: firstDayCodec.decode("2026-10-25"),
+      bankTransactionRef: randomUUID(),
+    },
+  );
+  if (correction === undefined) return;
+  await ledger.correct(
+    { idempotencyKey: randomUUID(), context: { actorId, action: "ledger.correct" } },
+    { entryId, amountTetri: correction, correctedTetri: receivedTetri, reason: "TEST-REASON" },
+  );
 }
 const tokenOf = ({ idempotencyKey }: Pledge) => statusTokenOf(idempotencyKey, TEST_AUTH_SECRET);
 const open = (code: string, token?: string) =>
@@ -106,6 +137,7 @@ describe("GET /api/v1/pledges/:code", () => {
         treasuryCode: null,
         purpose: `შემოწირულობა ${pledge.referenceCode}`,
       },
+      transferBlock: null,
       confirmation: null,
     });
   });
@@ -155,6 +187,7 @@ describe("GET /api/v1/pledges/:code", () => {
       referenceCode: pledge.referenceCode,
       status: "PENDING",
       transferInstructions: null,
+      transferBlock: "RECIPIENT_NOT_VERIFIED",
     });
     expect(waiting.text).not.toContain(iban);
     expect(waiting.text).not.toContain("TEST-HOLDER");
@@ -168,26 +201,94 @@ describe("GET /api/v1/pledges/:code", () => {
 
       const response = await open(pledge.referenceCode, tokenOf(pledge)).expect(200);
 
-      expect(response.body).toMatchObject({ status, transferInstructions: null });
+      expect(response.body).toMatchObject({
+        status,
+        transferInstructions: null,
+        transferBlock: null,
+      });
     },
   );
 
+  it.each([
+    ["expires", {}],
+    [
+      "is in a round whose fundraising ends",
+      { fundraisingEndsAt: lastDayCodec.decode("2027-02-03") },
+    ],
+  ])(
+    "asks for the transfer until the end of the day on which the pledge %s",
+    async (name, data) => {
+      await setRound(data);
+      const pledge = await createLinkedPledge(
+        name === "expires" ? {} : { expiresAt: new Date("2027-02-10T12:00:00.000Z") },
+      );
+      setNow(new Date("2027-02-03T19:59:59.999Z"));
+      const lastDay = await open(pledge.referenceCode, tokenOf(pledge)).expect(200);
+      setNow(new Date("2027-02-03T20:00:00.000Z"));
+      const dayAfter = await open(pledge.referenceCode, tokenOf(pledge)).expect(200);
+
+      expect(lastDay.body).toMatchObject({
+        transferInstructions: { accountHolder: "TEST-HOLDER" },
+        transferBlock: null,
+      });
+      expect(dayAfter.body).toMatchObject({
+        status: "PENDING",
+        transferInstructions: null,
+        transferBlock: "DEADLINE_PASSED",
+      });
+      expect(dayAfter.text).not.toContain("TEST-HOLDER");
+    },
+  );
+
+  it.each([
+    ["SUSPENDED", "ROUND_SUSPENDED"],
+    ["CANCELLED", "ROUND_CANCELLED"],
+  ] as const)("asks for no money for a %s round", async (status, transferBlock) => {
+    await setRound({ status });
+    const pledge = await createLinkedPledge();
+
+    const response = await open(pledge.referenceCode, tokenOf(pledge)).expect(200);
+
+    expect(response.body).toMatchObject({
+      status: "PENDING",
+      transferInstructions: null,
+      transferBlock,
+    });
+    expect(response.text).not.toContain("TEST-HOLDER");
+  });
+
+  it("asks for no money for a suspended school until it is active again", async () => {
+    const pledge = await createLinkedPledge();
+    const openAs = async (status: School["status"]) => {
+      await test.prisma.school.update({ where: { id: school.id }, data: { status } });
+      return open(pledge.referenceCode, tokenOf(pledge)).expect(200);
+    };
+
+    expect((await openAs("SUSPENDED")).body).toMatchObject({
+      transferInstructions: null,
+      transferBlock: "SCHOOL_SUSPENDED",
+    });
+    expect((await openAs("ACTIVE")).body).toMatchObject({
+      transferInstructions: { accountHolder: "TEST-HOLDER" },
+      transferBlock: null,
+    });
+  });
+
+  it("keeps the instructions in a round that was closed early: the pledge still counts", async () => {
+    await setRound({ status: "DISBURSING" });
+    const pledge = await createLinkedPledge();
+
+    const response = await open(pledge.referenceCode, tokenOf(pledge)).expect(200);
+
+    expect(response.body).toMatchObject({
+      transferInstructions: { accountHolder: "TEST-HOLDER" },
+      transferBlock: null,
+    });
+  });
+
   it("shows what the school received and when, but not the ID of the transfer", async () => {
     const pledge = await createLinkedPledge({ expiresAt: new Date("2026-11-03T12:00:00.000Z") });
-    const { id: actorId } = await createUser(test.prisma);
-    await test.app.get(LedgerService).confirmDonation(
-      {
-        roundId: round.id,
-        idempotencyKey: randomUUID(),
-        context: { actorId, action: "donation.confirm" },
-      },
-      {
-        pledgeId: pledge.id,
-        receivedTetri: 4550n,
-        bankDate: firstDayCodec.decode("2026-10-25"),
-        bankTransactionRef: "TEST-TX-STATUS",
-      },
-    );
+    await receive(pledge.id, 4550n);
 
     const response = await open(pledge.referenceCode, tokenOf(pledge)).expect(200);
 
@@ -241,6 +342,7 @@ describe("GET /api/v1/me/pledges", () => {
           round: { id: round.id, number: round.number, program: { title: "TEST-PROGRAM" } },
           school: { name: school.name, slug: school.slug },
           statusUrl,
+          receivedTetri: null,
         },
       ],
       nextCursor: null,
@@ -251,6 +353,32 @@ describe("GET /api/v1/me/pledges", () => {
     expect(codesOf(await list(cookie, { cursor: foreign.id }).expect(200))).not.toContain(
       foreign.referenceCode,
     );
+  });
+
+  it("shows what the school received for each confirmed pledge, with the corrections", async () => {
+    const { id: donorUserId } = await createUser(test.prisma);
+    const received = vi.spyOn(test.app.get(LedgerService), "getReceivedByPledge");
+    const pledges = [];
+    for (const day of ["20", "21", "22"]) {
+      const createdAt = new Date(`2027-01-${day}T12:00:00.000Z`);
+      pledges.push(await createLinkedPledge({ donorUserId, createdAt }));
+    }
+    const [plain, corrected, reversed] = pledges.map(({ id }) => id);
+    await receive(plain ?? "", 4550n);
+    await receive(corrected ?? "", 7000n, -800n);
+    await receive(reversed ?? "", 3000n, -3000n);
+
+    const response = await list(await signInAs(donorUserId)).expect(200);
+
+    // A donation that was taken back completely waits for its transfer again.
+    expect(response.body).toMatchObject({
+      items: [
+        { status: "PENDING", amountTetri: "5000", receivedTetri: null },
+        { status: "CONFIRMED", amountTetri: "5000", receivedTetri: "6200" },
+        { status: "CONFIRMED", amountTetri: "5000", receivedTetri: "4550" },
+      ],
+    });
+    expect(received).toHaveBeenCalledTimes(1);
   });
 
   it("goes from the newest to the oldest, page by page", async () => {

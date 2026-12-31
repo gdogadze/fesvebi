@@ -22,6 +22,7 @@ const donation = (status: string, code: string) => ({
   round: { id: "testround", number: 2, program: { title: "სატესტო პროგრამა" } },
   school: { name: "სატესტო სკოლა", slug: "test-school" },
   statusUrl: `http://localhost:3000/pledges/${code}?t=test-token`,
+  receivedTetri: status === "CONFIRMED" ? "4550" : null,
 });
 const FIRST_PAGE = [donation("PENDING", "FSV-AAAA"), donation("CONFIRMED", "FSV-BBBB")];
 const SECOND_PAGE = [donation("EXPIRED", "FSV-CCCC"), donation("CANCELLED", "FSV-DDDD")];
@@ -72,6 +73,9 @@ it("shows the amount, the day, the school with the round and the status", async 
   }
   expect(linkOf(pending)).toBe("http://localhost:3000/pledges/FSV-AAAA?t=test-token");
   expect(confirmed?.textContent).toContain(pledgeStatus.short.CONFIRMED);
+  // What was received, not what was promised.
+  expect(confirmed?.textContent).toContain("45,50\u00a0₾");
+  expect(confirmed?.textContent).not.toContain("50,00");
   expect(linkOf(confirmed)).toBe("/rounds/testround");
 });
 

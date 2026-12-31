@@ -21,7 +21,11 @@ export function PledgeStatus({ pledge, statusUrl }: PledgeStatusProps) {
   const t = useTranslations("pledgeStatus");
   const tRounds = useTranslations("rounds");
   const [isTransferring, setIsTransferring] = useState(false);
-  const { referenceCode, status, school, round, transferInstructions, confirmation } = pledge;
+  const { referenceCode, school, round, transferInstructions, transferBlock, confirmation } =
+    pledge;
+  // The scheduled job marks a pledge as expired later than the last day for its transfer.
+  const isOver = transferBlock === "DEADLINE_PASSED";
+  const status = isOver ? "EXPIRED" : pledge.status;
   const roundPath = `/rounds/${round.id}`;
 
   if (isTransferring && transferInstructions) {
@@ -69,12 +73,13 @@ export function PledgeStatus({ pledge, statusUrl }: PledgeStatusProps) {
       <div className="flex flex-col gap-4">
         {status === "PENDING" ? (
           <>
-            {transferInstructions ? (
+            {transferInstructions && (
               <Button size="lg" className="w-full" onClick={() => setIsTransferring(true)}>
                 {t("instructions")}
               </Button>
-            ) : (
-              <Note variant="warning">{t("detailsUnverified")}</Note>
+            )}
+            {transferBlock && !isOver && (
+              <Note variant="warning">{t(`blocked.${transferBlock}`)}</Note>
             )}
             <p>{t("alreadyTransferred")}</p>
           </>

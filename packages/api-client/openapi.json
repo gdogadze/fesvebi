@@ -1959,6 +1959,11 @@
                 "statusUrl": {
                   "type": "string",
                   "format": "uri"
+                },
+                "receivedTetri": {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9]\\d*)$",
+                  "nullable": true
                 }
               },
               "required": [
@@ -1969,7 +1974,8 @@
                 "createdAt",
                 "round",
                 "school",
-                "statusUrl"
+                "statusUrl",
+                "receivedTetri"
               ]
             }
           },
@@ -2114,6 +2120,18 @@
             ],
             "nullable": true
           },
+          "transferBlock": {
+            "type": "string",
+            "enum": [
+              "DEADLINE_PASSED",
+              "ROUND_CANCELLED",
+              "ROUND_SUSPENDED",
+              "SCHOOL_SUSPENDED",
+              "RECIPIENT_NOT_VERIFIED",
+              null
+            ],
+            "nullable": true
+          },
           "confirmation": {
             "type": "object",
             "properties": {
@@ -2143,6 +2161,7 @@
           "round",
           "school",
           "transferInstructions",
+          "transferBlock",
           "confirmation"
         ]
       },

@@ -2,8 +2,19 @@ import { randomUUID } from "node:crypto";
 import { firstDayCodec, lastDayCodec } from "@fesvebi/shared/day";
 import type { PledgeStatus } from "@fesvebi/shared/pledge";
 import type { RoundStatus } from "@fesvebi/shared/rounds/status";
+import pg from "pg";
 import request from "supertest";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi,
+} from "vitest";
 import { countLockWaits } from "../../../test/count-lock-waits";
 import { createTestApp, TEST_JOB_SECRET, type TestApp } from "../../../test/create-test-app";
 import { createPledge } from "../../../test/factories/pledge.factory";
@@ -118,6 +129,26 @@ async function whileLocked(
   return Promise.all(ticks);
 }
 
+/** Runs `change` once: between the query that lists the pledges and the one with `table`. */
+function changeBeforeReading(table: string, change: () => Promise<unknown>) {
+  const { query } = pg.Client.prototype as unknown as {
+    query: (this: unknown, ...args: unknown[]) => unknown;
+  };
+  let isChanged = false;
+  const spy = vi.spyOn(pg.Client.prototype, "query") as unknown as Mock<typeof query>;
+  spy.mockImplementation(function (this: unknown, ...args: unknown[]) {
+    const [first] = args as [string | { text: string }];
+    const text = typeof first === "string" ? first : first.text;
+    if (isChanged || !text.startsWith("SELECT") || !text.includes(`FROM "public"."${table}"`)) {
+      return query.apply(this, args);
+    }
+    if (text.includes('FROM "public"."pledge"')) return query.apply(this, args);
+    isChanged = true;
+    return change().then(() => query.apply(this, args));
+  });
+  return () => isChanged;
+}
+
 describe("the reminder", () => {
   it("leaves one day before the pledge expires, and once", async () => {
     const pledge = await addPledge();
@@ -168,10 +199,15 @@ describe("the reminder", () => {
       "სახაზინო კოდი: 222222222",
       "გადარიცხვის ბოლო დღე: 3 თებერვალი, 2027",
       "ბმული პირველ წერილშია",
+      "თუ დონაცია შენ არ დაგიწყია, ამ წერილს ყურადღება არ მიაქციო",
     ]) {
       expect(text).toContain(part);
     }
     expect(text).not.toContain("TEST-NAME");
+    // The code stays on one line, both alone and in the purpose, and is copied as it is.
+    expect(
+      html.split(`<span style="white-space:nowrap">${pledge.referenceCode}</span>`),
+    ).toHaveLength(3);
     expect(html).not.toContain("href=");
     expect(html).not.toContain(pledge.statusToken);
     expect((await stored(pledge)).statusToken).toBe(pledge.statusToken);
@@ -211,6 +247,42 @@ describe("the reminder", () => {
 
     const { html } = await receiveReminder(pledge);
     expect(html).toContain("GE30 XX00 0000 0000 0056 78");
+  });
+
+  it("does not send bank details that the school changes while the pledge is read", async () => {
+    const pledge = await addPledge();
+    const isChanged = changeBeforeReading("recipient_entity", () =>
+      setRecipient({ iban: "GE30XX0000000000005678", verifiedAt: null }),
+    );
+
+    expect(await tick()).toEqual(NOTHING);
+
+    expect(isChanged()).toBe(true);
+    // Not marked, so the reminder leaves when the operator has verified the new details.
+    expect(await stored(pledge)).toEqual(pledge);
+    await setRecipient({ verifiedAt: VERIFIED_AT });
+    expect(await tick()).toEqual(REMINDED);
+    expect((await receiveReminder(pledge)).html).toContain("GE30 XX00 0000 0000 0056 78");
+  });
+
+  it("goes on after a full batch of which nothing may be sent any more", async () => {
+    for (let count = 0; count <= BATCH_SIZE; count += 1) await addPledge();
+    const { programId } = round;
+    const other = await createRound(test.prisma, {
+      ...round,
+      id: undefined,
+      programId,
+      number: 2,
+      recipientId: (
+        await createRecipient(test.prisma, { schoolId: school.id, verifiedAt: VERIFIED_AT })
+      ).id,
+    });
+    const last = await addPledge({ roundId: other.id });
+    changeBeforeReading("recipient_entity", () => setRecipient({ verifiedAt: null }));
+
+    expect(await tick()).toEqual(REMINDED);
+
+    await receiveReminder(last);
   });
 
   it.each<RoundStatus>(["SUSPENDED", "CANCELLED"])(

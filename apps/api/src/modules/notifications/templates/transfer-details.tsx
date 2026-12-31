@@ -1,13 +1,16 @@
 import { formatIban } from "@fesvebi/shared/iban";
 import { formatGel } from "@fesvebi/shared/money";
 import type { TransferInstructions } from "@fesvebi/shared/pledge";
+import { Fragment } from "react";
 import { Detail } from "./detail";
 import { Paragraph } from "./paragraph";
+import { PaymentCode } from "./payment-code";
 
 /** Node has the Georgian names of the months, unlike Chrome. */
 const day = new Intl.DateTimeFormat("ka", { dateStyle: "long", timeZone: "Asia/Tbilisi" });
 
 export interface TransferDetailsProps {
+  referenceCode: string;
   amountTetri: bigint;
   instructions: TransferInstructions;
   /** The last moment for the transfer. */
@@ -15,10 +18,18 @@ export interface TransferDetailsProps {
 }
 
 /** What the donor enters in the bank, and until when. */
-export function TransferDetails({ amountTetri, instructions, deadline }: TransferDetailsProps) {
+export function TransferDetails({
+  referenceCode,
+  amountTetri,
+  instructions,
+  deadline,
+}: TransferDetailsProps) {
   return (
     <>
-      <Detail name="დანიშნულება" value={instructions.purpose} />
+      <Detail
+        name="დანიშნულება"
+        value={<Purpose text={instructions.purpose} code={referenceCode} />}
+      />
       <Detail name="თანხა" value={formatGel(amountTetri)} />
       <Detail name="მიმღები" value={instructions.accountHolder} />
       <Detail name="IBAN" value={formatIban(instructions.iban)} />
@@ -32,4 +43,14 @@ export function TransferDetails({ amountTetri, instructions, deadline }: Transfe
       </Paragraph>
     </>
   );
+}
+
+/** The code can stand anywhere in the purpose, also more than once. */
+function Purpose({ text, code }: { text: string; code: string }) {
+  return text.split(code).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && <PaymentCode code={code} />}
+      {part}
+    </Fragment>
+  ));
 }
