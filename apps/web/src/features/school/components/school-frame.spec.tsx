@@ -170,6 +170,28 @@ describe("SchoolFrame", () => {
     expect(link.getAttribute("href")).toBe(`/school/rounds/${id}/pledges`);
   });
 
+  it.each([
+    ["/school/rounds/test-current/pledges", "page"],
+    // The menu leads to another round than the open one.
+    ["/school/rounds/test-older/pledges", "true"],
+  ])("marks the donations as the open item at %s", async (path, current) => {
+    pathname = path;
+    schoolRounds = [
+      { id: "test-current", status: "FUNDRAISING" },
+      { id: "test-older", status: "DISBURSING" },
+    ];
+    state.schools = [{ ...FIRST, role: "SCHOOL_ACCOUNTANT" }];
+    const { goTo } = await renderFrame();
+    const donations = await screen.findByRole("link", { name: schoolPledges.title });
+    const all = screen.getByRole("link", { name: rounds.title });
+
+    expect(donations.getAttribute("aria-current")).toBe(current);
+    expect(all.getAttribute("aria-current")).toBeNull();
+    goTo("/school/rounds/test-older");
+    expect(donations.getAttribute("aria-current")).toBeNull();
+    expect(all.getAttribute("aria-current")).toBe("page");
+  });
+
   it("has no donations in the menu of an admin or before the first fundraising", async () => {
     schoolRounds = [{ id: "test-round", status: "FUNDRAISING" }];
     await renderFrame();

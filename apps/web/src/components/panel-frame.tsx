@@ -16,7 +16,8 @@ interface PanelFrameProps {
   subtitle?: string;
   /** Changes who or where: a button under the subtitle. */
   action?: { label: string; onClick: () => void };
-  items: { href: string; label: string }[];
+  /** `isOpen`: the open page belongs to the item, although it is not at its address. */
+  items: { href: string; label: string; isOpen?: boolean }[];
   /** An item was chosen, also the one of the page that is already open. */
   onNavigate?: () => void;
   signOut: ReactNode;
@@ -37,9 +38,10 @@ export function PanelFrame({
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   // One page can be below another. Then only the item that is closer to the open page is active.
-  const [activeItem] = items
+  const [closestItem] = items
     .filter(({ href }) => isWithin(pathname, href))
     .sort((a, b) => b.href.length - a.href.length);
+  const activeItem = items.find((item) => item.isOpen) ?? closestItem;
   return (
     <div className="flex flex-1 flex-col text-base lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       <header className="lg:bg-sidebar">
@@ -80,7 +82,10 @@ export function PanelFrame({
                     <Link
                       key={href}
                       href={href}
-                      aria-current={isActive ? "page" : undefined}
+                      // The link of an item can lead to another page than the open one.
+                      aria-current={
+                        isActive ? (isWithin(pathname, href) ? "page" : true) : undefined
+                      }
                       onClick={() => {
                         setIsOpen(false);
                         onNavigate?.();

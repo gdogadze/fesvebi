@@ -13,3 +13,7 @@ export function roundOfDonations(rounds: readonly SchoolRoundDto[]): SchoolRound
 
 export const donationsPathOf = ({ id }: Pick<SchoolRoundDto, "id">) =>
   `/school/rounds/${id}/pledges`;
+
+/** Whether the page with the donations of some round is open. */
+export const isDonationsPath = (pathname: string) =>
+  /^\/school\/rounds\/[^/]+\/pledges$/.test(pathname);

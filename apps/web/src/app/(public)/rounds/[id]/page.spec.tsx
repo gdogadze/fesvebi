@@ -109,6 +109,8 @@ describe("/rounds/[id]", () => {
 
   it.each([
     ["0", 0],
+    // Something is confirmed, so the line has begun.
+    ["1", 1],
     ["250000", 20],
     ["1234499", 99],
     ["1234500", 100],
