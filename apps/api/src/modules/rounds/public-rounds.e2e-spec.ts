@@ -32,6 +32,7 @@ beforeEach(async () => {
     schoolId,
     identificationCode: "111111111",
     treasuryCode: "222222222",
+    verifiedAt: STARTS_AT,
   });
   disburser = await createRecipient(test.prisma, { schoolId, type: "PARTNER" });
 });
@@ -94,6 +95,7 @@ describe("GET /api/v1/rounds/:id", () => {
       school: { name: school.name, slug: school.slug, suspended: false },
       recipient: { legalName: recipient.legalName, type: "SCHOOL" },
       disburser: { legalName: disburser.legalName, type: "PARTNER" },
+      recipientVerified: true,
       pledgeAllowed: true,
       termsLocked: true,
     });
@@ -149,6 +151,24 @@ describe("GET /api/v1/rounds/:id", () => {
     setNow(new Date(now));
 
     expect((await get(id).expect(200)).body).toMatchObject({ pledgeAllowed });
+  });
+
+  it("allows no pledges while the bank details of the recipient are not verified", async () => {
+    setNow(INSIDE);
+    const { id } = await createFullRound();
+    const setVerifiedAt = (verifiedAt: Date | null) =>
+      test.prisma.recipientEntity.update({ where: { id: recipient.id }, data: { verifiedAt } });
+
+    await setVerifiedAt(null);
+    expect((await get(id).expect(200)).body).toMatchObject({
+      recipientVerified: false,
+      pledgeAllowed: false,
+    });
+    await setVerifiedAt(INSIDE);
+    expect((await get(id).expect(200)).body).toMatchObject({
+      recipientVerified: true,
+      pledgeAllowed: true,
+    });
   });
 
   it("opens for a suspended school, without pledges", async () => {

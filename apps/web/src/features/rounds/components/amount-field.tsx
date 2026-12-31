@@ -1,6 +1,7 @@
 import { parseGelToTetri, tetriToGel } from "@fesvebi/shared/money";
 import { type ComponentProps, useState } from "react";
 import { TextField } from "@/components/text-field";
+import { cn } from "@/lib/utils";
 
 interface AmountFieldProps extends Omit<
   ComponentProps<typeof TextField>,
@@ -13,7 +14,7 @@ interface AmountFieldProps extends Omit<
 }
 
 /** An amount that a person types in GEL. The form works with tetri. */
-export function AmountField({ value, onChange, ...field }: AmountFieldProps) {
+export function AmountField({ value, onChange, className, ...field }: AmountFieldProps) {
   const [text, setText] = useState(() =>
     value ? tetriToGel(BigInt(value)).replace(".", ",") : "",
   );
@@ -22,7 +23,7 @@ export function AmountField({ value, onChange, ...field }: AmountFieldProps) {
       {...field}
       inputMode="decimal"
       autoComplete="off"
-      className="tabular-nums"
+      className={cn("tabular-nums", className)}
       value={text}
       onChange={({ target }) => {
         setText(target.value);

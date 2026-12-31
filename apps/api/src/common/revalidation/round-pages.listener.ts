@@ -12,6 +12,12 @@ export class RoundPagesListener {
     private readonly revalidation: RevalidationService,
   ) {}
 
+  /** Only the page of the round says that its terms are frozen. */
+  @OnEvent("round.termsLocked")
+  onTermsLocked({ roundId }: { roundId: string }): Promise<void> {
+    return this.revalidation.revalidate([cacheTags.round(roundId)]);
+  }
+
   @OnEvent("round.transitioned")
   async onTransitioned({ roundId }: { roundId: string }): Promise<void> {
     const slugs = await this.prisma.schoolSlug.findMany({

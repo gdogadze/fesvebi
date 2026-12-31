@@ -51,3 +51,9 @@ export const tetriCodec = z.codec(z.string().regex(/^(0|-?[1-9]\d*)$/), z.bigint
   decode: (text) => BigInt(text),
   encode: (tetri) => tetri.toString(),
 });
+
+/** The largest number that a `BIGINT` column holds. */
+const MAX_TETRI = 2n ** 63n - 1n;
+
+/** An amount that a person enters: more than nothing, and it fits in the database. */
+export const positiveTetriCodec = tetriCodec.check(z.gt(0n, { abort: true }), z.lte(MAX_TETRI));

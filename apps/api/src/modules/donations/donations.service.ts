@@ -1,0 +1,130 @@
+import { randomInt } from "node:crypto";
+import { IDEMPOTENCY_KEY_REUSED } from "@fesvebi/shared/idempotency";
+import {
+  generateReferenceCode,
+  type TransferInstructions,
+  transferInstructionsOf,
+} from "@fesvebi/shared/pledge";
+import { RECIPIENT_NOT_VERIFIED } from "@fesvebi/shared/recipient";
+import { ConflictException, Inject, Injectable } from "@nestjs/common";
+import { ENV } from "../../common/config/config.module";
+import type { Env } from "../../common/config/env";
+import { isUniqueViolation } from "../../common/errors/is-unique-violation";
+import { type DomainEvent, TransactionService } from "../../common/transaction.service";
+import type { Pledge, Prisma } from "../../generated/prisma/client";
+import { RoundsService } from "../rounds/rounds.service";
+import { hashStatusToken, statusTokenOf } from "./status-token";
+
+/** A taken code is rare, so several in a row mean that something else is wrong. */
+const MAX_ATTEMPTS = 5;
+
+type NewPledge = Pick<
+  Pledge,
+  "roundId" | "amountTetri" | "donorEmail" | "publicName" | "donorUserId" | "idempotencyKey"
+>;
+interface PledgeWithInstructions {
+  pledge: Pledge;
+  instructions: TransferInstructions;
+}
+
+interface PledgeCreated extends DomainEvent {
+  name: "pledge.created";
+  pledgeId: string;
+  /** Holds the token, of which the database has only the hash. */
+  statusUrl: string;
+  /** The verified bank details. By the time of the email the school can have changed them. */
+  instructions: TransferInstructions;
+}
+
+/** The pledges of donors (§9.3). A pledge is not money yet, so nothing here writes the ledger. */
+@Injectable()
+export class DonationsService {
+  constructor(
+    @Inject(ENV) private readonly env: Env,
+    private readonly transactions: TransactionService,
+    private readonly rounds: RoundsService,
+  ) {}
+
+  /**
+   * A repeated key creates nothing and gets the answer of the first request, but never bank details
+   * that are not verified now.
+   */
+  async createPledge(request: NewPledge) {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return this.describe(await this.findOrCreate(request));
+      } catch (error) {
+        // The code is taken, or a request with the same key was faster. The next attempt has a new
+        // code and finds the pledge of the other request.
+        if (!isUniqueViolation(error) || attempt === MAX_ATTEMPTS) throw error;
+      }
+    }
+  }
+
+  private findOrCreate(request: NewPledge): Promise<PledgeWithInstructions> {
+    return this.transactions.run(async (tx, emitAfterCommit) => {
+      const existing = await findExisting(tx, request);
+      if (existing) return existing;
+      const { expiresAt, recipient } = await this.rounds.acceptPledge(
+        tx,
+        emitAfterCommit,
+        request.roundId,
+      );
+      const pledge = await tx.pledge.create({
+        data: {
+          ...request,
+          referenceCode: generateReferenceCode(randomInt),
+          statusToken: hashStatusToken(this.statusTokenOf(request)),
+          expiresAt,
+        },
+      });
+      const instructions = transferInstructionsOf(recipient, pledge.referenceCode);
+      emitAfterCommit<PledgeCreated>({
+        name: "pledge.created",
+        pledgeId: pledge.id,
+        statusUrl: this.statusUrlOf(pledge),
+        instructions,
+      });
+      return { pledge, instructions };
+    });
+  }
+
+  private describe({ pledge, instructions }: PledgeWithInstructions) {
+    const { referenceCode, amountTetri, expiresAt } = pledge;
+    return {
+      referenceCode,
+      statusUrl: this.statusUrlOf(pledge),
+      amountTetri,
+      expiresAt: expiresAt.toISOString(),
+      transferInstructions: instructions,
+    };
+  }
+
+  private statusUrlOf(pledge: Pick<Pledge, "referenceCode" | "idempotencyKey">): string {
+    const token = this.statusTokenOf(pledge);
+    return `${this.env.BETTER_AUTH_URL}/pledges/${pledge.referenceCode}?t=${token}`;
+  }
+
+  private statusTokenOf({ idempotencyKey }: Pick<Pledge, "idempotencyKey">): string {
+    return statusTokenOf(idempotencyKey, this.env.BETTER_AUTH_SECRET);
+  }
+}
+
+async function findExisting(
+  tx: Prisma.TransactionClient,
+  { idempotencyKey, roundId }: NewPledge,
+): Promise<PledgeWithInstructions | null> {
+  const existing = await tx.pledge.findUnique({
+    where: { idempotencyKey },
+    include: { round: { include: { recipient: true } } },
+  });
+  if (!existing) return null;
+  const { round, ...pledge } = existing;
+  // Not a retry, so the donor must not get the instructions of the other round.
+  if (pledge.roundId !== roundId) throw new ConflictException({ code: IDEMPOTENCY_KEY_REUSED });
+  if (!round.recipient?.verifiedAt) throw new ConflictException({ code: RECIPIENT_NOT_VERIFIED });
+  return {
+    pledge,
+    instructions: transferInstructionsOf(round.recipient, pledge.referenceCode),
+  };
+}

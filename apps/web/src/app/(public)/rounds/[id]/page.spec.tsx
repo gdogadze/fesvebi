@@ -39,6 +39,7 @@ const round = {
   school: { name: "სატესტო სკოლა", slug: "test-school", suspended: false },
   recipient: { legalName: "სატესტო მიმღები", type: "SCHOOL" },
   disburser: { legalName: "სატესტო გამცემი", type: "PARTNER" },
+  recipientVerified: true,
   pledgeAllowed: true,
   termsLocked: false,
 };

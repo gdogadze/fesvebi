@@ -60,7 +60,8 @@ export class RecipientsService {
         },
       });
       await this.record(tx, context, before, after);
-      // The public pages of the rounds show who receives and pays out the money.
+      // The public pages of the rounds show who receives and pays out the money, and whether
+      // they take pledges.
       emitAfterCommit<SchoolUpdated>({ name: "school.updated", schoolId });
       return after;
     });
@@ -77,7 +78,7 @@ export class RecipientsService {
     operatorId: string,
     context: AuditContext,
   ): Promise<RecipientDetailDto> {
-    const verified = await this.transactions.run(async (tx) => {
+    const verified = await this.transactions.run(async (tx, emitAfterCommit) => {
       const before = await tx.recipientEntity.findUnique({ where: { id } });
       if (!before) throw new NotFoundException();
       const [after] = await tx.recipientEntity.updateManyAndReturn({
@@ -86,6 +87,8 @@ export class RecipientsService {
       });
       if (after) {
         await this.record(tx, context, before, after);
+        // Rounds that collect money for these details take pledges again.
+        emitAfterCommit<SchoolUpdated>({ name: "school.updated", schoolId: after.schoolId });
         return after;
       }
       const current = await tx.recipientEntity.findUniqueOrThrow({ where: { id } });

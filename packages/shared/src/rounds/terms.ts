@@ -1,19 +1,15 @@
 import { z } from "zod";
 import { firstDayCodec, lastDayCodec } from "../day.js";
-import { tetriCodec } from "../money.js";
+import { positiveTetriCodec } from "../money.js";
 import { roundStatusSchema } from "./status.js";
 
-/** The largest number that a `BIGINT` column holds. */
-const MAX_TETRI = 2n ** 63n - 1n;
-
-const amount = tetriCodec.check(z.gt(0n, { abort: true }), z.lte(MAX_TETRI));
 const shortText = z.string().trim().min(1).max(500);
 const longText = z.string().trim().min(1).max(2000);
 
 const terms = z.object({
-  goalTetri: amount,
+  goalTetri: positiveTetriCodec,
   /** The least that one student receives in hand. */
-  minScholarshipNetTetri: amount,
+  minScholarshipNetTetri: positiveTetriCodec,
   selectionCriteria: longText,
   eligibleGroup: shortText,
   allocationRule: shortText,

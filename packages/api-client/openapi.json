@@ -32,49 +32,9 @@
         ]
       }
     },
-    "/api/v1/files/presign": {
+    "/api/v1/rounds/{id}/pledges": {
       "post": {
-        "operationId": "Files_presign",
-        "parameters": [
-          {
-            "name": "X-Turnstile-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PresignFileDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PresignedFileDto_Output"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Files"
-        ]
-      }
-    },
-    "/api/v1/files/{id}/complete": {
-      "post": {
-        "operationId": "Files_complete",
+        "operationId": "Donations_create",
         "parameters": [
           {
             "name": "id",
@@ -83,6 +43,23 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Turnstile-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -90,7 +67,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CompleteFileDto"
+                "$ref": "#/components/schemas/CreatePledgeDto"
               }
             }
           }
@@ -101,35 +78,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CompletedFileDto_Output"
+                  "$ref": "#/components/schemas/PledgeCreatedDto"
                 }
               }
             }
           }
         },
         "tags": [
-          "Files"
-        ]
-      }
-    },
-    "/health": {
-      "get": {
-        "operationId": "Health_check",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthDto_Output"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Health"
+          "Donations"
         ]
       }
     },
@@ -487,6 +443,107 @@
         },
         "tags": [
           "SchoolRounds"
+        ]
+      }
+    },
+    "/api/v1/files/presign": {
+      "post": {
+        "operationId": "Files_presign",
+        "parameters": [
+          {
+            "name": "X-Turnstile-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresignFileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresignedFileDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Files"
+        ]
+      }
+    },
+    "/api/v1/files/{id}/complete": {
+      "post": {
+        "operationId": "Files_complete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteFileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletedFileDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Files"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "Health_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Health"
         ]
       }
     },
@@ -1438,96 +1495,86 @@
         ],
         "additionalProperties": false
       },
-      "PresignFileDto": {
+      "CreatePledgeDto": {
         "type": "object",
         "properties": {
-          "purpose": {
+          "amountTetri": {
             "type": "string",
-            "enum": [
-              "AUTHORIZATION_LETTER",
-              "SCHOOL_LOGO"
-            ]
+            "pattern": "^(0|-?[1-9]\\d*)$"
           },
-          "mimeType": {
-            "type": "string"
-          },
-          "size": {
-            "type": "integer",
-            "exclusiveMinimum": true,
-            "maximum": 9007199254740991,
-            "minimum": 0
-          }
-        },
-        "required": [
-          "purpose",
-          "mimeType",
-          "size"
-        ]
-      },
-      "PresignedFileDto_Output": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "uploadUrl": {
+          "donorEmail": {
             "type": "string",
-            "format": "uri"
+            "maxLength": 254,
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           },
-          "uploadToken": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "uploadUrl",
-          "uploadToken"
-        ],
-        "additionalProperties": false
-      },
-      "CompleteFileDto": {
-        "type": "object",
-        "properties": {
-          "uploadToken": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "uploadToken"
-        ]
-      },
-      "CompletedFileDto_Output": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "publicUrl": {
+          "publicName": {
             "type": "string",
-            "format": "uri",
+            "maxLength": 100,
             "nullable": true
           }
         },
         "required": [
-          "id",
-          "publicUrl"
-        ],
-        "additionalProperties": false
+          "amountTetri",
+          "donorEmail"
+        ]
       },
-      "HealthDto_Output": {
+      "PledgeCreatedDto": {
         "type": "object",
         "properties": {
-          "status": {
+          "referenceCode": {
             "type": "string",
-            "enum": [
-              "ok"
+            "pattern": "^FSV-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$"
+          },
+          "statusUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "amountTetri": {
+            "type": "string",
+            "pattern": "^(0|-?[1-9]\\d*)$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "transferInstructions": {
+            "type": "object",
+            "properties": {
+              "accountHolder": {
+                "type": "string"
+              },
+              "iban": {
+                "type": "string"
+              },
+              "bankName": {
+                "type": "string"
+              },
+              "treasuryCode": {
+                "type": "string",
+                "nullable": true
+              },
+              "purpose": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "accountHolder",
+              "iban",
+              "bankName",
+              "treasuryCode",
+              "purpose"
             ]
           }
         },
         "required": [
-          "status"
-        ],
-        "additionalProperties": false
+          "referenceCode",
+          "statusUrl",
+          "amountTetri",
+          "expiresAt",
+          "transferInstructions"
+        ]
       },
       "OperatorRoundPageDto": {
         "type": "object",
@@ -2219,6 +2266,9 @@
             ],
             "nullable": true
           },
+          "recipientVerified": {
+            "type": "boolean"
+          },
           "pledgeAllowed": {
             "type": "boolean"
           },
@@ -2247,6 +2297,7 @@
           "school",
           "recipient",
           "disburser",
+          "recipientVerified",
           "pledgeAllowed",
           "termsLocked"
         ]
@@ -2435,6 +2486,97 @@
             "nullable": true
           }
         }
+      },
+      "PresignFileDto": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "AUTHORIZATION_LETTER",
+              "SCHOOL_LOGO"
+            ]
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "purpose",
+          "mimeType",
+          "size"
+        ]
+      },
+      "PresignedFileDto_Output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "uploadToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "uploadUrl",
+          "uploadToken"
+        ],
+        "additionalProperties": false
+      },
+      "CompleteFileDto": {
+        "type": "object",
+        "properties": {
+          "uploadToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "uploadToken"
+        ]
+      },
+      "CompletedFileDto_Output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "publicUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "publicUrl"
+        ],
+        "additionalProperties": false
+      },
+      "HealthDto_Output": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
       },
       "MunicipalityDto_Output": {
         "type": "object",

@@ -20,44 +20,47 @@ export const InvitationsFindResponse = zod.object({
 })
 
 
-export const FilesPresignHeader = zod.object({
-  "X-Turnstile-Token": zod.string().optional()
-})
-
-export const filesPresignBodySizeExclusiveMin = 0;
-export const filesPresignBodySizeMax = 9007199254740991;
-
-
-
-export const FilesPresignBody = zod.object({
-  "purpose": zod.enum(['AUTHORIZATION_LETTER', 'SCHOOL_LOGO']),
-  "mimeType": zod.string(),
-  "size": zod.int().gt(filesPresignBodySizeExclusiveMin).max(filesPresignBodySizeMax)
-})
-
-export const FilesPresignResponse = zod.object({
-  "id": zod.string(),
-  "uploadUrl": zod.url(),
-  "uploadToken": zod.string()
-})
-
-
-export const FilesCompleteParams = zod.object({
+export const DonationsCreateParams = zod.object({
   "id": zod.string()
 })
 
-export const FilesCompleteBody = zod.object({
-  "uploadToken": zod.string()
+export const DonationsCreateHeader = zod.object({
+  "Idempotency-Key": zod.uuid(),
+  "X-Turnstile-Token": zod.string()
 })
 
-export const FilesCompleteResponse = zod.object({
-  "id": zod.string(),
-  "publicUrl": zod.url().nullable()
+export const donationsCreateBodyAmountTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const donationsCreateBodyDonorEmailMax = 254;
+
+
+export const donationsCreateBodyDonorEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
+export const donationsCreateBodyPublicNameMax = 100;
+
+
+
+export const DonationsCreateBody = zod.object({
+  "amountTetri": zod.string().regex(donationsCreateBodyAmountTetriRegExp),
+  "donorEmail": zod.email().max(donationsCreateBodyDonorEmailMax).regex(donationsCreateBodyDonorEmailRegExp),
+  "publicName": zod.string().max(donationsCreateBodyPublicNameMax).nullish()
 })
 
+export const donationsCreateResponseReferenceCodeRegExp = new RegExp('^FSV-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$');
+export const donationsCreateResponseAmountTetriRegExp = new RegExp('^(0|-?[1-9]\\d*)$');
+export const donationsCreateResponseExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 
-export const HealthCheckResponse = zod.object({
-  "status": zod.enum(['ok'])
+
+export const DonationsCreateResponse = zod.object({
+  "referenceCode": zod.string().regex(donationsCreateResponseReferenceCodeRegExp),
+  "statusUrl": zod.url(),
+  "amountTetri": zod.string().regex(donationsCreateResponseAmountTetriRegExp),
+  "expiresAt": zod.iso.datetime({"offset":true}).regex(donationsCreateResponseExpiresAtRegExp),
+  "transferInstructions": zod.object({
+  "accountHolder": zod.string(),
+  "iban": zod.string(),
+  "bankName": zod.string(),
+  "treasuryCode": zod.string().nullable(),
+  "purpose": zod.string()
+})
 })
 
 
@@ -313,6 +316,7 @@ export const RoundsFindResponse = zod.object({
   "legalName": zod.string(),
   "type": zod.enum(['SCHOOL', 'PARTNER'])
 }).nullable(),
+  "recipientVerified": zod.boolean(),
   "pledgeAllowed": zod.boolean(),
   "termsLocked": zod.boolean()
 })
@@ -764,6 +768,47 @@ export const SchoolRoundsTransitionResponse = zod.object({
   "statusBeforeSuspend": zod.union([zod.literal('DRAFT'),zod.literal('IN_REVIEW'),zod.literal('READY'),zod.literal('FUNDRAISING'),zod.literal('DISBURSING'),zod.literal('CLOSED'),zod.literal('SUSPENDED'),zod.literal('CANCELLED'),zod.literal(null)]).nullable(),
   "statusReason": zod.string().nullable(),
   "reviewNote": zod.string().nullable()
+})
+
+
+export const FilesPresignHeader = zod.object({
+  "X-Turnstile-Token": zod.string().optional()
+})
+
+export const filesPresignBodySizeExclusiveMin = 0;
+export const filesPresignBodySizeMax = 9007199254740991;
+
+
+
+export const FilesPresignBody = zod.object({
+  "purpose": zod.enum(['AUTHORIZATION_LETTER', 'SCHOOL_LOGO']),
+  "mimeType": zod.string(),
+  "size": zod.int().gt(filesPresignBodySizeExclusiveMin).max(filesPresignBodySizeMax)
+})
+
+export const FilesPresignResponse = zod.object({
+  "id": zod.string(),
+  "uploadUrl": zod.url(),
+  "uploadToken": zod.string()
+})
+
+
+export const FilesCompleteParams = zod.object({
+  "id": zod.string()
+})
+
+export const FilesCompleteBody = zod.object({
+  "uploadToken": zod.string()
+})
+
+export const FilesCompleteResponse = zod.object({
+  "id": zod.string(),
+  "publicUrl": zod.url().nullable()
+})
+
+
+export const HealthCheckResponse = zod.object({
+  "status": zod.enum(['ok'])
 })
 
 

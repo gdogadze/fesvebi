@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { text } from "node:stream/consumers";
@@ -12,6 +13,7 @@ import { createRound } from "../../../test/factories/round.factory";
 import { createSchool } from "../../../test/factories/school.factory";
 import { createSession } from "../../../test/factories/session.factory";
 import { createUser } from "../../../test/factories/user.factory";
+import { FakeTurnstileService } from "../../../test/fake-turnstile.service";
 import { sessionCookie } from "../../../test/session-cookie";
 import type { School } from "../../generated/prisma/client";
 
@@ -58,6 +60,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await test.prisma.schoolApplication.deleteMany();
+  await test.prisma.pledge.deleteMany();
   await test.prisma.round.deleteMany();
   await test.prisma.scholarshipProgram.deleteMany();
   await test.prisma.recipientEntity.deleteMany();
@@ -183,6 +186,23 @@ describe("the operator", () => {
     for (const { tags } of received) expect(tags).toEqual([`school:${slug}`, `round:${round.id}`]);
   });
 
+  it("refreshes the page and the rounds by verifying the bank details, but not by repeating it", async () => {
+    const { id: schoolId, slug } = await createSchool(test.prisma);
+    const { id: programId } = await createProgram(test.prisma, { schoolId });
+    const { id: recipientId } = await createRecipient(test.prisma, { schoolId });
+    const round = await createRound(test.prisma, { programId, recipientId, status: "FUNDRAISING" });
+    const verify = () => operate("post", `recipients/${recipientId}/verify`, { revision: 1 });
+
+    await verify().expect(200);
+    await receive(1);
+    await verify().expect(200);
+    // A later change shows that the repeat sent nothing.
+    await operate("patch", `schools/${schoolId}`, { name: "ახალი სატესტო სახელი" }).expect(200);
+    await receive(2);
+
+    expect(received[0]?.tags).toEqual([`school:${slug}`, `round:${round.id}`]);
+  });
+
   it("refreshes the address of a new school, which may be cached as not found", async () => {
     const { id } = await createApplication(test.prisma);
 
@@ -191,5 +211,46 @@ describe("the operator", () => {
     await receive(1);
     const { slug } = await test.prisma.school.findFirstOrThrow();
     expect(received[0]?.tags).toEqual([`school:${slug}`]);
+  });
+});
+
+describe("the first pledge", () => {
+  it("refreshes the page of the round, which shows that the terms are frozen", async () => {
+    const { id: schoolId } = await createSchool(test.prisma);
+    const { id: programId } = await createProgram(test.prisma, { schoolId });
+    const { id: recipientId } = await createRecipient(test.prisma, {
+      schoolId,
+      verifiedAt: new Date(),
+    });
+    const rounds = [1, 2].map((number) =>
+      createRound(test.prisma, {
+        programId,
+        number,
+        recipientId,
+        status: "FUNDRAISING",
+        fundraisingStartsAt: new Date(Date.now() - 60_000),
+        fundraisingEndsAt: new Date(Date.now() + 60_000),
+      }),
+    );
+    const [first, second] = await Promise.all(rounds);
+    const pledge = (roundId = "") =>
+      request(test.app.getHttpServer())
+        .post(`/api/v1/rounds/${roundId}/pledges`)
+        .set("X-Turnstile-Token", FakeTurnstileService.VALID_TOKEN)
+        .set("Idempotency-Key", randomUUID())
+        .send({ amountTetri: "5000", donorEmail: "donor@example.com" })
+        .expect(201);
+
+    await pledge(first?.id);
+    await receive(1);
+    // The terms are frozen already, so only the request of the other round is sent.
+    await pledge(first?.id);
+    await pledge(second?.id);
+    await receive(2);
+
+    expect(received.map(({ tags }) => tags)).toEqual([
+      [`round:${first?.id}`],
+      [`round:${second?.id}`],
+    ]);
   });
 });

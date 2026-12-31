@@ -36,49 +36,39 @@ export interface InvitationDtoOutput {
   role: InvitationDtoOutputRole;
 }
 
-export type PresignFileDtoPurpose = typeof PresignFileDtoPurpose[keyof typeof PresignFileDtoPurpose];
-
-
-export const PresignFileDtoPurpose = {
-  AUTHORIZATION_LETTER: 'AUTHORIZATION_LETTER',
-  SCHOOL_LOGO: 'SCHOOL_LOGO',
-} as const;
-
-export interface PresignFileDto {
-  purpose: PresignFileDtoPurpose;
-  mimeType: string;
+export interface CreatePledgeDto {
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  amountTetri: string;
   /**
-     * @maximum 9007199254740991
-     * @exclusiveMinimum 0
+     * @maxLength 254
+     * @pattern ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
      */
-  size: number;
+  donorEmail: string;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  publicName?: string | null;
 }
 
-export interface PresignedFileDtoOutput {
-  id: string;
-  uploadUrl: string;
-  uploadToken: string;
-}
-
-export interface CompleteFileDto {
-  uploadToken: string;
-}
-
-export interface CompletedFileDtoOutput {
-  id: string;
+export type PledgeCreatedDtoTransferInstructions = {
+  accountHolder: string;
+  iban: string;
+  bankName: string;
   /** @nullable */
-  publicUrl: string | null;
-}
+  treasuryCode: string | null;
+  purpose: string;
+};
 
-export type HealthDtoOutputStatus = typeof HealthDtoOutputStatus[keyof typeof HealthDtoOutputStatus];
-
-
-export const HealthDtoOutputStatus = {
-  ok: 'ok',
-} as const;
-
-export interface HealthDtoOutput {
-  status: HealthDtoOutputStatus;
+export interface PledgeCreatedDto {
+  /** @pattern ^FSV-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$ */
+  referenceCode: string;
+  statusUrl: string;
+  /** @pattern ^(0|-?[1-9]\d*)$ */
+  amountTetri: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  expiresAt: string;
+  transferInstructions: PledgeCreatedDtoTransferInstructions;
 }
 
 export type OperatorRoundPageDtoItemsItemStatus = typeof OperatorRoundPageDtoItemsItemStatus[keyof typeof OperatorRoundPageDtoItemsItemStatus];
@@ -529,6 +519,7 @@ export interface PublicRoundDto {
   recipient: PublicRoundDtoRecipient;
   /** @nullable */
   disburser: PublicRoundDtoDisburser;
+  recipientVerified: boolean;
   pledgeAllowed: boolean;
   termsLocked: boolean;
 }
@@ -648,6 +639,51 @@ export interface RoundDraftDto {
      * @nullable
      */
   previousRoundId?: string | null;
+}
+
+export type PresignFileDtoPurpose = typeof PresignFileDtoPurpose[keyof typeof PresignFileDtoPurpose];
+
+
+export const PresignFileDtoPurpose = {
+  AUTHORIZATION_LETTER: 'AUTHORIZATION_LETTER',
+  SCHOOL_LOGO: 'SCHOOL_LOGO',
+} as const;
+
+export interface PresignFileDto {
+  purpose: PresignFileDtoPurpose;
+  mimeType: string;
+  /**
+     * @maximum 9007199254740991
+     * @exclusiveMinimum 0
+     */
+  size: number;
+}
+
+export interface PresignedFileDtoOutput {
+  id: string;
+  uploadUrl: string;
+  uploadToken: string;
+}
+
+export interface CompleteFileDto {
+  uploadToken: string;
+}
+
+export interface CompletedFileDtoOutput {
+  id: string;
+  /** @nullable */
+  publicUrl: string | null;
+}
+
+export type HealthDtoOutputStatus = typeof HealthDtoOutputStatus[keyof typeof HealthDtoOutputStatus];
+
+
+export const HealthDtoOutputStatus = {
+  ok: 'ok',
+} as const;
+
+export interface HealthDtoOutput {
+  status: HealthDtoOutputStatus;
 }
 
 export interface MunicipalityDtoOutput {
@@ -1511,22 +1547,23 @@ export function useInvitationsFind<TData = Awaited<ReturnType<typeof invitations
 
 
 
-export const getFilesPresignUrl = () => {
+export const getDonationsCreateUrl = (id: string,) => {
 
 
 
 
-  return `/api/v1/files/presign`
+  return `/api/v1/rounds/${id}/pledges`
 }
 
-export const filesPresign = async (presignFileDto: PresignFileDto, options?: RequestInit): Promise<PresignedFileDtoOutput> => {
+export const donationsCreate = async (id: string,
+    createPledgeDto: CreatePledgeDto, options?: RequestInit): Promise<PledgeCreatedDto> => {
 
-  const res = await fetch(getFilesPresignUrl(),
+  const res = await fetch(getDonationsCreateUrl(id),
   {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(presignFileDto)
+    body: JSON.stringify(createPledgeDto)
   }
 )
 
@@ -1543,7 +1580,7 @@ export const filesPresign = async (presignFileDto: PresignFileDto, options?: Req
     }
     throw err;
   }
-  const data: PresignedFileDtoOutput = body ? JSON.parse(body) : {}
+  const data: PledgeCreatedDto = body ? JSON.parse(body) : {}
   return data
 }
 
@@ -1551,13 +1588,13 @@ export const filesPresign = async (presignFileDto: PresignFileDto, options?: Req
 
 
 
-export const getFilesPresignMutationKey = () => ['filesPresign'] as const;
+export const getDonationsCreateMutationKey = () => ['donationsCreate'] as const;
 
-export const getFilesPresignMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof filesPresign>>, TError,FilesPresignMutationVariables, TContext>, fetch?: RequestInit}
-): UseMutationOptions<Awaited<ReturnType<typeof filesPresign>>, TError,FilesPresignMutationVariables, TContext> => {
+export const getDonationsCreateMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof donationsCreate>>, TError,DonationsCreateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof donationsCreate>>, TError,DonationsCreateMutationVariables, TContext> => {
 
-const mutationKey = getFilesPresignMutationKey();
+const mutationKey = getDonationsCreateMutationKey();
 const {mutation: mutationOptions, fetch: fetchOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1567,96 +1604,10 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof filesPresign>>, FilesPresignMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  filesPresign(data,fetchOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type FilesPresignMutationResult = NonNullable<Awaited<ReturnType<typeof filesPresign>>>
-    export type FilesPresignMutationBody = PresignFileDto
-    export type FilesPresignMutationError = globalThis.Error & { info?: unknown; status?: number }
-    export type FilesPresignMutationVariables = {data: PresignFileDto}
-
-    export const useFilesPresign = <TError = globalThis.Error & { info?: unknown; status?: number },
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof filesPresign>>, TError,FilesPresignMutationVariables, TContext>, fetch?: RequestInit}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof filesPresign>>,
-        TError,
-        FilesPresignMutationVariables,
-        TContext
-      > => {
-      return useMutation(getFilesPresignMutationOptions(options), queryClient);
-    }
-
-export const getFilesCompleteUrl = (id: string,) => {
-
-
-
-
-  return `/api/v1/files/${id}/complete`
-}
-
-export const filesComplete = async (id: string,
-    completeFileDto: CompleteFileDto, options?: RequestInit): Promise<CompletedFileDtoOutput> => {
-
-  const res = await fetch(getFilesCompleteUrl(id),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(completeFileDto)
-  }
-)
-
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-  if (!res.ok) {
-
-    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
-    err.status = res.status;
-    try {
-      err.info = body ? JSON.parse(body) : {};
-    } catch (cause) {
-      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
-    }
-    throw err;
-  }
-  const data: CompletedFileDtoOutput = body ? JSON.parse(body) : {}
-  return data
-}
-
-
-
-
-
-export const getFilesCompleteMutationKey = () => ['filesComplete'] as const;
-
-export const getFilesCompleteMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof filesComplete>>, TError,FilesCompleteMutationVariables, TContext>, fetch?: RequestInit}
-): UseMutationOptions<Awaited<ReturnType<typeof filesComplete>>, TError,FilesCompleteMutationVariables, TContext> => {
-
-const mutationKey = getFilesCompleteMutationKey();
-const {mutation: mutationOptions, fetch: fetchOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, fetch: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof filesComplete>>, FilesCompleteMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof donationsCreate>>, DonationsCreateMutationVariables> = (props) => {
           const {id,data} = props ?? {};
 
-          return  filesComplete(id,data,fetchOptions)
+          return  donationsCreate(id,data,fetchOptions)
         }
 
 
@@ -1666,133 +1617,21 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type FilesCompleteMutationResult = NonNullable<Awaited<ReturnType<typeof filesComplete>>>
-    export type FilesCompleteMutationBody = CompleteFileDto
-    export type FilesCompleteMutationError = globalThis.Error & { info?: unknown; status?: number }
-    export type FilesCompleteMutationVariables = {id: string;data: CompleteFileDto}
+    export type DonationsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof donationsCreate>>>
+    export type DonationsCreateMutationBody = CreatePledgeDto
+    export type DonationsCreateMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type DonationsCreateMutationVariables = {id: string;data: CreatePledgeDto}
 
-    export const useFilesComplete = <TError = globalThis.Error & { info?: unknown; status?: number },
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof filesComplete>>, TError,FilesCompleteMutationVariables, TContext>, fetch?: RequestInit}
+    export const useDonationsCreate = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof donationsCreate>>, TError,DonationsCreateMutationVariables, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof filesComplete>>,
+        Awaited<ReturnType<typeof donationsCreate>>,
         TError,
-        FilesCompleteMutationVariables,
+        DonationsCreateMutationVariables,
         TContext
       > => {
-      return useMutation(getFilesCompleteMutationOptions(options), queryClient);
+      return useMutation(getDonationsCreateMutationOptions(options), queryClient);
     }
-
-export const getHealthCheckUrl = () => {
-
-
-
-
-  return `/health`
-}
-
-export const healthCheck = async ( options?: RequestInit): Promise<HealthDtoOutput> => {
-
-  const res = await fetch(getHealthCheckUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-)
-
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-  if (!res.ok) {
-
-    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
-    err.status = res.status;
-    try {
-      err.info = body ? JSON.parse(body) : {};
-    } catch (cause) {
-      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
-    }
-    throw err;
-  }
-  const data: HealthDtoOutput = body ? JSON.parse(body) : {}
-  return data
-}
-
-
-
-
-
-export const getHealthCheckQueryKey = () => {
-    const queryKey = [
-    `/health`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof healthCheck>>, globalThis.Error & { info?: unknown; status?: number }>;
-    }
-
-
-export const getHealthCheckQueryOptions = <TData = Awaited<ReturnType<typeof healthCheck>>, TError = globalThis.Error & { info?: unknown; status?: number }>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, fetch?: RequestInit}
-) => {
-
-const {query: queryOptions, fetch: fetchOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getHealthCheckQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof healthCheck>>> = ({ signal }) => healthCheck({ signal, ...fetchOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
-}
-
-export type HealthCheckQueryResult = NonNullable<Awaited<ReturnType<typeof healthCheck>>>
-export type HealthCheckQueryError = globalThis.Error & { info?: unknown; status?: number }
-
-
-export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof healthCheck>>,
-          TError,
-          Awaited<ReturnType<typeof healthCheck>>
-        > , 'initialData'
-      >, fetch?: RequestInit}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
-export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof healthCheck>>,
-          TError,
-          Awaited<ReturnType<typeof healthCheck>>
-        > , 'initialData'
-      >, fetch?: RequestInit}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
-export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, fetch?: RequestInit}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
-export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, fetch?: RequestInit}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> } {
-
-  const queryOptions = getHealthCheckQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
 
 export const getOperatorRoundsListUrl = (params?: OperatorRoundsListParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -2762,6 +2601,289 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
       > => {
       return useMutation(getSchoolRoundsTransitionMutationOptions(options), queryClient);
     }
+
+export const getFilesPresignUrl = () => {
+
+
+
+
+  return `/api/v1/files/presign`
+}
+
+export const filesPresign = async (presignFileDto: PresignFileDto, options?: RequestInit): Promise<PresignedFileDtoOutput> => {
+
+  const res = await fetch(getFilesPresignUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(presignFileDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: PresignedFileDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getFilesPresignMutationKey = () => ['filesPresign'] as const;
+
+export const getFilesPresignMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof filesPresign>>, TError,FilesPresignMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof filesPresign>>, TError,FilesPresignMutationVariables, TContext> => {
+
+const mutationKey = getFilesPresignMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof filesPresign>>, FilesPresignMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  filesPresign(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FilesPresignMutationResult = NonNullable<Awaited<ReturnType<typeof filesPresign>>>
+    export type FilesPresignMutationBody = PresignFileDto
+    export type FilesPresignMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type FilesPresignMutationVariables = {data: PresignFileDto}
+
+    export const useFilesPresign = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof filesPresign>>, TError,FilesPresignMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof filesPresign>>,
+        TError,
+        FilesPresignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getFilesPresignMutationOptions(options), queryClient);
+    }
+
+export const getFilesCompleteUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/files/${id}/complete`
+}
+
+export const filesComplete = async (id: string,
+    completeFileDto: CompleteFileDto, options?: RequestInit): Promise<CompletedFileDtoOutput> => {
+
+  const res = await fetch(getFilesCompleteUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(completeFileDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: CompletedFileDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getFilesCompleteMutationKey = () => ['filesComplete'] as const;
+
+export const getFilesCompleteMutationOptions = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof filesComplete>>, TError,FilesCompleteMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof filesComplete>>, TError,FilesCompleteMutationVariables, TContext> => {
+
+const mutationKey = getFilesCompleteMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof filesComplete>>, FilesCompleteMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  filesComplete(id,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FilesCompleteMutationResult = NonNullable<Awaited<ReturnType<typeof filesComplete>>>
+    export type FilesCompleteMutationBody = CompleteFileDto
+    export type FilesCompleteMutationError = globalThis.Error & { info?: unknown; status?: number }
+    export type FilesCompleteMutationVariables = {id: string;data: CompleteFileDto}
+
+    export const useFilesComplete = <TError = globalThis.Error & { info?: unknown; status?: number },
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof filesComplete>>, TError,FilesCompleteMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof filesComplete>>,
+        TError,
+        FilesCompleteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getFilesCompleteMutationOptions(options), queryClient);
+    }
+
+export const getHealthCheckUrl = () => {
+
+
+
+
+  return `/health`
+}
+
+export const healthCheck = async ( options?: RequestInit): Promise<HealthDtoOutput> => {
+
+  const res = await fetch(getHealthCheckUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: HealthDtoOutput = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+
+
+export const getHealthCheckQueryKey = () => {
+    const queryKey = [
+    `/health`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof healthCheck>>, globalThis.Error & { info?: unknown; status?: number }>;
+    }
+
+
+export const getHealthCheckQueryOptions = <TData = Awaited<ReturnType<typeof healthCheck>>, TError = globalThis.Error & { info?: unknown; status?: number }>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getHealthCheckQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof healthCheck>>> = ({ signal }) => healthCheck({ signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
+}
+
+export type HealthCheckQueryResult = NonNullable<Awaited<ReturnType<typeof healthCheck>>>
+export type HealthCheckQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof healthCheck>>,
+          TError,
+          Awaited<ReturnType<typeof healthCheck>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
+export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof healthCheck>>,
+          TError,
+          Awaited<ReturnType<typeof healthCheck>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
+export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
+export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> } {
+
+  const queryOptions = getHealthCheckQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getMunicipalitiesListUrl = () => {
 

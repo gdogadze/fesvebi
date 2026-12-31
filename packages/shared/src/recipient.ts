@@ -53,5 +53,8 @@ export const recipientEntityDetailSchema = z.object({
 
 export const recipientVerificationSchema = recipientEntityDetailSchema.pick({ revision: true });
 
+/** The error code when donors may not see the bank details, because nobody has checked them. */
+export const RECIPIENT_NOT_VERIFIED = "RECIPIENT_NOT_VERIFIED";
+
 /** The error code when the school has changed the details that the operator verifies. */
 export const RECIPIENT_CHANGED = "RECIPIENT_CHANGED";

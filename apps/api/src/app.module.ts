@@ -11,6 +11,7 @@ import { RevalidationModule } from "./common/revalidation/revalidation.module";
 import { TurnstileModule } from "./common/turnstile/turnstile.module";
 import { AuditModule } from "./modules/audit/audit.module";
 import { AuthModule } from "./modules/auth/auth.module";
+import { DonationsModule } from "./modules/donations/donations.module";
 import { FilesModule } from "./modules/files/files.module";
 import { HealthModule } from "./modules/health/health.module";
 import { JobsModule } from "./modules/jobs/jobs.module";
@@ -31,6 +32,7 @@ import { SchoolsModule } from "./modules/schools/schools.module";
     TurnstileModule,
     AuditModule,
     AuthModule,
+    DonationsModule,
     FilesModule,
     HealthModule,
     JobsModule,
