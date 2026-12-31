@@ -31,9 +31,9 @@ const FILE_PATH =
 // `name: value`, `name=value`, JSON (also escaped) and Postgres' `Key ("name")=(value)`.
 const ASSIGNMENT = String.raw`\\?["']?\)?\s{0,8}[=:]\s{0,8}`;
 const QUOTED = String.raw`\\"[^"\\]{0,2048}\\"|"(?:[^"\\]|\\.){0,2048}"|'[^']{0,2048}'`;
-// Names contain spaces, so an unquoted one ends only at a delimiter.
-const PUBLIC_NAME = new RegExp(
-  String.raw`(public[-_]?name)${ASSIGNMENT}(?:${QUOTED}|[^,;&})\n]{1,512})`,
+// These contain spaces, so an unquoted one ends only at a delimiter.
+const FREE_TEXT = new RegExp(
+  String.raw`(public[-_]?name|bank[-_]?transaction[-_]?ref)${ASSIGNMENT}(?:${QUOTED}|[^,;&})\n]{1,512})`,
   "gi",
 );
 const SENSITIVE_ASSIGNMENT = new RegExp(
@@ -57,7 +57,7 @@ function redactText(text: string, replaceEmail: ReplaceEmail): string {
     .replace(FILE_PATH, `$1${REDACTED}`)
     .replace(COOKIE_HEADER, `$1: ${REDACTED}`)
     .replace(AUTH_SCHEME, `$1 ${REDACTED}`)
-    .replace(PUBLIC_NAME, `$1=${REDACTED}`)
+    .replace(FREE_TEXT, `$1=${REDACTED}`)
     .replace(SENSITIVE_ASSIGNMENT, `$1=${REDACTED}`)
     .replace(EMAIL, (email) => replaceEmail(email))
     .replace(GEORGIAN_IBAN, REDACTED)
