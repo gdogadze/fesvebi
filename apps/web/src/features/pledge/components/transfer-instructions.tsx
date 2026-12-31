@@ -163,7 +163,8 @@ function Detail({ name, copied, onCopy, isMain = false, children }: DetailProps)
           <p
             className={
               isMain
-                ? "mt-0.5 text-[22px] leading-[1.4] font-bold"
+                ? // Smaller at 320 px, where the usual first word of the purpose would break.
+                  "mt-0.5 text-[19px] min-[360px]:text-[22px] leading-[1.4] font-bold"
                 : "mt-0.5 leading-[1.4] font-bold tabular-nums"
             }
           >

@@ -79,6 +79,15 @@ it("shows the amount, the day, the school with the round and the status", async 
   expect(linkOf(confirmed)).toBe("/rounds/testround");
 });
 
+it("shows the promised amount while the previous API sends no received one", async () => {
+  const previous = { ...donation("CONFIRMED", "FSV-BBBB"), receivedTetri: undefined };
+  server.use(http.get(API, () => HttpResponse.json({ items: [previous], nextCursor: null })));
+  renderList();
+
+  const [confirmed] = await donations();
+  expect(confirmed?.textContent).toContain("50,00\u00a0₾");
+});
+
 it("loads more and moves the focus to the first new donation", async () => {
   renderList();
 

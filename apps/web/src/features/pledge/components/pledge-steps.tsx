@@ -36,6 +36,8 @@ interface Step {
 
 interface PledgeStepsProps {
   status: PledgeStatus;
+  /** The donor must not transfer the money now, so nothing here tells how to. */
+  isBlocked: boolean;
   /** Only for a confirmed pledge. */
   confirmation: PledgeStatusResponse["confirmation"];
   createdAt: string;
@@ -44,7 +46,13 @@ interface PledgeStepsProps {
 }
 
 /** The way of the money. It is green only after the accountant has confirmed it. */
-export function PledgeSteps({ status, confirmation, createdAt, deadline }: PledgeStepsProps) {
+export function PledgeSteps({
+  status,
+  isBlocked,
+  confirmation,
+  createdAt,
+  deadline,
+}: PledgeStepsProps) {
   const t = useTranslations("pledgeStatus.steps");
   const formatDay = useFormatDay();
   const created = { title: t("created"), text: formatDay(createdAt, { hasYear: true }) };
@@ -54,7 +62,9 @@ export function PledgeSteps({ status, confirmation, createdAt, deadline }: Pledg
       { ...created, state: "sent" },
       {
         title: t("transfer"),
-        text: t("transferText", { day: formatDay(deadline, { form: "by", isInSentence: true }) }),
+        text:
+          !isBlocked &&
+          t("transferText", { day: formatDay(deadline, { form: "by", isInSentence: true }) }),
         state: "current",
       },
       { title: t("confirmation"), text: t("confirmationText"), state: "future" },
