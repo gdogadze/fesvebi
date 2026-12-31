@@ -66,6 +66,7 @@ model User {
   files                FileObject[]
   reviewedApplications SchoolApplication[]
   verifiedRecipients   RecipientEntity[]
+  ledgerEntries        LedgerEntry[]
 
   @@unique([email])
   @@map("user")
@@ -332,9 +333,66 @@ model Round {
   nextRound              Round?             @relation("PreviousRound")
   /// The operator's note for the school. Not public.
   reviewNote             String?
+  ledgerEntries          LedgerEntry[]      @relation("LedgerRound")
+  carriedEntries         LedgerEntry[]      @relation("LedgerSourceRound")
 
   @@unique([programId, number])
   @@map("round")
+}
+
+/// What each type means, its sign and its origin: §7.1 of the technical design.
+enum LedgerType {
+  DONATION_CONFIRMED
+  CARRYOVER_OUT
+  CARRYOVER_IN
+  DISBURSEMENT
+  TAX_WITHHELD
+  FEE
+  REFUND
+  CORRECTION
+}
+
+/// `CARRIED` money came from an earlier round and can never be carried again.
+enum FundOrigin {
+  NEW
+  CARRIED
+}
+
+/// Every movement of money. Append-only: a trigger rejects every UPDATE, DELETE and TRUNCATE.
+/// Only LedgerService writes it.
+model LedgerEntry {
+  id             String        @id @default(cuid())
+  roundId        String
+  round          Round         @relation("LedgerRound", fields: [roundId], references: [id], onDelete: Restrict)
+  type           LedgerType
+  origin         FundOrigin
+  /// Signed: positive comes in, negative goes out.
+  amountTetri    BigInt
+  /// This and the next three have no foreign key until their tables exist.
+  pledgeId       String?
+  disbursementId String?
+  refundId       String?
+  feeRecordId    String?
+  /// The other half of a carryover, or the entry that a correction corrects.
+  relatedEntryId String?
+  relatedEntry   LedgerEntry?  @relation("RelatedEntry", fields: [relatedEntryId], references: [id], onDelete: Restrict)
+  relatedEntries LedgerEntry[] @relation("RelatedEntry")
+  /// The round that collected the `CARRIED` money.
+  sourceRoundId  String?
+  sourceRound    Round?        @relation("LedgerSourceRound", fields: [sourceRoundId], references: [id], onDelete: Restrict)
+  /// The key of the request. An operation that writes several entries numbers them: `<key>:2`.
+  idempotencyKey String        @unique
+  evidenceFileId String?
+  evidenceFile   FileObject?   @relation(fields: [evidenceFileId], references: [id], onDelete: Restrict)
+  /// When the money moved, for example the date in the bank statement.
+  occurredAt     DateTime
+  recordedAt     DateTime      @default(now())
+  createdById    String
+  createdBy      User          @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  note           String?
+
+  @@index([roundId, origin])
+  @@map("ledger_entry")
 }
 
 enum FileBucket {
@@ -345,21 +403,22 @@ enum FileBucket {
 /// A stored file whose content has been checked. An unfinished upload has no row.
 model FileObject {
   /// Random, chosen when the upload starts. Nobody can guess the ID of someone else's file.
-  id           String             @id
-  bucket       FileBucket
-  key          String             @unique
-  mimeType     String
-  sizeBytes    Int
+  id            String             @id
+  bucket        FileBucket
+  key           String             @unique
+  mimeType      String
+  sizeBytes     Int
   /// One of `filePurposes` in packages/shared.
-  purpose      String
+  purpose       String
   /// Null when the file does not belong to a school, for example with an application.
-  schoolId     String?
-  school       School?            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  schoolId      String?
+  school        School?            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   /// Null when a guest uploaded it.
-  uploadedById String?
-  uploadedBy   User?              @relation(fields: [uploadedById], references: [id])
-  createdAt    DateTime           @default(now())
-  application  SchoolApplication?
+  uploadedById  String?
+  uploadedBy    User?              @relation(fields: [uploadedById], references: [id])
+  createdAt     DateTime           @default(now())
+  application   SchoolApplication?
+  ledgerEntries LedgerEntry[]
 
   @@map("file_object")
 }

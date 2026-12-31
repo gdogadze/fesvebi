@@ -14,6 +14,7 @@ import { AuthModule } from "./modules/auth/auth.module";
 import { FilesModule } from "./modules/files/files.module";
 import { HealthModule } from "./modules/health/health.module";
 import { JobsModule } from "./modules/jobs/jobs.module";
+import { LedgerModule } from "./modules/ledger/ledger.module";
 import { MunicipalitiesModule } from "./modules/municipalities/municipalities.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { OnboardingModule } from "./modules/onboarding/onboarding.module";
@@ -33,6 +34,7 @@ import { SchoolsModule } from "./modules/schools/schools.module";
     FilesModule,
     HealthModule,
     JobsModule,
+    LedgerModule,
     MunicipalitiesModule,
     NotificationsModule,
     OnboardingModule,
